@@ -1,0 +1,121 @@
+[
+ {
+  "id": "transit-valleymetro",
+  "name": "Valley Metro buses and light rail",
+  "provider": "Valley Metro, published by the City of Phoenix",
+  "category": "transit",
+  "docs": "https://www.phoenixopendata.com/dataset/general-transit-feed-specification",
+  "endpoint": "https://mna.mecatran.com/utw/ws/gtfsfeed/vehicles/valleymetro",
+  "dataType": "GTFS-realtime vehicle positions",
+  "coverage": "Phoenix metropolitan area",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 15 s",
+  "updateFrequency": "seconds",
+  "observedLatency": "newest position 14 s old, median about 30 s",
+  "license": "Creative Commons Attribution (feed); Open Data Commons Attribution (schedule), as stated on phoenixopendata.com",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "HTTP 200, 62 kB of protobuf; 511 buses and 25 light rail trains inside the bounds, with route names from the static GTFS"
+  },
+  "limitations": "The address carries an access key that the City of Phoenix prints in its public listing; it is not a private one. The listing says the feed is limited to buses, but light rail lines A and B were in it when checked.",
+  "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+ },
+ {
+  "id": "nws-alerts",
+  "name": "Weather watches and warnings",
+  "provider": "National Weather Service",
+  "category": "weather",
+  "docs": "https://www.weather.gov/documentation/services-web-api",
+  "endpoint": "https://api.weather.gov/alerts/active",
+  "dataType": "GeoJSON",
+  "coverage": "The NWS Phoenix zones the map touches, and Maricopa County",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every minute",
+  "updateFrequency": "as issued",
+  "observedLatency": "1.1 s",
+  "license": "US Government work, public domain",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "HTTP 200; a freeze warning and an air quality alert were active"
+  },
+  "limitations": "Civil and AMBER messages are left out. Alerts issued for a whole zone have no position on the map.",
+  "adapter": "cities/phoenix/adapters/env/alerts.ts"
+ },
+ {
+  "id": "salt-river",
+  "name": "Salt River gauge",
+  "provider": "USGS Water Data",
+  "category": "water",
+  "docs": "https://api.waterdata.usgs.gov/ogcapi/v0/",
+  "endpoint": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items",
+  "dataType": "OGC API GeoJSON",
+  "coverage": "Salt River at Priest Drive, station 09512165",
+  "auth": "optional USGS_API_KEY",
+  "pricing": "free",
+  "rateLimit": "not published without a key; polled every 15 min",
+  "updateFrequency": "15 min",
+  "observedLatency": "0.3 s; newest reading about an hour old",
+  "license": "US Government work, public domain",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "HTTP 200; flow 0.139 m³/s, gauge height 0.579 m"
+  },
+  "limitations": "Provisional data. The river is dry or nearly so for much of the year.",
+  "adapter": "cities/phoenix/adapters/env/river.ts",
+  "activation": "USGS_API_KEY raises the limit (optional)"
+ },
+ {
+  "id": "phoenix-villages",
+  "name": "Urban villages of Phoenix",
+  "provider": "City of Phoenix",
+  "category": "geodata",
+  "docs": "https://egishub-phoenix.hub.arcgis.com/datasets/b0c538c2007d4da98aabbe2a25207035_0",
+  "endpoint": "https://maps.phoenix.gov/pub/rest/services/Public/Villages/MapServer/0",
+  "dataType": "Polygons",
+  "coverage": "City of Phoenix",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "occasional",
+  "observedLatency": null,
+  "license": "Creative Commons Attribution",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "15 villages, 12 of them inside the bounds"
+  },
+  "limitations": "Clipped to the map and simplified to about 9 m. The village of Paradise Valley is labelled \"Paradise Valley Village\", to tell it from the town."
+ },
+ {
+  "id": "census-places",
+  "name": "City and town limits around Phoenix",
+  "provider": "US Census Bureau, TIGERweb",
+  "category": "geodata",
+  "docs": "https://tigerweb.geo.census.gov/",
+  "endpoint": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
+  "dataType": "Polygons",
+  "coverage": "Incorporated places around Phoenix",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "yearly",
+  "observedLatency": null,
+  "license": "US Government work, public domain",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "10 places besides Phoenix inside the bounds"
+  },
+  "limitations": "Clipped to the map and simplified to about 9 m."
+ }
+]

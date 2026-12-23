@@ -1,0 +1,106 @@
+{
+  "v": 1,
+  "id": "phoenix",
+  "name": "Phoenix",
+  "title": "Living Phoenix",
+  "region": "Phoenix and the Valley of the Sun",
+  "description": "A miniature Phoenix, from South Mountain to Camelback, that runs on the real city's data.",
+  "tz": "America/Phoenix",
+  "center": { "lat": 33.4484, "lon": -112.074 },
+  "bounds": { "south": 33.2685, "west": -112.2893, "north": 33.6283, "east": -111.8587 },
+  "air": { "lat": 33.44, "lon": -112.01, "nm": 40 },
+  "airport": {
+    "icao": "KPHX",
+    "iata": "PHX",
+    "name": "Phoenix Sky Harbor",
+    "lat": 33.4353,
+    "lon": -112.0059,
+    "groundM": 346,
+    "geoidM": -30,
+    "runways": [
+      ["07L", 33.431099, -112.027, "25R", 33.431036, -111.993345],
+      ["07R", 33.428902, -112.027, "25L", 33.428843, -112.001539],
+      ["08", 33.44089889526367, -112.02999877929688, "26", 33.440799713134766, -111.99199676513672]
+    ]
+  },
+  "view": {
+    "open": { "x": 46, "z": -177, "dist": 5200, "az": 20, "tilt": 30 },
+    "openPhone": { "x": 46, "z": -177, "dist": 6800, "az": 20, "tilt": 32 }
+  },
+  "places": [
+    [
+      "Downtown",
+      { "x": 46, "z": -67, "dist": 3200, "az": 20, "tilt": 34 }
+    ],
+    [
+      "Midtown",
+      { "x": 19, "z": -4059, "dist": 4200, "az": 10, "tilt": 34 }
+    ],
+    [
+      "State Capitol",
+      { "x": -2046, "z": 33, "dist": 1800, "az": 270, "tilt": 34 }
+    ],
+    [
+      "Sky Harbor",
+      { "x": 6137, "z": 1453, "dist": 6500, "az": 0, "tilt": 40 }
+    ],
+    [
+      "Tempe and ASU",
+      { "x": 12738, "z": 2762, "dist": 4200, "az": 340, "tilt": 36 }
+    ],
+    [
+      "Papago Park",
+      { "x": 11715, "z": -621, "dist": 4500, "az": 20, "tilt": 34 }
+    ],
+    [
+      "Camelback Mountain",
+      { "x": 10135, "z": -7720, "dist": 6500, "az": 10, "tilt": 26 }
+    ],
+    [
+      "Old Town Scottsdale",
+      { "x": 13947, "z": -5013, "dist": 3400, "az": 350, "tilt": 36 }
+    ],
+    [
+      "South Mountain",
+      { "x": 1395, "z": 11690, "dist": 9000, "az": 200, "tilt": 26 }
+    ],
+    [
+      "State Farm Stadium",
+      { "x": -17536, "z": -8784, "dist": 3000, "az": 20, "tilt": 36 }
+    ],
+    [
+      "Whole city",
+      { "x": 0, "z": 0, "dist": 44000, "az": 0, "tilt": 50 }
+    ]
+  ],
+  "text": {
+    "searchHint": "Try “Chase Field”, “Route 29”, “Papago” or “Salt River”.",
+    "buildingCore": "Footprint: OpenStreetMap and Overture Maps. Height: as recorded there, or estimated from the kind of building",
+    "buildingRest": "Footprint: OpenStreetMap and Overture Maps. Height: as recorded there, or estimated from the kind of building",
+    "standing": "An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.",
+    "picture": "Downtown Phoenix as a 3D miniature",
+    "form": "City form is from open map data; many heights are estimates, and colors, windows and trees are stylized.",
+    "credits": [
+      "Map: © ",
+      ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
+      " and Overture Maps Foundation. Transit: Valley Metro and the City of Phoenix, from ",
+      ["Phoenix Open Data", "https://www.phoenixopendata.com/"],
+      " (CC BY, ODC-By). Villages: City of Phoenix (CC BY). City limits: US Census Bureau. Aircraft: ",
+      ["adsb.fi", "https://adsb.fi/"],
+      ". Weather and water: NWS, USGS, ",
+      ["Open-Meteo", "https://open-meteo.com/"],
+      " (CC BY 4.0). Science: ",
+      ["iNaturalist", "https://www.inaturalist.org/"],
+      ", CelesTrak, USGS. "
+    ]
+  },
+  "seasons": "evergreen",
+  "transit": [
+    {
+      "id": "valleymetro",
+      "name": "Valley Metro",
+      "vehicles": "https://mna.mecatran.com/utw/ws/gtfsfeed/vehicles/valleymetro?apiKey=4f22263f69671d7f49726c3011333e527368211f",
+      "gtfs": "https://www.phoenixopendata.com/dataset/3eae9a4a-98b9-40c8-8df7-8c00c1756235/resource/28ccc0a5-49c8-495c-b91f-193de5ce2cb7/download/googletransit.zip"
+    }
+  ]
+}

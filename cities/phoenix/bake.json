@@ -1,0 +1,17 @@
+{
+  "osm": "https://download.geofabrik.de/north-america/us/arizona/arizona-latest.osm.pbf",
+  "gtfs": [
+    "https://www.phoenixopendata.com/dataset/3eae9a4a-98b9-40c8-8df7-8c00c1756235/resource/28ccc0a5-49c8-495c-b91f-193de5ce2cb7/download/googletransit.zip"
+  ],
+  "landmarks": [
+    [ "^(chase tower|100 west washington|wells fargo plaza)", "concrete", 0 ],
+    [ "arizona state capitol", "stone", 0 ],
+    [ "orpheum|luhrs|westward ho|san carlos|security building", "brownstone", 0 ],
+    [ "basilica|cathedral", "stone", 3 ],
+    [ "burton barr", "structure", 0 ],
+    [ "chase field|state farm stadium|mortgage matchup|footprint center|phx arena|desert financial arena|mountain america", "structure", 0 ],
+    [ "tovrea", "stone", 3 ],
+    [ "heard museum|phoenix art museum|science center", "civic", 0 ],
+    [ "viad|qwest|centurylink|freeport|cityscape", "glass", 0 ]
+  ]
+}
