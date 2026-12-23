@@ -83,6 +83,10 @@ describe('files', () => {
     for (const g of [undefined, 'desert']) expect(ok(g)).toBe(true);
     for (const g of ['Desert', 'sand', true, '']) expect(ok(g)).toBe(false);
   });
+  it('lets a place inland say so, and takes nothing else for it', () => {
+    const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (coast: unknown) => { try { check({ ...base, coast }, 'seattle'); return true; } catch { return false; } };
+    expect([undefined, false, true, 'no'].map(ok)).toEqual([true, true, false, false]);
+  });
   it('dries open country in a desert, and only there', () => {
     const plain = palette(false), dry = palette(true), green = (c: string) => { const n = parseInt(c.slice(1), 16); return ((n >> 8) & 255) > (n >> 16); };
     expect(dry.map(([n]) => n)).toEqual(plain.map(([n]) => n));

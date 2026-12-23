@@ -54,6 +54,8 @@ export interface City {
    * low shrubs in place of trees, and leaves lawns, golf courses and woods green. The shrubs are set when the city is baked.
    */
   ground?: 'desert';
+  /** false for a place inland: the welcome and About then leave out ferries and the tide */
+  coast?: false;
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
    * "metric" is °C, km/h, metres and a 24-hour clock with the day first. The words stay English either way. */
   units?: 'us' | 'metric';
@@ -149,6 +151,7 @@ export function check(c: any, id: string): City {
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
   if (c.ground !== undefined && c.ground !== 'desert') bad('"ground" is "desert", or left out');
+  if (c.coast !== undefined && c.coast !== false) bad('"coast" is false, or left out');
   return c as City;
 }
 

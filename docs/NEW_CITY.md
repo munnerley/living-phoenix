@@ -45,6 +45,7 @@ Then check what it guessed:
 - **`ground`.** What open country looks like. Left out, scrub and nature reserves are green. `"desert"` makes them sand and bare
   rock with low shrubs, and leaves lawns, golf courses and woods green. Parks over a square kilometre count as open country. Run `npm run bake` again after setting it: the colours
   change at once, but the shrubs that replace trees are in the tiles.
+- **`coast`.** Set it to `false` for a place inland, and the welcome message and About leave out ferries and the tide.
 - **`bake.json` "trees".** Real trees, by kind: palms, conifers, shade trees, saguaros and other desert plants. `"inventories"` lists
   tree surveys a city publishes as ArcGIS point layers, with the names of their species and size fields. `"vegetation"` is a raster of
   plant communities (LANDFIRE covers the United States) and `"plants"` says what grows in each of its classes. Every part is optional;
