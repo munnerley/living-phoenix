@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { CITY } from '../../../shared/city.ts';
 
 // index order must match MAT in tools/bake/bake.py  [day colour]
 const PAL: [string, string][] = [
@@ -8,7 +9,11 @@ const PAL: [string, string][] = [
   ['pier', '#b39f84'], ['seawall', '#a1988a'], ['track', '#b56a50'], ['playground', '#cdb58b'], ['scrub', '#9ba878'], ['reserve', '#9fb07c'], ['pool', '#6fb7c4'], ['sidewalk', '#c3bbac'], ['footpath', '#d6cbb4'], ['service', '#a19b90'],
   ['street', '#86837f'], ['avenue', '#7a7774'], ['highway', '#6f6d6b'], ['runway', '#6e6f72'], ['taxiway', '#8a8987'], ['rail', '#8d8274'], ['breakwater', '#9c948a'], ['water', '#4f7f8e'], ['deckside', '#b2aca2'], ['busway', '#a0685a'], ['concourse', '#c8c0b0'],
 ];
-const col = PAL.map(([, c]) => { const k = new THREE.Color(c); return new THREE.Vector3(k.r, k.g, k.b); });
+/** open country in a desert: what is not watered is sand and rock */
+const DESERT: Record<string, string> = { scrub: '#bba68c', reserve: '#b19b82', rock: '#a08570', aerodrome: '#c6b598' };
+/** the day colour of every material, in the order of MAT */
+export const palette = (desert = CITY.ground === 'desert'): [string, string][] => (desert ? PAL.map(([n, c]) => [n, DESERT[n] ?? c]) : PAL);
+const col = palette().map(([, c]) => { const k = new THREE.Color(c); return new THREE.Vector3(k.r, k.g, k.b); });
 export const MATS = Object.fromEntries(PAL.map(([n], i) => [n, i]));
 
 const VERT = COMMON_VERT + /* glsl */ `
@@ -29,6 +34,15 @@ void main(){
   vec3 alb=uPal[m]; vec3 N=terrainN(vW.xz,2.1); float rough=noise(vW.xz*.011)*.6+noise(vW.xz*.0017)*.4; vec3 emit=vec3(0.); float road=0.;
   bool veg=(m>=1&&m<=6)||m==8||m==18||m==24||m==25;
   if(m==21||m==38||m==20&&abs(normalize(cross(dFdx(vW),dFdy(vW))).y)<.4){ N=normalize(cross(dFdx(vW),dFdy(vW))); if(m==21) alb*=.82+.18*step(.12,fract(vW.y*.8)); }
+#ifdef DESERT
+  ${'' /* nothing here follows the seasons; slopes shed their soil and show darker rock, in a park too, since lawns are laid on the flat */}
+  float steep=1.-smoothstep(.90,.985,N.y); bool wild=m==9||m==24||m==25;
+  if(wild||m==1){
+    vec3 sand=wild?alb:uPal[25], stone=mix(vec3(.30,.185,.125),vec3(.42,.285,.20),noise(vW.xz*.007));
+    vec3 dry=mix(sand,stone,steep*.75)*(.84+.30*rough); dry=mix(dry,vec3(.30,.29,.17),.22*smoothstep(.5,.8,noise(vW.xz*.031))*(1.-steep*.6));
+    alb=wild?dry:mix(alb,dry,smoothstep(.15,.6,steep)); if(wild) veg=false;
+  }
+#endif
   if(veg||m==10||m==13){
     float g=veg?1.:.35; float s=noise(vW.xz*.05);
     vec3 dorm=mix(vec3(.47,.45,.29),vec3(.40,.41,.27),s); alb=mix(alb,dorm,(1.-uGrass)*.5*g);
@@ -90,7 +104,7 @@ export function groundMaterial(mode: 'base' | 'overlay' | 'structure' | 'far' | 
   const far = mode.startsWith('far'), ov = mode === 'overlay' || mode === 'faroverlay';
   const m = new THREE.ShaderMaterial({
     uniforms: { ...U, uPal: { value: col }, uMode: { value: far ? 2 : 0 }, uMaskLo: { value: 0 }, uFarO: { value: new THREE.Vector2() } },
-    vertexShader: VERT, fragmentShader: FRAG, side: mode === 'structure' || mode === 'base' || mode === 'far' ? THREE.DoubleSide : THREE.FrontSide,
+    defines: CITY.ground === 'desert' ? { DESERT: 1 } : {}, vertexShader: VERT, fragmentShader: FRAG, side: mode === 'structure' || mode === 'base' || mode === 'far' ? THREE.DoubleSide : THREE.FrontSide,
   });
   if (ov) { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1.5; m.polygonOffsetUnits = -6; }
   else if (mode === 'structure') { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1600; }

@@ -10,6 +10,8 @@ import { phenology, sunMoon } from '../web/src/engine/sky.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
 import { Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
 import { decodeHeight, decodeTile } from '../web/src/engine/codec.ts';
+import { palette } from '../web/src/engine/ground.ts';
+import { KINDS } from '../web/src/engine/trees.ts';
 import { LAYERS, layerOfEvent } from '../web/src/live/layers.ts';
 
 describe('registry', async () => {
@@ -76,6 +78,18 @@ describe('files', () => {
     for (const s of [undefined, 'north', 'south', 'evergreen']) expect(ok(s)).toBe(true);
     for (const s of ['tropical', 'South', true, '']) expect(ok(s)).toBe(false);
   });
+  it('takes desert ground and no other', () => {
+    const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (ground: unknown) => { try { check({ ...base, ground }, 'seattle'); return true; } catch { return false; } };
+    for (const g of [undefined, 'desert']) expect(ok(g)).toBe(true);
+    for (const g of ['Desert', 'sand', true, '']) expect(ok(g)).toBe(false);
+  });
+  it('dries open country in a desert, and only there', () => {
+    const plain = palette(false), dry = palette(true), green = (c: string) => { const n = parseInt(c.slice(1), 16); return ((n >> 8) & 255) > (n >> 16); };
+    expect(dry.map(([n]) => n)).toEqual(plain.map(([n]) => n));
+    expect(dry.filter(([, c], i) => c !== plain[i][1]).map(([n]) => n)).toEqual(['rock', 'aerodrome', 'scrub', 'reserve']);
+    for (const n of ['scrub', 'reserve']) { expect(green(plain.find((p) => p[0] === n)![1])).toBe(true); expect(green(dry.find((p) => p[0] === n)![1])).toBe(false); }
+  });
+  it('numbers the kinds of tree as the bake does', () => { const m = /^KINDS = \[(.*)\]$/m.exec(readFileSync(join(ROOT, 'tools/bake/fetch_trees.py'), 'utf8'))!; expect(m[1].split(', ').map((s) => s.replaceAll("'", ''))).toEqual(KINDS); });
   it('credits the engine and the list of cities by https addresses', () => { for (const u of [ENGINE.repo, ENGINE.world[1]]) expect(new URL(u).protocol).toBe('https:'); });
 });
 

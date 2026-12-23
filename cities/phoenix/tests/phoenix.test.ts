@@ -4,7 +4,8 @@ import { gunzipSync } from 'node:zlib';
 import { localTime } from '../../../server/src/core/adapter.ts';
 import { tilesCity, tilesDir } from '../../../server/src/core/load.ts';
 import { toX, toZ } from '../../../shared/geo.ts';
-import { decodeHeight } from '../../../web/src/engine/codec.ts';
+import { KINDS } from '../../../web/src/engine/trees.ts';
+import { decodeHeight, decodeTile } from '../../../web/src/engine/codec.ts';
 import { alertEvents } from '../adapters/env/alerts.ts';
 
 // What is true of Phoenix in particular. The tests every city must pass are in tests/.
@@ -22,9 +23,10 @@ describe('weather alerts', () => {
   const box = (lat: number, lon: number) => ({ type: 'Polygon', coordinates: [[[lon, lat], [lon + 0.1, lat], [lon + 0.1, lat + 0.1], [lon, lat + 0.1], [lon, lat]]] });
   const titles = (...f: object[]) => alertEvents({ features: f }, now).map((e) => e.title);
   it('gives the times in Phoenix', () => expect(titles(alert({}))).toEqual(['Freeze warning from Thu 12:00 AM until Thu 9:00 AM']));
-  it('leaves out alerts for the far deserts of Maricopa County', () => expect(titles(alert({ geocode: { UGC: ['AZZ534', 'AZZ537'] } }))).toEqual([]));
+  it('leaves out alerts for the far deserts of Maricopa County', () => expect(titles(alert({ geocode: { UGC: ['AZZ534', 'AZZ556'] } }))).toEqual([]));
   it('keeps a county flood warning only where its area touches the map', () => {
     const flood = { event: 'Flash Flood Warning', severity: 'Severe', geocode: { UGC: ['AZC013'] } };
+    expect(alertEvents({ features: [alert({ ...flood, geocode: { UGC: ['AZC021'] } }, box(33.38, -111.6))] }, now)).toHaveLength(1);
     expect(alertEvents({ features: [alert(flood, box(33.45, -112.1))] }, now)).toHaveLength(1);
     expect(alertEvents({ features: [alert(flood, box(32.95, -112.8))] }, now)).toEqual([]);
   });
@@ -39,6 +41,20 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== 'phoenix')('
     const at = (lat: number, lon: number) => h[Math.round((-toZ(lat) - meta.gn0) / meta.cell) * meta.gw + Math.round((toX(lon) - meta.gx0) / meta.cell)] / 16;
     expect(at(33.4484, -112.074)).toBeGreaterThan(310); expect(at(33.4484, -112.074)).toBeLessThan(350);
     expect(at(33.5148, -111.9617)).toBeGreaterThan(700); expect(at(33.3333, -112.0641)).toBeGreaterThan(700);
+  });
+  it('reaches every city of the valley, with buildings in each', () => {
+    const has = new Set((JSON.parse(readFileSync(city + '/meta.json', 'utf8')).tiles.b as [number, number][]).map(([x, y]) => `${x}_${y}`));
+    const towns: Record<string, [number, number]> = { Glendale: [33.5387, -112.186], Scottsdale: [33.4936, -111.924], Tempe: [33.4255, -111.94], Mesa: [33.4152, -111.8315], Gilbert: [33.3536, -111.7895], Chandler: [33.3034, -111.8414], 'Queen Creek': [33.2487, -111.6343], 'Apache Junction': [33.4152, -111.5495], Anthem: [33.8673, -112.13], Buckeye: [33.3703, -112.5838], Surprise: [33.6292, -112.3679], 'San Tan Valley': [33.165, -111.56] };
+    expect(Object.keys(towns).filter((n) => !has.has(`${Math.floor(toX(towns[n][1]) / 1000)}_${Math.floor(-toZ(towns[n][0]) / 1000)}`))).toEqual([]);
+  });
+  it('grows saguaros in the preserves, palms and shade trees in Tempe, and no saguaros in the farmland', () => {
+    const count = (lat: number, lon: number) => {
+      const z = gunzipSync(readFileSync(`${city}/t/${Math.floor(toX(lon) / 1000)}_${Math.floor(-toZ(lat) / 1000)}.bin.gz`)), t = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer).s.t as Int16Array, n: Record<string, number> = {};
+      for (let i = 3; i < t.length; i += 4) { const k = KINDS[t[i] >> 9]; n[k] = (n[k] ?? 0) + 1; } return n;
+    };
+    const south = count(33.3333, -112.0641), tempe = count(33.4255, -111.94), farm = count(33.50, -111.86);
+    expect(south.saguaro).toBeGreaterThan(50); expect(south.palm ?? 0).toBe(0); expect(south.any ?? 0).toBe(0);
+    expect(tempe.palm).toBeGreaterThan(20); expect(tempe.broadleaf).toBeGreaterThan(50); expect(farm.saguaro ?? 0).toBeLessThan(15);
   });
   it('draws the light rail and streetcar on their own lines', () => { const s = JSON.parse(existsSync(city + '/shapes.json') ? readFileSync(city + '/shapes.json', 'utf8') : gunzipSync(readFileSync(city + '/shapes.json.gz')).toString()); for (const id of ['A', 'B', 'S']) expect(s.rail[id]?.lines.length).toBeGreaterThan(0); expect(Object.keys(s.bus).length).toBeGreaterThan(50); });
 });

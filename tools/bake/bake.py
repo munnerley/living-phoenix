@@ -90,6 +90,8 @@ wt_geo = [w[0] for w in W_ITEMS]
 ocean_parts = [p for g in ocean for p in shapely.get_parts(g)]
 wt_tree, oc_tree, pier_tree = STRtree(wt_geo), STRtree(ocean_parts), STRtree(piers)
 area_order = ['residential', 'commercial', 'industrial', 'campus', 'aerodrome', 'railyard', 'cemetery', 'reserve', 'park', 'golf', 'wetland', 'wood', 'scrub', 'grass', 'beach', 'rock', 'construction', 'parking', 'apron', 'plaza', 'track', 'pitch', 'playground', 'pool']
+DESERT = CITY.get('ground') == 'desert'
+if DESERT: L['area'] = [(g, 'reserve' if c == 'park' and g.area > 1e6 else c, n, s) for g, c, n, s in L['area']]  # a park of a square kilometre is open desert, not lawn
 AREAS = sorted([(p, c) for g, c, n, s in L['area'] for p in shapely.get_parts(g) if p.geom_type == 'Polygon' and p.area > 20], key=lambda a: (area_order.index(a[1]), -a[0].area))
 ar_tree = STRtree([a[0] for a in AREAS])
 log('areas', len(AREAS))
@@ -488,6 +490,33 @@ LIGHTS = {k: np.array(v[:1200]) for k, v in LIGHTS.items()}
 
 # Canopy areas for organic tree synthesis in woods, parks & nature reserves 
 CANOPY_DENSITY = {'wood': 18.0, 'park': 28.0, 'reserve': 34.0, 'golf': 48.0, 'scrub': 42.0, 'cemetery': 38.0}
+# Real trees and plant communities, if bake.json lists any under "trees" (fetch_trees.py). A tree's kind goes in the
+# fourth number of its record above the height, 512 apart; without them every tree is kind 0 and the tiles are as before.
+from fetch_trees import KINDS, TALL
+TREES = BAKE.get('trees') or {}; SURVEY = collections.defaultdict(list); VEG = None; PLANTS = {}; MIX = None
+if DESERT: PLANTS = {-1: (np.array([KINDS.index('shrub')]), np.array([1.]))}
+if TREES:
+    _t = np.load(GEO + '/trees/trees.npy')
+    for x, y, h, k in _t: SURVEY[(int(x // TILE), int(y // TILE))].append((x, y, h, int(k)))
+    if len(_t): MIX = np.bincount(_t[_t[:, 3] > 1, 3].astype(int), minlength=len(KINDS)) / max(1, (_t[:, 3] > 1).sum())  # parks elsewhere get the same mix
+    if TREES.get('vegetation'):
+        import rasterio
+        with rasterio.open(GEO + '/trees/veg.tif') as _r: VEG = _r.read(1); VB = _r.bounds
+    for c, m in TREES.get('plants', {}).items(): PLANTS[int(c)] = (np.array([KINDS.index(k) for k in m]), np.array(list(m.values()), 'f8') / sum(m.values()))
+OPEN = ('reserve', 'scrub', 'rock')
+def veg(x, n):
+    """The plant community at each point, or -1 where there is no map of them or nothing is said to grow there."""
+    if VEG is None: return np.full(len(x), -1)
+    lo, la = inv(x, n); c = VEG[np.clip(((VB.top - la) / (VB.top - VB.bottom) * VEG.shape[0]).astype(int), 0, VEG.shape[0] - 1), np.clip(((lo - VB.left) / (VB.right - VB.left) * VEG.shape[1]).astype(int), 0, VEG.shape[1] - 1)]
+    return np.where(np.isin(c, list(PLANTS)), c, -1)
+def grow(rng, code):
+    """A kind and a height for each point, drawn from what its community holds."""
+    k = np.ones(len(code), int)
+    for c in np.unique(code):
+        m = code == c; ks, p = PLANTS[int(c)]; k[m] = rng.choice(ks, m.sum(), p=p)
+    lo = np.array([0] + [TALL[q][0] for q in KINDS[1:]], 'f8'); hi = np.array([1] + [TALL[q][1] for q in KINDS[1:]], 'f8')
+    return k, lo[k] + (hi[k] - lo[k]) * rng.uniform(0, 1, len(k)) ** 1.4
+def steep(x, n): return np.hypot(height(x + 30, n) - height(x - 30, n), height(x, n + 30) - height(x, n - 30)) / 60 > .12
 
 def building_tile(tx, ty):
     x0, n0 = tx * TILE, ty * TILE; ox, on = x0 + 500, n0 + 500; bx = box(x0, n0, x0 + TILE, n0 + TILE)
@@ -570,10 +599,21 @@ def building_tile(tx, ty):
 
     # ---- trees: OSM tree nodes + organic woodland/park canopy scatter
     pts_list = []
-    for px, py, ph in OSM_TREES.get((tx, ty), []):
-        pts_list.append((px - x0, py - n0, ph))
-    canopy_hits = [k for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in CANOPY_DENSITY]
-    if canopy_hits:
+    rng = np.random.default_rng((tx + 500) * 1009 + ty + 500); surveyed = SURVEY.get((tx, ty), []); near = None
+    if surveyed:
+        near = STRtree(shapely.points([s[0] for s in surveyed], [s[1] for s in surveyed]))
+        pts_list += [(px - x0, py - n0, ph, k) for px, py, ph, k in surveyed]
+    def clear(px, py, d):
+        """False where a surveyed tree stands within d: the survey is the truth there."""
+        ok = np.ones(len(px), bool)
+        if near is not None and len(px): ok[np.unique(near.query(shapely.points(px, py), predicate='dwithin', distance=d)[0])] = False
+        return ok
+    osm_t = OSM_TREES.get((tx, ty), [])
+    if osm_t:
+        oa = np.array(osm_t, 'f8'); oa = oa[clear(oa[:, 0], oa[:, 1], 5)]; ok_ = rng.choice(len(KINDS), len(oa), p=MIX) if MIX is not None else np.zeros(len(oa), int)
+        pts_list += [(px - x0, py - n0, ph, int(k)) for (px, py, ph), k in zip(oa, ok_)]
+    canopy_hits = [k for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in CANOPY_DENSITY and not (DESERT and AREAS[k][1] in OPEN)]
+    if canopy_hits or DESERT:
         kill = list(bld_geoms)
         kill += [shapely.intersection(ocean_parts[k], bx) for k in oc_tree.query(bx, predicate='intersects')]
         kill += [wt_geo[k] for k in wt_tree.query(bx, predicate='intersects')]
@@ -583,7 +623,6 @@ def building_tile(tx, ty):
         kill += [AREAS[k][0] for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in ('aerodrome', 'pitch', 'apron', 'beach', 'parking')]
         T4 = Affine(4, 0, x0, 0, -4, n0 + TILE)
         bm = rasterize([(g, 1) for g in kill if not g.is_empty], out_shape=(250, 250), transform=T4, dtype='u1').astype(bool) if kill else np.zeros((250, 250), bool)
-        rng = np.random.default_rng((tx + 500) * 1009 + ty + 500)
         for k in canopy_hits:
             poly, cls = AREAS[k]; step = CANOPY_DENSITY[cls]
             q = shapely.intersection(poly, bx)
@@ -602,20 +641,35 @@ def building_tile(tx, ty):
             rr = np.clip(((n0 + TILE - gy_) / 4).astype(int), 0, 249)
             ok = ~bm[rr, cc]
             gx_, gy_ = gx_[ok], gy_[ok]
-            for px, py in zip(gx_, gy_):
+            if near is not None: ok = clear(gx_, gy_, 45); gx_, gy_ = gx_[ok], gy_[ok]
+            if not len(gx_): continue
+            dry = steep(gx_, gy_) if DESERT and cls == 'park' else np.zeros(len(gx_), bool); wk, wh = grow(rng, veg(gx_, gy_)) if dry.any() else (None, None)
+            tk = rng.choice(len(KINDS), len(gx_), p=MIX) if MIX is not None else np.zeros(len(gx_), int)
+            for i, (px, py) in enumerate(zip(gx_, gy_)):
                 th = (8.5 if cls == 'wood' else 6.5 if cls != 'scrub' else 4.2) + rng.uniform(0, 6.5 if cls == 'wood' else 4.0)
-                pts_list.append((float(px - x0), float(py - n0), float(th)))
+                pts_list.append((float(px - x0), float(py - n0), float(wh[i]), int(wk[i])) if dry[i] else (float(px - x0), float(py - n0), float(th), int(tk[i])))
                 if len(pts_list) >= 3200: break
             if len(pts_list) >= 3200: break
 
-    pts = np.array(pts_list, 'f4') if pts_list else np.zeros((0, 3), 'f4')
+        if DESERT and len(pts_list) < 3200:
+            # open desert: every natural corner, mapped as such or not mapped at all, grows what its plant community holds
+            other = [AREAS[k][0] for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] not in OPEN]
+            if other: bm |= rasterize([(g, 1) for g in other], out_shape=(250, 250), transform=T4, dtype='u1').astype(bool)
+            mine = [AREAS[k][0] for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in OPEN]
+            wild = rasterize([(g, 1) for g in mine], out_shape=(250, 250), transform=T4, dtype='u1').astype(bool) if mine else np.zeros((250, 250), bool)
+            g_ = np.arange(11.5, TILE, 23.); gx_, gy_ = (a.ravel() for a in np.meshgrid(x0 + g_, n0 + g_)); gx_ = gx_ + rng.uniform(-9, 9, len(gx_)); gy_ = gy_ + rng.uniform(-9, 9, len(gy_))
+            cc = np.clip(((gx_ - x0) / 4).astype(int), 0, 249); rr = np.clip(((n0 + TILE - gy_) / 4).astype(int), 0, 249); code = veg(gx_, gy_)
+            ok = ~bm[rr, cc] & (wild[rr, cc] | (code >= 0)) & clear(gx_, gy_, 45); gx_, gy_, code = gx_[ok], gy_[ok], code[ok]
+            wk, wh = grow(rng, code); pts_list += [(px - x0, py - n0, h, int(k)) for px, py, h, k in zip(gx_, gy_, wh, wk)][:3200 - len(pts_list)]
+
+    pts = np.array(pts_list, 'f4') if pts_list else np.zeros((0, 4), 'f4')
     tr = np.zeros((len(pts), 4), 'i2')
     if len(pts):
         z = height(pts[:, 0] + x0, pts[:, 1] + n0)
         tr[:, 0] = np.clip(np.round((pts[:, 0] - 500) * Q), -32767, 32767)
         tr[:, 1] = np.clip(np.round(z * Q), -32767, 32767)
         tr[:, 2] = np.clip(np.round(-(pts[:, 1] - 500) * Q), -32767, 32767)
-        tr[:, 3] = np.clip(np.round(pts[:, 2] * 10), 20, 350)
+        tr[:, 3] = np.clip(np.round(pts[:, 2] * 10), 14 if DESERT or TREES else 20, 350) + 512 * pts[:, 3].astype('i2')
         tr = tr[np.random.default_rng((tx + 100) * 1000 + ty + 100).permutation(len(tr))]
     li = LIGHTS.get((tx, ty)); la = np.zeros((0, 4), 'i2')
     if li is not None and len(li):
@@ -671,6 +725,6 @@ if __name__ == '__main__':
         if name and c <= 5:
             p = g.interpolate(.5, normalized=True); k = (name, round(p.x / 2500), round(p.y / 2500))
             if k not in st or g.length > st[k][2]: st[k] = (round(p.x), round(p.y), g.length)
-    json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
+    json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID, sea=bool(ocean_parts), **({'kinds': KINDS} if DESERT or TREES else {})), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
     json.dump(dict(places=places, poi=poi, streets=[[k[0], v[0], v[1]] for k, v in st.items()]), open(f'{OUT}/places.json', 'w'), separators=(',', ':'))
     log('done', dict(tot), {k: len(v) for k, v in man.items()})

@@ -49,6 +49,11 @@ export interface City {
    * grass stays green.
    */
   seasons?: 'north' | 'south' | 'evergreen';
+  /**
+   * What open country looks like. Left out, scrub and nature reserves are green. "desert" makes them sand and bare rock, with
+   * low shrubs in place of trees, and leaves lawns, golf courses and woods green. The shrubs are set when the city is baked.
+   */
+  ground?: 'desert';
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
    * "metric" is °C, km/h, metres and a 24-hour clock with the day first. The words stay English either way. */
   units?: 'us' | 'metric';
@@ -143,6 +148,7 @@ export function check(c: any, id: string): City {
   if (n !== undefined && (!web(n?.action) || typeof n.label !== 'string' || !n.label || (n.tag !== undefined && !/^[a-z0-9-]+$/.test(n.tag)) || (n.credit !== undefined && !(Array.isArray(n.credit) && typeof n.credit[0] === 'string' && web(n.credit[1]))))) bad('"newsletter" needs an https "action" and a "label"; "tag" is lowercase letters, digits and hyphens; "credit" is [text, https address]');
   if (c.credit !== undefined && typeof c.credit !== 'boolean') bad('"credit" is true or false');
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
+  if (c.ground !== undefined && c.ground !== 'desert') bad('"ground" is "desert", or left out');
   return c as City;
 }
 

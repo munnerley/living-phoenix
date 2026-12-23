@@ -4,11 +4,11 @@
   "name": "Phoenix",
   "title": "Living Phoenix",
   "region": "Phoenix and the Valley of the Sun",
-  "description": "A miniature Phoenix, from South Mountain to Camelback, that runs on the real city's data.",
+  "description": "A miniature Phoenix, from Buckeye to the Superstitions and from Anthem to San Tan Valley, that runs on the real city's data.",
   "tz": "America/Phoenix",
   "center": { "lat": 33.4484, "lon": -112.074 },
-  "bounds": { "south": 33.2685, "west": -112.2893, "north": 33.6283, "east": -111.8587 },
-  "air": { "lat": 33.44, "lon": -112.01, "nm": 40 },
+  "bounds": { "south": 33.088, "west": -112.72, "north": 33.93, "east": -111.40 },
+  "air": { "lat": 33.51, "lon": -112.06, "nm": 46 },
   "airport": {
     "icao": "KPHX",
     "iata": "PHX",
@@ -69,8 +69,56 @@
       { "x": -17536, "z": -8784, "dist": 3000, "az": 20, "tilt": 36 }
     ],
     [
-      "Whole city",
-      { "x": 0, "z": 0, "dist": 44000, "az": 0, "tilt": 50 }
+      "Glendale",
+      { "x": -10413, "z": -10015, "dist": 3400, "az": 0, "tilt": 36 }
+    ],
+    [
+      "Downtown Mesa",
+      { "x": 22547, "z": 3682, "dist": 3400, "az": 0, "tilt": 36 }
+    ],
+    [
+      "Downtown Gilbert",
+      { "x": 26452, "z": 10515, "dist": 3000, "az": 0, "tilt": 36 }
+    ],
+    [
+      "Downtown Chandler",
+      { "x": 21627, "z": 16082, "dist": 3200, "az": 0, "tilt": 36 }
+    ],
+    [
+      "Queen Creek",
+      { "x": 40882, "z": 22149, "dist": 4200, "az": 0, "tilt": 36 }
+    ],
+    [
+      "San Tan Valley",
+      { "x": 47790, "z": 31433, "dist": 5000, "az": 180, "tilt": 32 }
+    ],
+    [
+      "Apache Junction",
+      { "x": 48767, "z": 3682, "dist": 5000, "az": 60, "tilt": 30 }
+    ],
+    [
+      "Superstition Mountains",
+      { "x": 56623, "z": 3372, "dist": 8500, "az": 75, "tilt": 22 }
+    ],
+    [
+      "Anthem",
+      { "x": -5207, "z": -46461, "dist": 5000, "az": 0, "tilt": 34 }
+    ],
+    [
+      "Lake Pleasant",
+      { "x": -19618, "z": -47870, "dist": 11000, "az": 330, "tilt": 28 }
+    ],
+    [
+      "Buckeye",
+      { "x": -47400, "z": 8662, "dist": 3400, "az": 0, "tilt": 36 }
+    ],
+    [
+      "White Tank Mountains",
+      { "x": -44257, "z": -13487, "dist": 10000, "az": 290, "tilt": 24 }
+    ],
+    [
+      "Whole valley",
+      { "x": 1302, "z": -6721, "dist": 245000, "az": 0, "tilt": 52 }
     ]
   ],
   "text": {
@@ -79,13 +127,13 @@
     "buildingRest": "Footprint: OpenStreetMap and Overture Maps. Height: as recorded there, or estimated from the kind of building",
     "standing": "An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.",
     "picture": "Downtown Phoenix as a 3D miniature",
-    "form": "City form is from open map data; many heights are estimates, and colors, windows and trees are stylized.",
+    "form": "City form is from open map data; many heights are estimates, and colors and windows are stylized. Trees in Tempe and Mesa stand where the cities counted them, by kind; elsewhere, trees and cactus are scattered to match the plants that grow there.",
     "credits": [
       "Map: © ",
       ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
       " and Overture Maps Foundation. Transit: Valley Metro and the City of Phoenix, from ",
       ["Phoenix Open Data", "https://www.phoenixopendata.com/"],
-      " (CC BY, ODC-By). Villages: City of Phoenix (CC BY). City limits: US Census Bureau. Aircraft: ",
+      " (CC BY, ODC-By). Villages: City of Phoenix (CC BY). City and community limits: US Census Bureau. Trees: City of Tempe (CC BY 4.0) and City of Mesa, with West Coast Arborists; desert plants: LANDFIRE. Aircraft: ",
       ["adsb.fi", "https://adsb.fi/"],
       ". Weather and water: NWS, USGS, ",
       ["Open-Meteo", "https://open-meteo.com/"],
@@ -95,6 +143,7 @@
     ]
   },
   "seasons": "evergreen",
+  "ground": "desert",
   "transit": [
     {
       "id": "valleymetro",

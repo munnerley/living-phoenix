@@ -13,5 +13,28 @@
     [ "tovrea", "stone", 3 ],
     [ "heard museum|phoenix art museum|science center", "civic", 0 ],
     [ "viad|qwest|centurylink|freeport|cityscape", "glass", 0 ]
-  ]
+  ],
+  "trees": {
+    "inventories": [
+      { "url": "https://services.arcgis.com/lQySeXwbBg53XWDi/arcgis/rest/services/Tempe_iTreeResults_TempeAZJuly2024_WebMap_WFL1/FeatureServer/0", "species": "BotanicalName", "feet": "Height", "inches": "ActualDBH" },
+      { "url": "https://services2.arcgis.com/1gVyYKfYgW5Nxb1V/arcgis/rest/services/Mesa_AZ_iTree_Inventory_WFL1/FeatureServer/0", "species": "Species_Name", "inches": "DBH__in_" }
+    ],
+    "vegetation": "https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2025/LF2025_EVT_CONUS/ImageServer",
+    "plants": {
+      "7109": { "saguaro": 0.18, "paloverde": 0.24, "mesquite": 0.08, "shrub": 0.5 },
+      "7091": { "saguaro": 0.08, "paloverde": 0.12, "mesquite": 0.1, "shrub": 0.7 },
+      "7090": { "saguaro": 0.08, "paloverde": 0.12, "shrub": 0.8 },
+      "9147": { "saguaro": 0.06, "shrub": 0.94 },
+      "7087": { "saguaro": 0.01, "paloverde": 0.04, "mesquite": 0.03, "shrub": 0.92 },
+      "7088": { "mesquite": 0.05, "shrub": 0.95 },
+      "7104": { "conifer": 0.05, "shrub": 0.95 },
+      "7025": { "conifer": 0.35, "shrub": 0.65 },
+      "9654": { "paloverde": 0.35, "mesquite": 0.3, "shrub": 0.35 },
+      "9534": { "mesquite": 0.5, "shrub": 0.5 },
+      "9652": { "mesquite": 0.8, "shrub": 0.2 },
+      "9152": { "mesquite": 0.9, "shrub": 0.1 },
+      "9034": { "broadleaf": 0.5, "mesquite": 0.4, "shrub": 0.1 },
+      "9310": { "mesquite": 0.08, "shrub": 0.92 }
+    }
+  }
 }

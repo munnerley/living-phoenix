@@ -4,16 +4,16 @@ import { CITY } from '../../../../shared/city.ts';
 
 /**
  * National Weather Service watches and warnings for the valley: extreme heat, blowing dust, flash floods, air quality.
- * The zones are the NWS Phoenix forecast zones the city's bounds touch, plus Maricopa County, which flood products use.
+ * The zones are the NWS Phoenix forecast zones with a real share of the map (not those that only clip its edge), plus the counties, which flood products use.
  */
-const ZONES = ['AZZ540', 'AZZ543', 'AZZ544', 'AZZ546', 'AZZ548', 'AZZ550', 'AZC013'];
+const ZONES = ['AZZ537', 'AZZ538', 'AZZ540', 'AZZ541', 'AZZ542', 'AZZ543', 'AZZ544', 'AZZ545', 'AZZ546', 'AZZ547', 'AZZ548', 'AZZ549', 'AZZ550', 'AZZ551', 'AZZ553', 'AZZ555', 'AZZ557', 'AZZ558', 'AZZ559', 'AZC013', 'AZC021'];
 /** Messages about people and police matters are not weather, and are left out. */
 const CIVIL = /child abduction|amber|blue alert|civil|law enforcement|911|local area emergency|evacuation|shelter|hazardous materials|nuclear|radiological|administrative|test|missing|ashanti|silver|demo/i;
 
 const sentence = (s: string) => s[0] + s.slice(1).toLowerCase();
 const clock = (t: number) => new Intl.DateTimeFormat('en-US', { timeZone: CITY.tz, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(t);
 type Ring = [number, number][];
-/** Asking for the county also returns alerts for its far deserts, a hundred kilometres away: keep those that name one of our zones, and any drawn area must touch the map. */
+/** Asking for a county also returns alerts for its far deserts, a hundred kilometres away: keep those that name one of our zones, and any drawn area must touch the map. */
 const ours = (codes: string[] | undefined) => !codes?.length || codes.some((c) => ZONES.includes(c));
 const touches = (r: Ring) => { const la = r.map((q) => q[0]), lo = r.map((q) => q[1]), b = CITY.bounds; return Math.max(...la) > b.south && Math.min(...la) < b.north && Math.max(...lo) > b.west && Math.min(...lo) < b.east; };
 

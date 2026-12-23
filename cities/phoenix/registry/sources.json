@@ -31,7 +31,7 @@
   "docs": "https://www.weather.gov/documentation/services-web-api",
   "endpoint": "https://api.weather.gov/alerts/active",
   "dataType": "GeoJSON",
-  "coverage": "The NWS Phoenix zones the map touches, and Maricopa County",
+  "coverage": "The NWS zones that make up the map, and Maricopa and Pinal counties",
   "auth": "none",
   "pricing": "free",
   "rateLimit": "not published; polled every minute",
@@ -91,19 +91,19 @@
   "status": "baked",
   "tested": {
    "at": "2026-12-23",
-   "result": "15 villages, 12 of them inside the bounds"
+   "result": "15 villages, 15 of them inside the bounds"
   },
   "limitations": "Clipped to the map and simplified to about 9 m. The village of Paradise Valley is labelled \"Paradise Valley Village\", to tell it from the town."
  },
  {
   "id": "census-places",
-  "name": "City and town limits around Phoenix",
+  "name": "City, town and community limits around Phoenix",
   "provider": "US Census Bureau, TIGERweb",
   "category": "geodata",
   "docs": "https://tigerweb.geo.census.gov/",
   "endpoint": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/4",
   "dataType": "Polygons",
-  "coverage": "Incorporated places around Phoenix",
+  "coverage": "Incorporated places and census designated places (layers 4 and 5) around Phoenix",
   "auth": "none",
   "pricing": "free",
   "rateLimit": "none published",
@@ -114,8 +114,77 @@
   "status": "baked",
   "tested": {
    "at": "2026-12-23",
-   "result": "10 places besides Phoenix inside the bounds"
+   "result": "50 places besides Phoenix inside the bounds"
   },
   "limitations": "Clipped to the map and simplified to about 9 m."
+ },
+ {
+  "id": "tempe-trees",
+  "name": "Tempe tree inventory",
+  "provider": "City of Tempe with West Coast Arborists, Inc.",
+  "category": "geodata",
+  "docs": "https://tempegov.maps.arcgis.com/home/item.html?id=591453dd2c0d47e3b933fec672959276",
+  "endpoint": "https://services.arcgis.com/lQySeXwbBg53XWDi/arcgis/rest/services/Tempe_iTreeResults_TempeAZJuly2024_WebMap_WFL1/FeatureServer/0",
+  "dataType": "Points: species, height range, trunk width",
+  "coverage": "Trees the City of Tempe looks after",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "occasional",
+  "observedLatency": null,
+  "license": "Creative Commons Attribution 4.0; must cite the City of Tempe",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "27,741 records, 27,700 of them trees"
+  },
+  "limitations": "As surveyed by July 2024. Trees on private land are not in it. Each is drawn as one of seven kinds, chosen by genus."
+ },
+ {
+  "id": "mesa-trees",
+  "name": "Mesa tree inventory",
+  "provider": "City of Mesa with West Coast Arborists, Inc.",
+  "category": "geodata",
+  "docs": "https://services2.arcgis.com/1gVyYKfYgW5Nxb1V/arcgis/rest/services/Mesa_AZ_iTree_Inventory_WFL1/FeatureServer",
+  "endpoint": "https://services2.arcgis.com/1gVyYKfYgW5Nxb1V/arcgis/rest/services/Mesa_AZ_iTree_Inventory_WFL1/FeatureServer/0",
+  "dataType": "Points: species, trunk width",
+  "coverage": "Trees the City of Mesa looks after",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "occasional",
+  "observedLatency": null,
+  "license": "Public, for general reference; any use must cite the City of Mesa",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "33,311 trees"
+  },
+  "limitations": "It has no usable heights, so they are estimated from the trunk. Trees on private land are not in it."
+ },
+ {
+  "id": "landfire-vegetation",
+  "name": "Existing vegetation type (LANDFIRE 2025)",
+  "provider": "LANDFIRE: USDA Forest Service and US Department of the Interior",
+  "category": "geodata",
+  "docs": "https://landfire.gov/vegetation/evt",
+  "endpoint": "https://lfps.usgs.gov/arcgis/rest/services/Landfire_LF2025/LF2025_EVT_CONUS/ImageServer",
+  "dataType": "30 m raster of plant communities",
+  "coverage": "United States",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "yearly",
+  "observedLatency": null,
+  "license": "US Government work, public domain",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "14 plant communities used; the palo verde and cactus one holds 80% of 1,961 recorded saguaro sites on a third of the land"
+  },
+  "limitations": "It says what community grows in a place, not where each plant stands: desert plants are scattered at random in proportions chosen for each community."
  }
 ]

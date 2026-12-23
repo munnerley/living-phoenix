@@ -32,7 +32,8 @@ tab and enable them, and every push is checked the way this repository's are, yo
 
 Then check what it guessed:
 
-- **Bounds.** Widen them to take in the harbor, the airport or a neighbouring town. The centre must stay inside.
+- **Bounds.** Widen them to take in the harbor, the airport or a neighbouring town. The centre must stay inside. After a change,
+  delete `.geo/<id>` (keep `osm/region.osm.pbf`, the largest download) before baking, since the rest is cut to the old bounds.
 - **`bake.json` "osm".** The address of an OpenStreetMap extract that covers the place. The command picks the smallest one in
   [Geofabrik](https://download.geofabrik.de/)'s list that holds your centre, and says so if your bounds reach past it, as they can
   near a border. If you widen the bounds, check the extract still contains them.
@@ -41,6 +42,14 @@ Then check what it guessed:
 - **`seasons`.** How leaves and grass follow the year. Left out, trees leaf in spring, turn in October and stand bare in winter, on
   a calendar tuned on Boston. `"south"` is the same calendar six months on, for a temperate city south of the equator.
   `"evergreen"` keeps trees in leaf and grass green all year, for a place without a leafless winter.
+- **`ground`.** What open country looks like. Left out, scrub and nature reserves are green. `"desert"` makes them sand and bare
+  rock with low shrubs, and leaves lawns, golf courses and woods green. Parks over a square kilometre count as open country. Run `npm run bake` again after setting it: the colours
+  change at once, but the shrubs that replace trees are in the tiles.
+- **`bake.json` "trees".** Real trees, by kind: palms, conifers, shade trees, saguaros and other desert plants. `"inventories"` lists
+  tree surveys a city publishes as ArcGIS point layers, with the names of their species and size fields. `"vegetation"` is a raster of
+  plant communities (LANDFIRE covers the United States) and `"plants"` says what grows in each of its classes. Every part is optional;
+  [`tools/bake/fetch_trees.py`](../tools/bake/fetch_trees.py) describes them. Read each survey's terms, and give it a source record.
+  The download is kept in `.geo/<id>/trees`: delete that folder to fetch it again after a change here.
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 
