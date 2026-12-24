@@ -125,7 +125,11 @@
     "searchHint": "Try “Chase Field”, “Route 29”, “Papago” or “Salt River”.",
     "buildingCore": "Footprint: OpenStreetMap and Overture Maps. Height: as recorded there, or estimated from the kind of building",
     "buildingRest": "Footprint: OpenStreetMap and Overture Maps. Height: as recorded there, or estimated from the kind of building",
-    "standing": "An independent experiment by Dan Munnerley, hosted by Next Lab at Arizona State University. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.",
+    "standing": [
+      "An independent experiment by Dan Munnerley, hosted by ",
+      ["Next Lab", "https://nextlab.asu.edu/"],
+      " at Arizona State University. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions."
+    ],
     "picture": "Downtown Phoenix as a 3D miniature in late afternoon light, with the mountains behind",
     "form": "City form is from open map data; many heights are estimates, and colors and windows are stylized. Trees in Tempe and Mesa stand where the cities counted them, by kind; elsewhere, trees and cactus are scattered to match the plants that grow there.",
     "credits": [

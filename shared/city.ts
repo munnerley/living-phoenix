@@ -77,8 +77,8 @@ export interface City {
     form?: string;
     /** the Sources paragraph: strings, and [label, address] pairs for links */
     credits?: (string | [string, string])[];
-    /** who runs this, and what it is not */
-    standing?: string;
+    /** who runs this, and what it is not: a string, or strings and [label, address] pairs for links */
+    standing?: string | (string | [string, string])[];
     /** the local name of the bike share, and of any layer in the Layers panel by its id */
     bikeshare?: string; layers?: Record<string, string>;
     /** short paragraphs for About, on what else this city has to find */
