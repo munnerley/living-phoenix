@@ -1,3 +1,35 @@
+# Living Phoenix
+
+**A miniature Phoenix that runs on the real city's data**, from Buckeye to the Superstitions and from Anthem to San Tan Valley.
+
+**See it live: [phoenix.nextlab.bot](https://phoenix.nextlab.bot)**
+
+By [Dan Munnerley](https://munnerley.com). Hosted by [Next Lab](https://nextlab.asu.edu) at Arizona State University.
+Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Philip Anderson](https://pja.fyi). Part of [Living World](https://world.pja.fyi).
+
+![Downtown Phoenix as a 3D miniature in late afternoon light, with the mountains behind](cities/phoenix/static/media/social.jpg)
+
+- **Live:** Valley Metro buses and light rail, aircraft, weather and weather warnings, the Salt River gauge, earthquakes, wildlife
+  sightings and satellites.
+- **The valley:** 1.7 million building footprints, desert mountains, the city trees of Tempe and Mesa by kind, and saguaros, palo verde and
+  mesquite scattered to match the plants that grow in each place.
+- **Sources:** every one, with its license and limits, is in [DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md).
+
+Everything about Phoenix is in [`cities/phoenix/`](cities/phoenix). To run it yourself (needs Node 22.12 or newer and [uv](https://docs.astral.sh/uv/)):
+
+```sh
+git clone https://github.com/munnerley/living-phoenix && cd living-phoenix
+npm install
+CITY=phoenix npm run bake     # builds the map from public data
+CITY=phoenix npm run dev      # http://localhost:5173
+```
+
+An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.
+
+---
+
+The rest of this page is the original Living Boston README, for the engine this city runs on.
+
 # Living Boston
 
 **A miniature Boston that runs on the real city's data.** Trains, buses, ships and planes move where they really are.

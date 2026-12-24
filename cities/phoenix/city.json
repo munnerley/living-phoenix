@@ -125,7 +125,7 @@
     "searchHint": "Try “Chase Field”, “Route 29”, “Papago” or “Salt River”.",
     "buildingCore": "Footprint: OpenStreetMap and Overture Maps. Height: as recorded there, or estimated from the kind of building",
     "buildingRest": "Footprint: OpenStreetMap and Overture Maps. Height: as recorded there, or estimated from the kind of building",
-    "standing": "An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.",
+    "standing": "An independent experiment by Dan Munnerley, hosted by Next Lab at Arizona State University. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.",
     "picture": "Downtown Phoenix as a 3D miniature in late afternoon light, with the mountains behind",
     "form": "City form is from open map data; many heights are estimates, and colors and windows are stylized. Trees in Tempe and Mesa stand where the cities counted them, by kind; elsewhere, trees and cactus are scattered to match the plants that grow there.",
     "credits": [
@@ -141,7 +141,9 @@
       ["Open-Meteo", "https://open-meteo.com/"],
       " (CC BY 4.0). Science: ",
       ["iNaturalist", "https://www.inaturalist.org/"],
-      ", CelesTrak, USGS. "
+      ", CelesTrak, USGS. Hosted by ",
+      ["Next Lab", "https://nextlab.asu.edu/"],
+      " at Arizona State University."
     ]
   },
   "seasons": "evergreen",
@@ -154,5 +156,7 @@
       "vehicles": "https://mna.mecatran.com/utw/ws/gtfsfeed/vehicles/valleymetro?apiKey=4f22263f69671d7f49726c3011333e527368211f",
       "gtfs": "https://www.phoenixopendata.com/dataset/3eae9a4a-98b9-40c8-8df7-8c00c1756235/resource/28ccc0a5-49c8-495c-b91f-193de5ce2cb7/download/googletransit.zip"
     }
-  ]
+  ],
+  "by": { "name": "Dan Munnerley", "url": "https://munnerley.com/" },
+  "repo": "https://github.com/munnerley/living-phoenix"
 }
