@@ -67,6 +67,21 @@ Then check what it guessed:
   inventories give their crown its species; the rest are judged by a model that learns from those, and it prints how often it is
   right on trees it was not shown. City inventories teach it nothing of open desert, so where `"plants"` maps a plant community, a
   judged tree in wild ground that does not belong to it becomes one that does. Needs `laspy[lazrs]`, `scikit-learn` and `scikit-image`.
+  The bake then asks the photo and the survey about each tree ([`crowns.py`](../tools/bake/crowns.py)): how green and how bright it is
+  beside others of its kind, how full its crown stays toward the top, and whether it is a power line, which the laser takes for a row of
+  tall thin trees. What each kind looks like up close is in [`treemodels.ts`](../web/src/engine/treemodels.ts).
+  Trees are kept to the size their kind grows to: a shrub under a tall neighbour does not take the neighbour's height.
+- **`landmarks.json`.** Famous buildings from 3D models of your own, in place of what the bake makes of their footprints. List each
+  with its place, turn and size, as [`landmarks.py`](../tools/bake/landmarks.py) describes, and run `CITY=<id> python
+  tools/bake/landmarks.py <folder of .glb files>` to pack them into `landmarks/`. Fit the model to the surveyed roof rather than
+  trusting its own size; `landmarks.py` can also bend its plan to the real outline, turn lettering back round on a mirrored model
+  and set a sunken floor, digging the terrain out to it. The model is drawn up close; from afar the building keeps the shape the survey gave it. A model whose file
+  has parts that move can have a state: give it `"state": {"open": "Open the roof", "close": "Close the roof"}` and its card gets
+  that button. Use only models you may publish.
+- **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
+  [`infrastructure.py`](../tools/bake/infrastructure.py) describes; the same command with that file packs them into `infrastructure/`.
+  Here the model is bent to the place: decks take their height from the laser survey, and the real roads, tracks, trains and buses
+  run on them. `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked.
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 

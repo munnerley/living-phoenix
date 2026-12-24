@@ -13,6 +13,12 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   sightings and satellites.
 - **The valley:** 1.7 million building footprints, nearly all with heights and roofs measured by laser, desert mountains, and 10 million trees where they
   stood in 2020: the surveyed ones by kind, the rest given a kind that fits the place.
+- **Famous buildings:** 27 landmarks as models of their own, from Tovrea Castle to Terminal 4, fitted to the laser survey. Click Chase Field or
+  State Farm Stadium and open the roof.
+- **ASU Tempe campus:** 14 of those buildings, among them Mountain America Stadium, Gammage Auditorium, Old Main, Hayden Library and the Walton
+  Center, with Palm Walk between them.
+- **Bridges, stations and rocks:** the Tempe Town Lake bridges, the Stack, the PHX Sky Train, every light rail station, the Soleri Bridge and
+  Hole-in-the-Rock, as representative models on their real spots at the height the survey measured, with the trains and buses running on them.
 - **Sources:** every one, with its license and limits, is in [DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md).
 
 Everything about Phoenix is in [`cities/phoenix/`](cities/phoenix). To run it yourself (needs Node 22.12 or newer and [uv](https://docs.astral.sh/uv/)):

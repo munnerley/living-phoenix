@@ -280,6 +280,75 @@
   "limitations": "Used for the colors of ground and roofs and to tell plants from other things. The photographs themselves are not shown."
  },
  {
+  "id": "landmark-models",
+  "name": "Models of 15 famous buildings",
+  "provider": "Phoenix Valley 15, supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix",
+  "endpoint": "cities/phoenix/landmarks",
+  "dataType": "3D models: Chase Field, State Farm Stadium, Gammage, Tovrea Castle and eleven more; the two stadium roofs open",
+  "coverage": "15 buildings",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "not stated in the files",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "15 of 15 placed and fitted to the laser survey"
+  },
+  "limitations": "Simplified models with approximate details, drawn up close only; from afar the buildings keep the shape the laser survey gave them. The Scottsdale museum, Mesa Arts Center and Arizona Biltmore match their real outlines only loosely."
+ },
+ {
+  "id": "campus-models",
+  "name": "Models of the ASU Tempe campus",
+  "provider": "ASU Tempe, supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix",
+  "endpoint": "cities/phoenix/landmarks",
+  "dataType": "3D models: Mountain America Stadium, Desert Financial Arena, Mullett Arena, Hayden Library, Memorial Union, Student Pavilion, Creativity Commons, Walton Center, Biodesign Institute C, Coor Hall, Manzanita Hall and the Nelson Fine Arts Center",
+  "coverage": "12 buildings",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "not stated in the files",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "12 of 12 placed: eleven fitted to the laser survey, Mullett Arena to its mapped outline"
+  },
+  "limitations": "Simplified models with approximate details, turned and sized to the real buildings and drawn up close only. Mullett Arena is newer than the laser survey, so its height is the model's own. The Nelson Fine Arts Center matches the real roofs only loosely, and the sign on Creativity Commons is illustrative."
+ },
+ {
+  "id": "infrastructure-models",
+  "name": "Models of bridges, stations and rocks",
+  "provider": "Phoenix Infrastructure, supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix",
+  "endpoint": "cities/phoenix/infrastructure",
+  "dataType": "3D models: seven Tempe Town Lake bridges, light rail and Sky Train stations, the Soleri Bridge, Palm Walk, Roosevelt Row street furniture, Hole-in-the-Rock, crags of Camelback and Hayden Butte",
+  "coverage": "15 models, set at about 90 places",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "not stated in the files",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "all placed; decks at the height of the laser survey"
+  },
+  "limitations": "Representative models, not surveys of the real structures: positions, lengths and deck heights are the real ones, details are not. The Stack and the Sky Train track are the real ramps and tracks dressed in the manner of the models. The Roosevelt Row panels stand in for murals and copy no real one. Mountains keep their surveyed ground."
+ },
+ {
   "id": "landfire-vegetation",
   "name": "Existing vegetation type (LANDFIRE 2025)",
   "provider": "LANDFIRE: USDA Forest Service and US Department of the Interior",

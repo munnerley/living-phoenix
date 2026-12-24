@@ -94,46 +94,84 @@ def mesh(P, G, most, tol):
         if not len(pick): break
         P = np.concatenate([P, G[pick]])
     return P, t.simplices, s
+VENUE = 9000.  # square metres: an arena or a stadium, all flat ledges and tall walls, where a smaller landmark is spires and domes
+def straighten(polys, most):
+    """Pieces that fit together, with every edge that runs nearly along the building or across it made to, and none moved by more than "most"."""
+    C = [shapely.get_coordinates(g) for g in polys]; P, at = np.unique(np.round(np.concatenate(C), 6), axis=0, return_inverse=True); at = at.ravel(); new = P.copy(); E = []; i = 0
+    for g in polys:
+        for r in shapely.get_rings(g): k = shapely.get_num_coordinates(r); E.append(np.column_stack([at[i:i + k - 1], at[i + 1:i + k]])); i += k
+    E = np.unique(np.sort(np.concatenate(E), axis=1), axis=0); d = P[E[:, 1]] - P[E[:, 0]]; size = np.hypot(*d.T)
+    for x in (0, 1):
+        up = np.arange(len(P)); lo, hi = P[:, x].copy(), P[:, x].copy(); w, m = np.zeros(len(P)), np.zeros(len(P))
+        def top(v):
+            while up[v] != v: up[v] = up[up[v]]; v = up[v]
+            return v
+        for e in np.argsort(-size):
+            if abs(d[e, x]) > .25 * size[e]: continue
+            a, b = top(E[e, 0]), top(E[e, 1])
+            if max(hi[a], hi[b]) - min(lo[a], lo[b]) > most: continue
+            if a != b: up[b] = a; lo[a], hi[a] = min(lo[a], lo[b]), max(hi[a], hi[b]); w[a] += w[b]; m[a] += m[b]
+            w[a] += size[e]; m[a] += size[e] * P[E[e], x].mean()
+        for v in range(len(P)):
+            if w[r := top(v)] > 0: new[v, x] = m[r] / w[r]
+    out, i = [], 0
+    for g, c in zip(polys, C): out.append(shapely.set_coordinates(shapely.force_2d(g), new[at[i:i + len(c)]])); i += len(c)
+    return out if all(g.is_valid and g.area > 0 for g in out) else None
 def surface(H, p, box, most, tol=.5, colour=None, ground=None):
     """The roof as it stands. It is cut wherever it drops sharply, and each piece gets a smooth top and upright walls: a list of
     (points, triangles, colours, wall points, wall triangles, whether each wall faces the street), heights above "zero", and zero itself."""
     c, a, b_, _ = box; o, U, V = frame(c); R = np.column_stack([U, V]); to = lambda w: (w - o) @ R; back = lambda w: o + w @ R.T; q = shapely.transform(p, to); shapely.prepare(q)
-    cell = float(np.clip(np.sqrt(p.area) / 220, .5, 1.)); m = 6; nu, nv = int(np.ceil(a / cell)) + 2 * m, int(np.ceil(b_ / cell)) + 2 * m; uu, vv = np.meshgrid((np.arange(nu) + .5 - nu / 2) * cell, (np.arange(nv) + .5 - nv / 2) * cell)
+    venue = p.area > VENUE; cell = .5 if venue else float(np.clip(np.sqrt(p.area) / 220, .5, 1.)); m = 6; nu, nv = int(np.ceil(a / cell)) + 2 * m, int(np.ceil(b_ / cell)) + 2 * m; uu, vv = np.meshgrid((np.arange(nu) + .5 - nu / 2) * cell, (np.arange(nv) + .5 - nv / 2) * cell)
     W = back(np.column_stack([uu.ravel(), vv.ravel()])); top, low = (g.reshape(uu.shape) for g in H.at(W[:, 0], W[:, 1])); ins = shapely.contains_xy(q, uu.ravel(), vv.ravel()).reshape(uu.shape)
     if not np.isfinite(top[ins]).all() or (top - low)[ins].max(initial=0) < 4: return None
     # the survey's ground and the map's differ a little, and a sunken bowl lies under the map's: level the two along the outline, and keep above it
     zero = 0.; h = top
     if ground is not None: e = shapely.get_coordinates(shapely.segmentize(p.exterior, 5.)); _, l = H.at(e[:, 0], e[:, 1]); d = ground(e[:, 0], e[:, 1]) - l; h = top + np.nanmedian(d); h = np.maximum(h, ground(W[:, 0], W[:, 1]).reshape(h.shape) + .6); zero = float(np.nanmin(ground(e[:, 0], e[:, 1])))
     h = ndimage.median_filter(np.where(ins, h, zero), 5 if min(nu, nv) > 40 else 3); f = np.where(ins, h, np.nan); near = ndimage.distance_transform_edt(~ins, return_distances=False, return_indices=True); f = h[tuple(near)]
-    drop = ndimage.maximum_filter(f, 3) - ndimage.minimum_filter(f, 3); lab, n = ndimage.label(ins & (drop < 1.3 + .7 * cell)); size = np.bincount(lab.ravel(), minlength=n + 1) * cell * cell; good = np.flatnonzero(size >= max(9., .003 * p.area)); good = good[good > 0]; good = good[np.argsort(-size[good])][:60]
+    drop = ndimage.maximum_filter(f, 3) - ndimage.minimum_filter(f, 3); whole = drop < 1.3 + .7 * cell
+    if venue: whole &= drop - ndimage.median_filter(drop, 21) < .6  # a low step in a great roof: small, but plainly more than the slope around it
+    lab, n = ndimage.label(ins & whole); size = np.bincount(lab.ravel(), minlength=n + 1) * cell * cell; good = np.flatnonzero(size >= (40. if venue else max(9., .003 * p.area))); good = good[good > 0]; good = good[np.argsort(-size[good])][:150 if venue else 60]
     if not len(good): lab = ins.astype('i4'); good = np.array([1])
-    lut = np.zeros(max(n, 1) + 1, 'i4'); lut[good] = np.arange(1, len(good) + 1); lab = watershed(drop, lut[lab]); K = len(good)
+    lut = np.zeros(max(n, 1) + 1, 'i4'); lut[good] = np.arange(1, len(good) + 1); sure = lut[lab]; lab = watershed(drop, sure); K = len(good)
     lab = np.stack([ndimage.gaussian_filter((lab == k + 1).astype('f4'), 1.6) for k in range(K)]).argmax(0) + 1
-    at = Affine(cell, 0, -nu / 2 * cell, 0, cell, -nv / 2 * cell); S = [(shapely.geometry.shape(s), int(k)) for s, k in shapes(lab.astype('i4'), connectivity=4, transform=at)]; cut = shapely.coverage_simplify([s for s, _ in S], 2.2 * cell); out = []; gi = lambda w: np.stack([w[:, 1] / cell + nv / 2 - .5, w[:, 0] / cell + nu / 2 - .5])
+    at = Affine(cell, 0, -nu / 2 * cell, 0, cell, -nv / 2 * cell); S = [(shapely.geometry.shape(s), int(k)) for s, k in shapes(lab.astype('i4'), connectivity=4, transform=at)]; cut = shapely.coverage_simplify([s for s, _ in S], float(np.clip(np.sqrt(p.area) / 90, 1., 2.5)) if venue else 2.2 * cell); cut = next((c for t in (1.6, .8) if (c := straighten(cut, t))), cut) if venue else cut; out = []; gi = lambda w: np.stack([w[:, 1] / cell + nv / 2 - .5, w[:, 0] / cell + nu / 2 - .5])
     floor = ndimage.minimum_filter(f, int(3 / cell) | 1); col = colour(W[:, 0], W[:, 1]).reshape(*uu.shape, 3) if colour is not None else None; edge = q.boundary; every = max(4., q.length / 60 if most < 1000 else 4.)
     for g, (_, k) in zip(cut, S):
-        mine = lab == k; core = next((c for i in (3, 2, 1) if (c := ndimage.binary_erosion(mine & ins, iterations=i)).sum() > .45 * mine.sum()), mine); mine = core  # along an edge a reading is half roof, half wall
-        y = f[tuple(ndimage.distance_transform_edt(~mine, return_distances=False, return_indices=True))]; y = ndimage.gaussian_filter(y, 1.2 / cell)
+        if venue:
+            # along an edge a reading is half roof, half wall, and a ledge too small to be a piece is neither: go by the piece's own unbroken surface, where it has one
+            mine = (lab == k) & ins; flat = mine & (sure == k); mine = flat if flat.sum() > .25 * mine.sum() else mine if mine.any() else lab == k
+            mine = next((c for i in (2, 1) if (c := ndimage.binary_erosion(mine, iterations=i)).sum() > .4 * mine.sum()), mine); w = ndimage.gaussian_filter(mine.astype('f4'), 1.2 / cell)
+            y = (ndimage.gaussian_filter(np.where(mine, f, 0), 1.2 / cell) / np.maximum(w, 1e-6))[tuple(ndimage.distance_transform_edt(~mine, return_distances=False, return_indices=True))]
+        else:
+            mine = lab == k; mine = next((c for i in (3, 2, 1) if (c := ndimage.binary_erosion(mine & ins, iterations=i)).sum() > .45 * mine.sum()), mine)
+            y = f[tuple(ndimage.distance_transform_edt(~mine, return_distances=False, return_indices=True))]; y = ndimage.gaussian_filter(y, 1.2 / cell)
         for r in shapely.get_parts(shapely.intersection(g if g.is_valid else g.buffer(0), q)):
             if r.geom_type != 'Polygon' or r.area < 6: continue
             z = lambda w: ndimage.map_coordinates(y, gi(w), order=1, mode='nearest'); r = shapely.geometry.polygon.orient(r); rings = [shapely.get_coordinates(shapely.segmentize(e, every))[:-1, :2] for e in [r.exterior, *r.interiors]]; B = np.concatenate(rings); B = np.unique(B, axis=0)
             if len(B) < 3: continue
-            u0, v0, u1, v1 = r.bounds; j0, j1, i0, i1 = (int(np.clip(x, 0, l)) for x, l in ((u0 / cell + nu / 2, nu), (u1 / cell + nu / 2 + 1, nu), (v0 / cell + nv / 2, nv), (v1 / cell + nv / 2 + 1, nv))); gu, gv = uu[i0:i1, j0:j1].ravel(), vv[i0:i1, j0:j1].ravel(); w = shapely.contains_xy(r.buffer(-.7 * cell), gu, gv)
+            u0, v0, u1, v1 = r.bounds; j0, j1, i0, i1 = (int(np.clip(x, 0, l)) for x, l in ((u0 / cell + nu / 2, nu), (u1 / cell + nu / 2 + 1, nu), (v0 / cell + nv / 2, nv), (v1 / cell + nv / 2 + 1, nv))); gu, gv = uu[i0:i1, j0:j1].ravel(), vv[i0:i1, j0:j1].ravel(); w = shapely.contains_xy(r.buffer(-min(every / 2, 2.) if venue else -.7 * cell), gu, gv)
             G = np.column_stack([gu[w], gv[w], y[i0:i1, j0:j1].ravel()[w]]); P, T, s = mesh(np.column_stack([B, z(B)]), G if len(G) else np.column_stack([B[:1], z(B[:1])]), len(B) + int(12 + most * r.area / q.area), tol)
+            for _ in range(8 if venue else 0):  # the triangles must keep to the piece's edge, or it comes out as a saw: halve every stretch they cut across
+                n = len(P); E = np.sort(np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), axis=1); E = np.unique(E[:, 0] * n + E[:, 1]); at_ = {tuple(x): i for i, x in enumerate(B)}; short = False
+                for i, e in enumerate(rings):
+                    ix = np.array([at_[tuple(x)] for x in e]); jx = np.roll(ix, -1); miss = ~np.isin(np.minimum(ix, jx) * n + np.maximum(ix, jx), E) & (np.hypot(*(np.roll(e, -1, 0) - e).T) > .5)
+                    if miss.any(): short = True; rings[i] = np.insert(e, np.flatnonzero(miss) + 1, ((e + np.roll(e, -1, 0)) / 2)[miss], axis=0)
+                if not short: break
+                B = np.unique(np.concatenate(rings), axis=0); P, T, s = mesh(np.column_stack([B, z(B)]), G if len(G) else np.column_stack([B[:1], z(B[:1])]), len(B) + int(12 + most * r.area / q.area), tol)
             A = P[T]; turn = (A[:, 1, 0] - A[:, 0, 0]) * (A[:, 2, 1] - A[:, 0, 1]) - (A[:, 1, 1] - A[:, 0, 1]) * (A[:, 2, 0] - A[:, 0, 0]); keep = shapely.contains_xy(r, *A[:, :, :2].mean(1).T) & (np.abs(turn) > 1e-6); T = np.where((turn < 0)[:, None], T[:, ::-1], T); C = None
             if col is not None:
                 # a piece is one colour, but for what plainly differs from it, and shade is not a colour
                 cc = col[i0:i1, j0:j1].reshape(-1, 3)[w] if len(G) else np.zeros((0, 3)); fin = np.isfinite(cc).all(1) if len(cc) else np.zeros(0, bool); lum = cc[fin].mean(1) if fin.any() else np.zeros(0); main = np.median(cc[fin][lum >= np.median(lum)], 0) if fin.any() else np.full(3, .6); C = np.tile(main, (len(T), 1))
-                if fin.any():
+                if fin.any() and not venue:  # a venue's piece is one material: what differs there is a shadow, or the street seen past a leaning wall
                     si = np.where(s[fin] >= 0, s[fin], len(T)); num = np.bincount(si, minlength=len(T) + 1)[:len(T)]; mean = np.column_stack([np.bincount(si, cc[fin][:, x], len(T) + 1)[:len(T)] for x in range(3)]) / np.maximum(num, 1)[:, None]
                     far = (num * cell * cell > 4) & (np.abs(mean - main).max(1) > .13) & ~((mean.mean(1) < .75 * main.mean()) & (mean[:, 0] - mean[:, 2] < .03)); C[far] = mean[far]
                 C = C[keep]
             WP, WT, street, nw = [], [], [], 0
             for e in rings:
-                l = len(e); j = (np.arange(l) + 1) % l; mid = (e + e[j]) / 2; out_ = shapely.distance(shapely.points(mid), edge) < .4; hi = z(e); lo = np.minimum(ndimage.map_coordinates(floor, gi(e), order=0, mode='nearest') - 1.5, hi - .2)
+                l = len(e); j = (np.arange(l) + 1) % l; mid = (e + e[j]) / 2; out_ = shapely.distance(shapely.points(mid), edge) < .4; hi = z(e); lo = np.minimum(ndimage.map_coordinates(floor, gi(e), order=0, mode='nearest') - (5. if venue else 1.5), hi - .2)
                 for x in range(l):
                     A0, A1 = (zero - 4, zero - 4) if out_[x] else (lo[x], lo[j[x]])
-                    if not out_[x] and max(hi[x] - lo[x], hi[j[x]] - lo[j[x]]) < 2.: continue  # it runs on into the next piece
+                    if not out_[x] and max(hi[x] - lo[x], hi[j[x]] - lo[j[x]]) < (5.1 if venue else 2.): continue  # it runs on into the next piece
                     WP += [(*e[x], A0), (*e[j[x]], A1), (*e[x], hi[x]), (*e[j[x]], hi[j[x]])]; WT += [(nw, nw + 1, nw + 2), (nw + 1, nw + 3, nw + 2)]; street += [out_[x]] * 2; nw += 4
             w3 = lambda P: np.column_stack([back(P[:, :2]), P[:, 2]]); out.append((w3(P), T[keep], C, w3(np.array(WP)) if WP else np.zeros((0, 3)), np.array(WT, int).reshape(-1, 3), np.array(street, bool)))
     return (out, zero) if out else None

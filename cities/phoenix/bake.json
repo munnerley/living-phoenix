@@ -14,6 +14,8 @@
     [ "chase field|state farm stadium|mortgage matchup|footprint center|phx arena|desert financial arena|mountain america", "structure", 0 ],
     [ "tovrea", "stone", 3 ],
     [ "heard museum|phoenix art museum|science center", "civic", 0 ],
+    [ "^nelson fine arts", "brownstone", 0 ],
+    [ "^(manzanita hall|memorial union$)", "brick", 0 ],
     [ "viad|qwest|centurylink|freeport|cityscape", "glass", 0 ]
   ],
   "measured": [

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Color, Matrix4 } from 'three';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { ADAPTER_DIRS, loadAdapters, loadRegistry, REGISTRY_DIRS, ROOT, tilesCity, tilesDir } from '../server/src/core/load.ts';
@@ -8,10 +9,12 @@ import { CENTER } from '../shared/model.ts';
 import { check, CITY, ENGINE } from '../shared/city.ts';
 import { phenology, sunMoon } from '../web/src/engine/sky.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
-import { Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
+import { Fleet, Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
 import { decodeHeight, decodeTile } from '../web/src/engine/codec.ts';
 import { palette } from '../web/src/engine/ground.ts';
-import { KINDS } from '../web/src/engine/trees.ts';
+import { KINDS, LOOKS } from '../web/src/engine/trees.ts';
+import { MODELS, modelOf, treeModel } from '../web/src/engine/treemodels.ts';
+import { Landmarks } from '../web/src/engine/landmarks.ts';
 import { LAYERS, layerOfEvent } from '../web/src/live/layers.ts';
 
 describe('registry', async () => {
@@ -94,6 +97,48 @@ describe('files', () => {
     for (const n of ['scrub', 'reserve']) { expect(green(plain.find((p) => p[0] === n)![1])).toBe(true); expect(green(dry.find((p) => p[0] === n)![1])).toBe(false); }
   });
   it('numbers the kinds of tree as the bake does', () => { const m = /^KINDS = \[(.*)\]$/m.exec(readFileSync(join(ROOT, 'tools/bake/fetch_trees.py'), 'utf8'))!; expect(m[1].split(', ').map((s) => s.replaceAll("'", ''))).toEqual(KINDS); });
+  it('has a model for every kind and look of tree, by the same rule in the bake', () => {
+    for (const k of KINDS) expect(MODELS[modelOf(KINDS.indexOf(k), 0)]).toBe(k === 'any' ? 'broadleaf' : k);
+    for (const l of LOOKS.slice(1)) expect(MODELS[modelOf(6, LOOKS.indexOf(l))]).toBe(l);
+    const py = readFileSync(join(ROOT, 'tools/bake/crowns.py'), 'utf8'); for (const n of ['GREEN', 'LIGHT', 'FULL']) expect(new RegExp(`\\b${n} = np\\.array\\(\\[([^\\]]*)\\]`).exec(py)![1].split(',')).toHaveLength(MODELS.length);
+    expect(py).toContain('np.where(look > 0, 6 + look, np.where((kind == 0) | (kind == 6), 0, np.where(kind == 7, 6, kind)))');
+  });
+  it('has a tallest and a widest for every model of tree, and draws none taller than it was measured', () => {
+    const py = readFileSync(join(ROOT, 'tools/bake/crowns.py'), 'utf8'), of = (n: string) => new RegExp(`\\b${n} = np\\.array\\(\\[([^\\]]*)\\]`).exec(py)![1].split(',').map(Number);
+    for (const n of ['TALL', 'WIDE']) { expect(of(n)).toHaveLength(MODELS.length); expect(of(n).every((v) => v > 1 && v < 35)).toBe(true); }
+    const short = /SHORT\[13\]=float\[13\]\(([^)]*)\)/.exec(readFileSync(join(ROOT, 'web/src/engine/treemodels.ts'), 'utf8'))![1].split(',').map(Number); expect(short).toHaveLength(MODELS.length); expect(short.every((v) => v > .5 && v <= 1)).toBe(true);
+  });
+  it('lists landmarks that have a model, a place inside the city and a believable size', () => {
+    for (const c of readdirSync(join(ROOT, 'cities'))) {
+      const dir = join(ROOT, 'cities', c); if (!existsSync(dir + '/landmarks.json')) continue; const l = JSON.parse(readFileSync(dir + '/landmarks.json', 'utf8')) as any[], b = JSON.parse(readFileSync(dir + '/city.json', 'utf8')).bounds;
+      expect(new Set(l.map((m) => m.name)).size).toBe(l.length);
+      for (const m of l) {
+        expect(existsSync(`${dir}/landmarks/${m.model}.npz`), m.name).toBe(true); expect(m.scale).toHaveLength(3); for (const v of m.scale) { expect(Math.abs(v), m.name).toBeGreaterThan(.5); expect(Math.abs(v), m.name).toBeLessThan(1.5); }
+        const [w, s, e, n] = Array.isArray(b) ? b : [b.west ?? b.w, b.south ?? b.s, b.east ?? b.e, b.north ?? b.n]; expect(m.at[0] > s && m.at[0] < n && m.at[1] > w && m.at[1] < e, m.name).toBe(true); if (m.state) { expect(m.state.open).toBeTruthy(); expect(m.state.close).toBeTruthy(); }
+        for (const p of m.bend ?? []) expect(p, m.name).toHaveLength(4); for (const w of m.words ?? []) expect(w, m.name).toHaveLength(6); if (m.words) expect(m.scale[0] * m.scale[1], `${m.name}: only a mirrored model needs its words turned back`).toBeLessThan(0);
+      }
+    }
+  });
+  it('lists bridges, stations and rocks that have a model and a place inside the city', () => {
+    for (const c of readdirSync(join(ROOT, 'cities'))) {
+      const dir = join(ROOT, 'cities', c); if (!existsSync(dir + '/infrastructure.json')) continue; const l = JSON.parse(readFileSync(dir + '/infrastructure.json', 'utf8')), b = JSON.parse(readFileSync(dir + '/city.json', 'utf8')).bounds, [w, s, e, n] = Array.isArray(b) ? b : [b.west ?? b.w, b.south ?? b.s, b.east ?? b.e, b.north ?? b.n], all = [...l.bridges, ...l.interchanges, ...l.guideways, ...l.places];
+      for (const m of all) { expect(m.name).toBeTruthy(); if (m.model) expect(existsSync(`${dir}/infrastructure/${m.model}.npz`), m.name).toBe(true); for (const v of m.scale ?? []) { expect(v, m.name).toBeGreaterThan(.3); expect(v, m.name).toBeLessThan(1.5); }
+        for (const p of [...(m.at ? [m.at] : []), ...(m.line ?? []), ...(m.along ?? []), ...(m.box ? [m.box.slice(0, 2), m.box.slice(2)] : [])]) expect(p[0] > s && p[0] < n && p[1] > w && p[1] < e, m.name).toBe(true); }
+      const names = all.filter((m: any) => !m.quiet).map((m: any) => m.name); expect(new Set(names).size).toBe(names.length); for (const m of l.places) if (m.quiet && m.rail === undefined) expect(m.model, m.name).toBeTruthy();
+    }
+  });
+  it('opens and closes a building, and stops when it is there', () => {
+    const l = new Landmarks(); l.know([{ n: 'Hall', x: 0, z: 0, open: 'Open', close: 'Close' }]); const s = l.states.get('Hall')!; expect(l.update(1)).toBe(false);
+    const sec = { lp: new Int16Array(9), ln: new Uint8Array(12), lc: new Uint8Array(12), li: Uint32Array.from([0, 1, 2]) }, [m] = l.build([{ n: 'Hall', at: [1, 2, 3], v: [0, 3], i: [0, 3], top: 9, move: [[10, 0, 0]], secs: 4 }], sec, 100, 200); expect(m.position.toArray()).toEqual([101, 2, 203]);
+    s.to = 1; expect(l.update(2)).toBe(true); expect(s.moves[1].x).toBeCloseTo(5); expect(s.moves[0].length()).toBe(0); l.update(9); expect(s.at).toBe(1); expect(s.moves[1].x).toBe(10); expect(l.update(1)).toBe(false);
+    s.to = 0; l.update(9); expect(s.moves[1].x).toBe(0); l.update(1); expect(l.names.has('Hall')).toBe(true);
+  });
+  it('keeps every tree model whole and light enough to draw by the thousand', () => {
+    for (const m of MODELS) {
+      const [fine, plain] = [true, false].map((f) => treeModel(m, f)), n = (g: typeof fine) => g.getAttribute('position').count / 3; expect(n(fine)).toBeLessThan(900); expect(n(plain)).toBeLessThan(300);
+      for (const g of [fine, plain]) for (const a of ['position', 'off', 'normal', 'part']) { const v = g.getAttribute(a); expect(v.count).toBe(g.getAttribute('position').count); expect((v.array as Float32Array).every(Number.isFinite)).toBe(true); }
+    }
+  });
   it('credits the engine and the list of cities by https addresses', () => { for (const u of [ENGINE.repo, ENGINE.world[1]]) expect(new URL(u).protocol).toBe('https:'); });
 });
 
@@ -127,9 +172,38 @@ describe('geometry', () => {
 
 const city = tilesDir();
 // only when tiles are installed, and only if they are this city's
+describe('aircraft in the scene', () => {
+  // Sky Harbor stands 346 m above the sea, and South Mountain about 800
+  it('draws a low approach at its true height, however high the airport stands', () => {
+    for (const field of [0, 5, 346, 1650]) for (const up of [20, 100, 249]) expect(skyY(field + up, field, field)).toBeCloseTo(field + up);
+  });
+  it('is never under the ground, and climbs whenever the aircraft does', () => {
+    for (const g of [0, 300, 346, 450, 800]) { let last = -1; for (let alt = 0; alt < 12000; alt += 10) { const y = skyY(alt, g, 346); expect(y).toBeGreaterThan(g); expect(y).toBeGreaterThanOrEqual(last); last = y; } }
+  });
+  it('clears a mountain, and still brings cruising traffic down into the scene', () => {
+    expect(skyY(1500, 800, 346)).toBeGreaterThanOrEqual(1050); expect(skyY(11000, 346, 346)).toBeLessThan(3000);
+  });
+  it('leaves no outgrown batch behind to cast shadows', () => {
+    const en = { casters: [] as any[], scene: { add() {} } }, f = new Fleet(en as any), m = new Matrix4(), c = new Color(), b = (f as any).b('narrow', false);
+    for (let i = 0; i < 300; i++) b.add(m, c, 0, 0); b.flush();
+    expect(b.mesh.count).toBe(300); expect(en.casters.length).toBe(1); expect(en.casters[0] === b.mesh).toBe(true); expect(b.mesh.parent).toBeTruthy();
+  });
+});
+
 describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('baked city', () => {
   const meta = existsSync(city + '/meta.json') ? JSON.parse(readFileSync(city + '/meta.json', 'utf8')) : null;
   it('lists only tiles that exist', () => { for (const k of ['g', 'b', 'm', 't', 'f', 'l']) { const have = new Set(readdirSync(`${city}/${k}`)); expect(meta.tiles[k].filter(([x, y]: number[]) => !have.has(`${x}_${y}.bin.gz`))).toEqual([]); } });
+  it('holds every landmark whole, with the parts that move', () => {
+    const list = join(ROOT, 'cities', CITY.id, 'landmarks.json'); if (!meta.marks || !existsSync(list)) return; const l = JSON.parse(readFileSync(list, 'utf8')) as any[], found = new Map<string, any>();
+    for (const m of l) { const f = `${city}/b/${Math.floor(toX(m.at[1]) / 1000)}_${Math.floor(-toZ(m.at[0]) / 1000)}.bin.gz`; const z = gunzipSync(readFileSync(f)), { head, s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer);
+      for (const k of head.marks ?? []) { if (k.of) continue; found.set(k.n, k); expect(s.lp.length).toBeGreaterThanOrEqual((k.v[0] + k.v[1]) * 3); let top = 0, part = 0; for (let i = k.i[0]; i < k.i[0] + k.i[1]; i++) top = Math.max(top, s.li[i]); for (let i = k.v[0]; i < k.v[0] + k.v[1]; i++) part = Math.max(part, s.ln[i * 4 + 3]); expect(top, k.n).toBe(k.v[1] - 1); expect(part, k.n).toBe(k.move?.length ?? 0); expect(part).toBeLessThanOrEqual(8); } }
+    expect([...found.keys()].sort()).toEqual(l.map((m) => m.name).sort()); expect(meta.marks.map((m: any) => m.n).sort()).toEqual(l.filter((m) => m.state).map((m) => m.name).sort());
+  });
+  it('holds every bridge, station and rock it lists, with something to click on', () => {
+    const list = join(ROOT, 'cities', CITY.id, 'infrastructure.json'); if (!meta.infrastructure || !existsSync(list)) return; const l = JSON.parse(readFileSync(list, 'utf8')), all = [...l.bridges, ...l.interchanges, ...l.guideways, ...l.places].filter((m: any) => !m.quiet), drawn = new Set<string>(), click = new Set<string>();
+    for (const [x, y] of meta.infrastructure) { const z = gunzipSync(readFileSync(`${city}/b/${x}_${y}.bin.gz`)), { head, s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer), k = (head.marks ?? []).filter((m: any) => m.of); expect(k).toHaveLength(1); expect(s.lp.length).toBeGreaterThanOrEqual((k[0].v[0] + k[0].v[1]) * 3); for (const n of k[0].of) drawn.add(n); for (const n of Object.values(head.names ?? {}) as string[]) click.add(n); }
+    const want = [...new Set(all.map((m: any) => m.name))].sort(); expect(want.filter((n) => !drawn.has(n as string))).toEqual([]); expect(want.filter((n) => !click.has(n as string))).toEqual([]);
+  });
   it('decodes tiles into geometry inside their own bounds', () => { const z = gunzipSync(readFileSync(city + '/b/0_0.bin.gz')), { s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer); let far = 0; for (let i = 0; i < s.p.length; i += 4) far = Math.max(far, Math.abs(s.p[i] / 16)); expect(far).toBeGreaterThan(450); expect(far).toBeLessThan(1200); expect(Math.max(...Array.from(s.i.subarray(0, 3000) as Uint16Array))).toBeLessThan(s.p.length / 4); });
 });
 

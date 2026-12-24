@@ -3,7 +3,7 @@
 bake.json:  "gtfs": ["https://.../gtfs.zip", ...]   (tools/bake/world.sh downloads them to .geo/<city>/misc/gtfs_<n>.zip)
 Rail, metro and tram routes are keyed by route_id, buses by their short name: a vehicle feed that reports the same
 route_id has its trains drawn on these lines."""
-import sys, os, re, json, csv, io, zipfile, gzip, collections, numpy as np, shapely
+import sys, os, re, json, csv, io, pickle, zipfile, gzip, collections, numpy as np, shapely
 from shapely.geometry import box
 from scipy import ndimage
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
@@ -24,6 +24,23 @@ def height(x, n):
     fn = np.clip((np.asarray(n) - GN0) / CELL, 0, GH - 1.001)
     i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j
     return (HG[j, i] * (1 - a) + HG[j, i + 1] * a) * (1 - b) + (HG[j + 1, i] * (1 - a) + HG[j + 1, i + 1] * a) * b
+
+# what is raised above the ground there (infrastructure.py): what runs along it is drawn at its height
+DECKS = {'r': [], 't': []}
+if os.path.exists(GEO + '/decks.pkl'):
+    for tag, line, s, z in pickle.load(open(GEO + '/decks.pkl', 'rb')):
+        DECKS[tag].append((line, s, None if z is None or np.max(z - height(*shapely.get_coordinates(line).T)) < .5 else z))  # None: on the ground
+TREES = {k: shapely.STRtree([d[0] for d in v]) for k, v in DECKS.items()}
+def on_deck(tag, p, reach):
+    """The height of the deck that each point of a line runs along, NaN where there is none."""
+    out = np.full(len(p), np.nan)
+    if not DECKS[tag] or len(p) < 2: return out
+    d = np.gradient(p, axis=0); d /= np.hypot(*d.T)[:, None].clip(1e-6); best = np.full(len(p), reach); a, b = TREES[tag].query(shapely.points(p), predicate='dwithin', distance=reach)
+    for i, k in zip(a, b):
+        line, s, z = DECKS[tag][k]; q = line.project(shapely.Point(p[i])); u = shapely.get_coordinates([line.interpolate(max(0, q - 3)), line.interpolate(q + 3)]); u = u[1] - u[0]; away = line.distance(shapely.Point(p[i]))
+        if away < best[i] and abs(u @ d[i]) > .9 * np.hypot(*u): best[i] = away; out[i] = np.nan if z is None else np.interp(q, s, z)
+    m = np.median([out[:-2], out[1:-1], out[2:]], 0); ok = np.isfinite(m); out[1:-1][ok] = m[ok]  # not up to another deck, or down to a street, for one point where they cross
+    return out
 
 LIMIT = box(X0 - 2000, N0 - 2000, X1 + 2000, N1 + 2000)
 rail, bus = {}, {}
@@ -91,15 +108,16 @@ def load_gtfs(zip_path):
                 if mode != 'bus':
                     m = max(2, int(g.length / 40) + 1)
                     p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, g.length, m)))
-                    yy = ndimage.gaussian_filter1d(height(p[:, 0], p[:, 1]) + 0.4, 1.5, mode='nearest')
+                    yy = ndimage.gaussian_filter1d(height(p[:, 0], p[:, 1]) + 0.4, 1.5, mode='nearest'); up = on_deck('t', p, 8); yy = np.where(np.isfinite(up), up + .4, yy)
                     col = '#' + r['route_color'] if re.fullmatch(r'[0-9A-Fa-f]{6}', r.get('route_color') or '') else DEFAULT[mode]
                     R = rail.setdefault(rid, dict(color=col, name=r.get('route_long_name') or r.get('route_short_name') or rid, type=mode, lines=[]))
                     R['lines'].append([round(float(val), 1) for row in zip(p[:, 0], -p[:, 1], yy, np.zeros(len(p), int)) for val in row])
                 else:
-                    coords = shapely.get_coordinates(g)
+                    at0 = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(shapely.get_coordinates(g), axis=0).T))]); at = np.unique(np.concatenate([at0, np.arange(0, g.length, 25)]));  # by distance along it, as a route can pass the same place twice
+                    coords = shapely.get_coordinates(shapely.line_interpolate_point(g, at)); up = on_deck('r', coords, 9); corner = np.isin(at, at0); near = np.isfinite(np.concatenate([[np.nan], up, [np.nan]])); keep = corner | near[1:-1] | near[:-2] | near[2:]
                     L_ = []
-                    for cx, cy in coords:
-                        L_ += [int(round(cx)), int(round(-cy)), -1]
+                    for (cx, cy), z in zip(coords[keep], up[keep]):
+                        L_ += [int(round(cx)), int(round(-cy)), round(float(z) + .25, 1) if z == z else -1]
                     bus.setdefault(rname, []).append([d] + L_)
 
 import glob
