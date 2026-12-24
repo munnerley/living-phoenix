@@ -51,6 +51,22 @@ Then check what it guessed:
   plant communities (LANDFIRE covers the United States) and `"plants"` says what grows in each of its classes. Every part is optional;
   [`tools/bake/fetch_trees.py`](../tools/bake/fetch_trees.py) describes them. Read each survey's terms, and give it a source record.
   The download is kept in `.geo/<id>/trees`: delete that folder to fetch it again after a change here.
+- **`bake.json` "aerial".** Roofs and fields in the colours an aerial photograph shows. It names an ArcGIS image service with red, green, blue
+  and infrared bands. Fetch the photographs first, for the whole map or for boxes of 1 km tiles; they take about 4 MB per tile:
+  [`tools/bake/fetch_aerial.py`](../tools/bake/fetch_aerial.py). Where there are none, the map looks as it does without them.
+  Read the service's terms, and give it a source record.
+- **`bake.json` "lidar".** Measured heights: a public USGS laser survey, by its address in the `usgs-lidar-public` bucket (the list
+  is at github.com/hobuinc/usgs-lidar). [`tools/bake/fetch_lidar.py`](../tools/bake/fetch_lidar.py), as `fetch_lidar.py
+  .geo/<city>/lidar "x0,y0,x1,y1"` keeps two height maps for each tile, about 4 MB; a second run into `.geo/<city>/lidar-fine` with
+  depth 11 sharpens the tiles that hold landmarks. The bake then measures every roof the survey saw: its height, whether it is flat
+  or pitched, and how it steps up. A building put up since keeps its recorded height.
+- **`bake.json` "measured".** The buildings whose whole surface is taken from the survey, by name, or by a point (`"at": [lat,
+  lon]`) where the maps leave them unnamed. For stadiums, domes and towers with a shape of their own.
+- **Every tree.** With `"lidar"` and `"aerial"` both fetched, [`find_trees.py`](../tools/bake/find_trees.py), as `find_trees.py
+  .geo/<city> "x0,y0,x1,y1"` finds every tree from above, with its height and the breadth of its crown. Trees in the `"trees"`
+  inventories give their crown its species; the rest are judged by a model that learns from those, and it prints how often it is
+  right on trees it was not shown. City inventories teach it nothing of open desert, so where `"plants"` maps a plant community, a
+  judged tree in wild ground that does not belong to it becomes one that does. Needs `laspy[lazrs]`, `scikit-learn` and `scikit-image`.
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 

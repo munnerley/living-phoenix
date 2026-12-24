@@ -43,6 +43,11 @@ void main(){
     alb=wild?dry:mix(alb,dry,smoothstep(.15,.6,steep)); if(wild) veg=false;
   }
 #endif
+  ${'' /* a field an aerial photograph has shown us keeps that colour, softened: aerial.py puts it where a road has its width and lanes */}
+  if(m==3&&vW8>0.){
+    vec3 s=vec3((vAcross+1.)*.5,vW8*4./255.,vInfo/255.)*vec3(1.01,1.,.91); float l=dot(s,vec3(.333)), g=smoothstep(-.01,.05,s.g-s.r);
+    alb=mix(pow(clamp(vec3(.27+.66*l)+(s-l)*1.2,0.,1.),vec3(2.2)),mix(uPal[0],alb,g),mix(.3,.42,g))*(.90+.18*rough); veg=false;
+  }
   if(veg||m==10||m==13){
     float g=veg?1.:.35; float s=noise(vW.xz*.05);
     vec3 dorm=mix(vec3(.47,.45,.29),vec3(.40,.41,.27),s); alb=mix(alb,dorm,(1.-uGrass)*.5*g);

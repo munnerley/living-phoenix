@@ -7,9 +7,11 @@ attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYea
 void main(){ vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vP=pos4.xyz*2047.9375; vL=vP.xz; vH=pos4.w*4095.875; vA=floor(attr*255.+.5); gl_Position=projectionMatrix*viewMatrix*w;
   if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.); }`;
 
-// styles: 0 wood 1 brick 2 brownstone 3 stone 4 concrete 5 glass 6 industrial 7 civic 8 structure 9 modern
+// styles: 0 wood 1 brick 2 brownstone 3 stone 4 concrete 5 glass 6 industrial 7 civic 8 structure 9 modern 10 shell, a roof surveyed whole
 const FRAG = COMMON_FRAG + /* glsl */ `
 varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL; uniform float uMode,uMaskLo;
+${'' /* a tint of 64 and up is the roof's own colour, off an aerial photograph: roof_code() in tools/bake/aerial.py, undone, then lifted a little to sit with the painted ones */}
+vec3 roofOf(int t){ float c=float(t-64), y=.16+floor(c/16.)/11.*.78, w=-.10+mod(floor(c/2.),8.)/7.*.42, g=-.022+mod(c,2.)*.025; vec3 s=clamp(vec3(y-g/3.+w*.5,y+g*2./3.,y-g/3.-w*.5),0.,1.); return pow(s*.86+.09,vec3(2.2)); }
 vec3 pick(vec3 a,vec3 b,vec3 c,vec3 d,float r){return r<.25?a:r<.5?b:r<.75?c:d;}
 void main(){
   REFLCLIP
@@ -26,14 +28,16 @@ void main(){
   else if(st==6){ wall=pick(vec3(.60,.59,.56),vec3(.52,.42,.35),vec3(.66,.64,.60),vec3(.48,.50,.52),r); roof=pick(vec3(.60,.60,.59),vec3(.70,.70,.69),vec3(.50,.50,.50),vec3(.44,.43,.42),r2); fh=4.6; ww=5.5; wf=.4; wfh=.28; }
   else if(st==7){ wall=pick(vec3(.70,.66,.58),vec3(.55,.31,.24),vec3(.64,.62,.58),vec3(.73,.70,.64),r); roof=pick(vec3(.40,.39,.38),vec3(.38,.46,.42),vec3(.45,.43,.41),vec3(.32,.33,.35),r2); fh=3.9; ww=3.; wf=.4; wfh=.56; }
   else if(st==8){ wall=vec3(.62,.60,.57); roof=vec3(.60,.585,.56); wf=0.; }
+  else if(st==10){ wall=vec3(.66,.63,.58); roof=wall; wf=0.; }
   else { wall=pick(vec3(.56,.55,.53),vec3(.64,.60,.55),vec3(.40,.38,.37),vec3(.58,.40,.31),r); roof=vec3(.52,.51,.49); fh=3.4; ww=2.1; wf=.6; wfh=.62; glass=.35; }
   if(tint==2){ wall=vec3(.13,.21,.30); fh=3.8; ww=1.5; wf=.97; wfh=.9; glass=1.; }
   if(tint==9){ wall=vec3(.84,.84,.82); roof=vec3(.80,.80,.78); }
+  if(tint>63){ roof=roofOf(tint); tint=0; if(st==10) wall=mix(wall,roof,.6); }
   wall=mix(vec3(dot(wall,vec3(.333))),wall,.92); wall*=.92+.18*r3;
   float up=N.y, spec=0.; vec3 alb; vec3 emit=vec3(0.); float ao=1.;
   if(up>.32){ alb=roof*(.9+.2*r3); float pitched=1.-smoothstep(.93,.985,up); alb*=.94+.1*noise(vP.xz*.07+r);
-    if(pitched>.5&&px<.5) alb*=.93+.09*step(.5,fract(vP.y*3.2));
-    if(pitched<.5&&st!=0&&st!=8){ float g=h21(floor(vP.xz/5.)+r*91.); alb=mix(alb,alb*.72,step(.94,g)*smoothstep(3.,.8,px)); } ao=1.;
+    if(pitched>.5&&px<.5&&st!=10) alb*=.93+.09*step(.5,fract(vP.y*3.2));
+    if(pitched<.5&&st!=0&&st!=8&&st!=10){ float g=h21(floor(vP.xz/5.)+r*91.); alb=mix(alb,alb*.72,step(.94,g)*smoothstep(3.,.8,px)); } ao=1.;
   } else {
     ${'' /* the facade tangent comes from a quantized bearing, so windows hold still however noisy the derivative normal is */}
     float th=floor(atan(N.x,-N.z)*162.97466+.5)/162.97466; vec2 tq=vec2(cos(th),sin(th)); float u=dot(vP.xz,tq); float v=vH; alb=wall;

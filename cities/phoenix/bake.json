@@ -3,6 +3,8 @@
   "gtfs": [
     "https://www.phoenixopendata.com/dataset/3eae9a4a-98b9-40c8-8df7-8c00c1756235/resource/28ccc0a5-49c8-495c-b91f-193de5ce2cb7/download/googletransit.zip"
   ],
+  "aerial": "https://enterprise.azgeo.az.gov/image/rest/services/naip/naip2025/ImageServer",
+  "lidar": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/AZ_MaricopaPinal_1_2020/",
   "landmarks": [
     [ "^(chase tower|100 west washington|wells fargo plaza)", "concrete", 0 ],
     [ "arizona state capitol", "stone", 0 ],
@@ -14,8 +16,20 @@
     [ "heard museum|phoenix art museum|science center", "civic", 0 ],
     [ "viad|qwest|centurylink|freeport|cityscape", "glass", 0 ]
   ],
+  "measured": [
+    { "name": "Chase Field", "at": [33.4455, -112.0667] },
+    { "name": "Mortgage Matchup Center", "at": [33.4457, -112.0712] },
+    { "name": "State Farm Stadium" }, { "name": "Mountain America Stadium" }, { "name": "Desert Financial Arena" }, { "name": "Mullett Arena" },
+    { "name": "Veterans Memorial Coliseum" }, { "name": "Grady Gammage Memorial Auditorium" }, { "name": "Arizona State Capitol" },
+    { "name": "Tovrea Castle" }, { "name": "Saint Mary's Basilica" }, { "name": "Burton Barr Central Library" }, { "name": "Tempe Center for the Arts" },
+    { "name": "Phoenix Symphony Hall" }, { "name": "Celebrity Theatre" }, { "name": "Rosson House" }, { "name": "Trinity Episcopal Cathedral" },
+    { "name": "Arizona Science Center" }, { "name": "Hayden Flour Mill" }, { "name": "Old Main" }, { "name": "Mesa Arizona Temple" }
+  ],
   "trees": {
     "inventories": [
+      { "url": "https://services.arcgis.com/40CMVGZPtmu7aNof/arcgis/rest/services/Tree_Keeper/FeatureServer/0", "species": "Species", "feet": "Height", "inches": "DBH1" },
+      { "url": "https://services8.arcgis.com/wC3b2kVIeYEJXmOZ/arcgis/rest/services/Arboretum_Map_Data/FeatureServer/0", "species": "Taxon_Name", "feet": "Height_ft", "inches": "DBH_in" },
+      { "url": "https://services5.arcgis.com/aYs2RC3pluEvAuE3/arcgis/rest/services/Arboretum_Trees_view/FeatureServer/6", "species": "BotanicalName" },
       { "url": "https://services.arcgis.com/lQySeXwbBg53XWDi/arcgis/rest/services/Tempe_iTreeResults_TempeAZJuly2024_WebMap_WFL1/FeatureServer/0", "species": "BotanicalName", "feet": "Height", "inches": "ActualDBH" },
       { "url": "https://services2.arcgis.com/1gVyYKfYgW5Nxb1V/arcgis/rest/services/Mesa_AZ_iTree_Inventory_WFL1/FeatureServer/0", "species": "Species_Name", "inches": "DBH__in_" }
     ],

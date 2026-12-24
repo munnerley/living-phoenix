@@ -11,7 +11,7 @@ areas.geojson beside it (see docs/NEW_CITY.md).
     b/{x}_{y}.bin  m/  l/         buildings: full, mid, far (4 km)
     t/{x}_{y}.bin                 trees + street lights
 """
-import sys, os, json, struct, pickle, gzip, math, time, collections, traceback, re
+import sys, os, json, struct, pickle, gzip, math, time, collections, traceback, re, functools
 import numpy as np, shapely, mapbox_earcut as earcut
 from shapely.geometry import box, Polygon
 from shapely import STRtree
@@ -21,11 +21,17 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
+from aerial import Photos, roof_code
+from roofs import Heights, measure, surface
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
 BAKE = json.load(open(os.path.join(CITY_DIR, 'bake.json'), encoding='utf8')) if os.path.exists(os.path.join(CITY_DIR, 'bake.json')) else {}
+# 'core', or boxes of tile numbers "x0,y0,x1,y1;..." to bake again in a city already baked, widened to whole 4 km squares
 ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
+# aerial photographs, if bake.json names a service under "aerial" and fetch_aerial.py has been run: roofs and fields take their colours
+PHOTOS = Photos(GEO + '/aerial') if BAKE.get('aerial') and os.path.isdir(GEO + '/aerial') else None
+LASER = Heights(GEO + '/lidar-fine', GEO + '/lidar') if BAKE.get('lidar') and os.path.isdir(GEO + '/lidar') else None  # the finer of the two where there are both
 Q = 16.0
 for d in 'gfbmlt': os.makedirs(f'{OUT}/{d}', exist_ok=True)
 MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse'])}
@@ -179,7 +185,8 @@ def polys(g):
 def grid_cells(x0, n0, size, k):
     s = size / k; i, j = np.meshgrid(np.arange(k), np.arange(k)); i, j = i.ravel(), j.ravel()
     return shapely.box(x0 + i * s, n0 + j * s, x0 + (i + 1) * s, n0 + (j + 1) * s)
-def drape(mesh, g, cells, ctree, mat, hf, rnd=0):
+def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None):
+    at = [mat, 128, 0, rnd] if rgb is None else [mat, *rgb]
     for p in polys(g):
         hit = ctree.query(p, predicate='intersects')
         if not len(hit): continue
@@ -187,7 +194,7 @@ def drape(mesh, g, cells, ctree, mat, hf, rnd=0):
         full = shapely.contains_properly(p, cells[hit])
         for c in hit[full]:
             v = shapely.get_coordinates(cells[c])[:4]; z = hf(v[:, 0], v[:, 1])
-            mesh.add(np.column_stack([v, z, np.zeros(4)]), np.tile([mat, 128, 0, rnd], (4, 1)), [0, 1, 2, 0, 2, 3])
+            mesh.add(np.column_stack([v, z, np.zeros(4)]), np.tile(at, (4, 1)), [0, 1, 2, 0, 2, 3])
         for q in shapely.intersection(p, cells[hit[~full]]):
             for r in polys(q):
                 try: v, t = tri_poly(r)
@@ -195,7 +202,13 @@ def drape(mesh, g, cells, ctree, mat, hf, rnd=0):
                 if not len(t): continue
                 A = v[t]; cr = (A[:, 1, 0] - A[:, 0, 0]) * (A[:, 2, 1] - A[:, 0, 1]) - (A[:, 1, 1] - A[:, 0, 1]) * (A[:, 2, 0] - A[:, 0, 0])
                 t = np.where((cr < 0)[:, None], t[:, ::-1], t)
-                mesh.add(np.column_stack([v, hf(v[:, 0], v[:, 1]), np.zeros(len(v))]), np.tile([mat, 128, 0, rnd], (len(v), 1)), t)
+                mesh.add(np.column_stack([v, hf(v[:, 0], v[:, 1]), np.zeros(len(v))]), np.tile(at, (len(v), 1)), t)
+@functools.lru_cache(None)
+def fields(k):
+    """What the photographs show of a piece of farmland or grass: its parts, each with its colour as bytes. Always of the whole area, so that tiles agree along their edges."""
+    p, c = AREAS[k]
+    if PHOTOS is None or c != 'grass' or p.area < 4000: return []
+    return [(q, [int(np.clip(round(float(v) * 255), 1, 255)) for v in rgb]) for q, rgb in PHOTOS.fields(p if p.is_valid else p.buffer(0))]
 def densify(c, step):
     d = np.hypot(*np.diff(c, axis=0).T); n = np.maximum(1, np.ceil(d / step).astype(int)); out = [c[0]]
     for k in range(len(d)):
@@ -283,9 +296,10 @@ def ground_tile(tx, ty):
     for k in ar_tree.query(bx, predicate='intersects'): byc[AREAS[k][1]].append(k)
     for c in area_order:
         for k in sorted(byc.get(c, [])):
-            q = shapely.intersection(AREAS[k][0], bx)
-            if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
-            drape(ov_, q, cells, ct, MAT[c], height, rnd=k % 256)
+            for g, rgb in fields(k) or [(AREAS[k][0], None)]:
+                q = shapely.intersection(g, bx)
+                if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
+                drape(ov_, q, cells, ct, MAT[c], height, rnd=k % 256, rgb=rgb)
     rk = [k for k in rd_tree.query(bx.buffer(20), predicate='intersects')]
     surf = sorted([k for k in rk if not ROADS[k][4]], key=lambda k: (-ROADS[k][1], k))
     def pieces(k):
@@ -344,7 +358,7 @@ def far_tile(tx, ty):
         if AREAS[k][0].area > 4000 and AREAS[k][1] not in ('parking', 'pitch', 'track', 'playground', 'pool') or AREAS[k][0].area > 15000: byc[AREAS[k][1]].append(k)
     for c in area_order:
         for k in byc.get(c, []):
-            g = AREAS[k][0].simplify(8); q = shapely.intersection(g if g.is_valid else g.buffer(0), bx); q = shapely.intersection(q, land); drape(ov_, q, cells, ct, MAT[c], height, rnd=k % 256)
+            for a, rgb in fields(k) or [(AREAS[k][0], None)]: g = a.simplify(8); q = shapely.intersection(g if g.is_valid else g.buffer(0), bx); q = shapely.intersection(q, land); drape(ov_, q, cells, ct, MAT[c], height, rnd=k % 256, rgb=rgb)
     for k in sorted(rd_tree.query(bx, predicate='intersects'), key=lambda k: -ROADS[k][1]):
         g, cl, mat, w, br, ly, one, nl, _, link, _ = ROADS[k]
         if cl > 4: continue
@@ -365,7 +379,7 @@ def far_tile(tx, ty):
 
 # ------------------------------------------------------------------ buildings, areas, trees & lights
 LIMIT = box(X0, N0, X1, N1)
-STY = {k: i for i, k in enumerate(['wood', 'brick', 'brownstone', 'stone', 'concrete', 'glass', 'industrial', 'civic', 'structure', 'modern'])}
+STY = {k: i for i, k in enumerate(['wood', 'brick', 'brownstone', 'stone', 'concrete', 'glass', 'industrial', 'civic', 'structure', 'modern', 'shell'])}
 # named areas, drawn by someone local in cities/<id>/areas.geojson (polygons with a "name"). Without the file the
 # 2.5 km about the centre is one area named after the city, so a first bake still has a lit, built-up middle.
 areas_path = os.path.join(CITY_DIR, 'areas.geojson')
@@ -427,13 +441,29 @@ def landmark(nm):
         if rx.search(nm or ''): return sty, tint
     return None
 
+# Buildings whose whole surface is taken from the laser survey: bake.json "measured", by name or, where the maps leave one unnamed, by a point in it
+SHELLS = [(m['name'], m['name'].lower(), shapely.Point(*fwd(m['at'][1], m['at'][0])) if 'at' in m else None) for m in BAKE.get('measured', [])] if LASER else []
+def shell(nm, g):
+    return next((n for n, k, at in SHELLS if (g.contains(at) if at is not None else k == (nm or '').lower())), None)
+def solid(p, z0, sty, most):
+    """A measured building as pieces for BMesh.add: its walls in their own material, and its roof in the photograph's colours."""
+    got = (o := obb(p)) and surface(LASER, p, o, most, colour=PHOTOS.at if PHOTOS else None, ground=height)
+    if not got: return None
+    out = []; up = z0 - got[1]
+    for P, S, C, W, I, street in got[0]:
+        code = roof_code(C) if C is not None else np.zeros(len(S), int); key, back = np.unique(np.column_stack([S.ravel(), np.repeat(code, 3)]), axis=0, return_inverse=True); own = int(np.bincount(code).argmax()) if len(code) else 0  # triangles share a corner only where they share a colour
+        if len(S): out.append((P[key[:, 0]] + [0, 0, up], back.ravel(), STY['shell'], key[:, 1]))
+        for on_street, s_, tn in ((True, sty, 0), (False, STY['shell'], own)):
+            if (street == on_street).any(): used, ix = np.unique(I[street == on_street], return_inverse=True); out.append((W[used] + [0, 0, up], ix.ravel(), s_, tn))
+    return out, max(float(v[:, 2].max()) for v, *_ in out)
+
 def rnd01(x, n): return (math.sin(x * 12.9898 + n * 78.233) * 43758.5453) % 1.0
 class BMesh:
     def __init__(s): s.p = []; s.a = []; s.i = []; s.n = 0
     def add(s, v, base, sty, rnd, idx, top, ox, on, tint=0):
         q = np.empty((len(v), 4), 'i2'); q[:, 0] = np.clip(np.round((v[:, 0] - ox) * Q), -32767, 32767); q[:, 1] = np.clip(np.round(v[:, 2] * Q), -32767, 32767)
         q[:, 2] = np.clip(np.round(-(v[:, 1] - on) * Q), -32767, 32767); q[:, 3] = np.clip(np.round((v[:, 2] - base) * 8), -32767, 32767)
-        a = np.tile(np.array([sty, int(rnd * 255), min(255, int(round(top - base))), tint], 'u1'), (len(v), 1))
+        a = np.tile(np.array([sty, int(rnd * 255), min(255, int(round(top - base))), 0], 'u1'), (len(v), 1)); a[:, 3] = tint
         s.p.append(q); s.a.append(a); s.i.append(np.asarray(idx, 'i8').reshape(-1) + s.n); s.n += len(v)
     def secs(s, pre=''):
         if not s.n: return {}
@@ -497,13 +527,19 @@ TREES = BAKE.get('trees') or {}; SURVEY = collections.defaultdict(list); VEG = N
 if DESERT: PLANTS = {-1: (np.array([KINDS.index('shrub')]), np.array([1.]))}
 if TREES:
     _t = np.load(GEO + '/trees/trees.npy')
-    for x, y, h, k in _t: SURVEY[(int(x // TILE), int(y // TILE))].append((x, y, h, int(k)))
+    for x, y, h, k, look in _t: SURVEY[(int(x // TILE), int(y // TILE))].append((x, y, h, int(k) + 8 * int(look), 0.))
     if len(_t): MIX = np.bincount(_t[_t[:, 3] > 1, 3].astype(int), minlength=len(KINDS)) / max(1, (_t[:, 3] > 1).sum())  # parks elsewhere get the same mix
     if TREES.get('vegetation'):
         import rasterio
         with rasterio.open(GEO + '/trees/veg.tif') as _r: VEG = _r.read(1); VB = _r.bounds
     for c, m in TREES.get('plants', {}).items(): PLANTS[int(c)] = (np.array([KINDS.index(k) for k in m]), np.array(list(m.values()), 'f8') / sum(m.values()))
-OPEN = ('reserve', 'scrub', 'rock')
+# ...and where find_trees.py has been over the ground, the trees that stand there, each with the breadth of its crown
+FOUND = None; SEEN = set(); WHERE = {}
+if TREES and os.path.exists(GEO + '/trees/found.npz'):
+    _f = np.load(GEO + '/trees/found.npz'); SEEN = set(map(tuple, _f['tiles'].tolist()))
+    _a = _f['trees'][:, :7]; _k = np.floor(_a[:, :2] / TILE).astype(int); _o = np.lexsort((_k[:, 1], _k[:, 0])); FOUND, _k = _a[_o], _k[_o]; _c = np.r_[0, np.flatnonzero((np.diff(_k, axis=0) != 0).any(1)) + 1, len(_k)]
+    WHERE = {tuple(_k[a].tolist()): (a, b) for a, b in zip(_c[:-1].tolist(), _c[1:].tolist()) if b > a}; del _a, _k, _o
+OPEN = ('reserve', 'scrub', 'rock'); WORKS = OPEN + ('industrial', 'construction', 'railyard')  # where nobody gardens
 def veg(x, n):
     """The plant community at each point, or -1 where there is no map of them or nothing is said to grow there."""
     if VEG is None: return np.full(len(x), -1)
@@ -516,6 +552,24 @@ def grow(rng, code):
         m = code == c; ks, p = PLANTS[int(c)]; k[m] = rng.choice(ks, m.sum(), p=p)
     lo = np.array([0] + [TALL[q][0] for q in KINDS[1:]], 'f8'); hi = np.array([1] + [TALL[q][1] for q in KINDS[1:]], 'f8')
     return k, lo[k] + (hi[k] - lo[k]) * rng.uniform(0, 1, len(k)) ** 1.4
+def native(A, blds, kept, parks, seed):
+    """Found trees, with the kinds put right in open desert. The model that judged them learned in streets and gardens, so where a
+    plant community is mapped, away from buildings and tended ground, a kind that does not grow there gives way to one that does. In a preserve that goes for
+    what stands by a building too: no gardens there, and a radio mast can pass for a palm."""
+    if not len(A): return A
+    t = STRtree(shapely.points(A[:, 0], A[:, 1])); hit = lambda gs, **k: np.isin(np.arange(len(A)), t.query(gs, **k)[1]) if gs else np.zeros(len(A), bool)
+    park = hit(parks, predicate='intersects'); c = veg(A[:, 0], A[:, 1]); o = np.flatnonzero((A[:, 6] == 2) & (c < 0))
+    if len(o):  # a road or a track through the desert: as what lies around it, if most of that is mapped
+        r = np.stack([veg(A[o, 0] + 60 * np.cos(q), A[o, 1] + 60 * np.sin(q)) for q in np.arange(8) * np.pi / 4]); n = np.stack([(r == v).sum(0) for v in r]); c[o] = np.where((r >= 0).sum(0) > np.where(park[o], 0, 4), r[np.where(r >= 0, n, 0).argmax(0), np.arange(len(o))], -1)
+    m = (A[:, 6] == 2) & (c >= 0)
+    if not m.any(): return A
+    A = A.copy(); w = np.flatnonzero(m & ~hit(kept, predicate='intersects') & (park | ~hit(blds, predicate='dwithin', distance=30))); rng = np.random.default_rng(seed); sag = KINDS.index('saguaro')
+    for q in np.unique(c[w]):
+        ks, p = PLANTS[int(q)]; wood = ks > sag; kw, pw = (ks[wood], p[wood]) if wood.any() else (np.array([KINDS.index('paloverde'), KINDS.index('mesquite')]), np.array([.5, .5]))
+        b = w[(c[w] == q) & ~np.isin(A[w, 3], np.r_[ks, kw])]; k = rng.choice(kw, len(b), p=pw / pw.sum())
+        if sag in ks: k = np.where(A[b, 2] > 3.6 * np.maximum(A[b, 5], .6), sag, k)  # tall and narrow
+        A[b, 3] = k; A[b, 4] = 0; A[b, 2] = np.minimum(A[b, 2], np.array([0] + [TALL[x][1] for x in KINDS[1:]])[k])
+    return A
 def steep(x, n): return np.hypot(height(x + 30, n) - height(x - 30, n), height(x, n + 30) - height(x, n - 30)) / 60 > .12
 
 def building_tile(tx, ty):
@@ -537,7 +591,8 @@ def building_tile(tx, ty):
         if name: k = names.setdefault(name, len(names) + 1)
         info.append([round((x_0 - ox) * 4), round((n_0 - on) * 4), round((x_1 - ox) * 4), round((n_1 - on) * 4), round(z0 * 4), round(top * 4), k])
 
-    ks = BYT.get((tx, ty), [])
+    ks = BYT.get((tx, ty), []); seen = {}
+    if PHOTOS is not None and ks: c = PHOTOS.roofs(tx, ty, [bg[k] for k in ks]); seen = {k: int(roof_code(c[j])[0]) for j, k in enumerate(ks) if np.isfinite(c[j, 0])}
     for k in ks:
         hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
         if BAREA[k] < 12: continue
@@ -567,15 +622,39 @@ def building_tile(tx, ty):
             elif BAREA[k] < 45: h = 3.4
             elif BAREA[k] < 240: h = 6.8 + rnd01(x, n) * 2.2
             else: h = 8.0
-        h = float(np.clip(h, 2.6, 120)); r = rnd01(x, n)
+        h = float(np.clip(h, 2.6, 120)); r = rnd01(x, n); whole = shell(nm, g) if SHELLS else None; nm = whole or nm
         lm = landmark(nm)
         for p in polys(g):
-            c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area
+            c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area; roof = None
+            if whole:
+                full, less = (solid(p, z0, STY[lm[0] if lm else 'civic'], int(min(k_, 200 + area * f_))) for k_, f_ in ((4200, .35), (500, .05)))
+                if full:
+                    for mesh, (parts_, top) in ((B, full), (M, less)):
+                        for v, t, s_, tn in parts_: mesh.add(v, z0, s_, r, t, top, ox, on, tn)
+                    tall.extend((v, z0, s_, r, t, less[1], area, tn) for v, t, s_, tn in less[0]); rec(*p.bounds, z0, full[1], nm); continue
+            if LASER is not None and (b_ := obb(p)) and b_[1] > 0: roof = measure(LASER, p, b_)
+            if roof: h = roof[3] if roof[0] == 'pitched' else max(q[2] for q in roof[1])
             sty_name, tint = lm if lm else (style(hood, h, area, bcls, sub or '', r), 0)
             sty = STY[sty_name]; o = obb(p)
             if o is None: continue
             rec(*p.bounds, z0, z0 + h, nm)
             pitched = (sty in (0, 1, 3) and area < 500 and o[3] and area / o[3] > 0.58 and 4.0 < h < 14.5 and o[2] > 3.8 and tint == 0)
+            if tint == 0 and sty != 8: tint = seen.get(k, 0)
+            if roof:
+                if roof[0] == 'pitched':
+                    _, co, eave, ridge, hip = roof; ps = p.simplify(.6)
+                    if area / o[3] > .82: v, t = gable(co, z0, z0 + eave, z0 + ridge, hip)
+                    else:
+                        v, t = extrude(ps if ps.geom_type == 'Polygon' and ps.is_valid else p, z0, z0 + eave); v1, t1 = gable(co * .92 + co.mean(0) * .08, z0, z0 + eave - .1, z0 + ridge, hip, 0); t = np.concatenate([t, t1 + len(v)]); v = np.concatenate([v, v1])
+                    B.add(v, z0, sty, r, t, z0 + ridge, ox, on, tint); emit_mid(p, z0, z0 + eave + (ridge - eave) * .5, sty, r, tint); continue
+                L_ = roof[1]
+                for q, lo_, hi_ in L_:
+                    ps = q.simplify(.35)
+                    if ps.geom_type != 'Polygon' or not ps.is_valid: ps = q
+                    v, t = extrude(ps, z0 + lo_ - (.3 if lo_ else 0), z0 + hi_, 0. if lo_ else 4.); B.add(v, z0, sty, r, t, z0 + hi_, ox, on, tint)
+                big = [q for q in L_[1:] if q[0].area > max(120, .15 * area) and q[2] - q[1] > 4]; mean = sum(q.area * (hi_ - lo_) for q, lo_, hi_ in L_) / max(sum(q.area for q, lo_, _ in L_ if not lo_), 1)
+                for q, _, hi_ in [q for q in L_ if not q[1]] + big: emit_mid(q, z0, z0 + (hi_ if big or q.area < .5 * area else mean), sty, r, tint)
+                continue
             if pitched:
                 rise = min(o[2] * .38, h * .38, 3.6) * (0.65 + r * .35); rise = min(rise, max(1.0, h - 2.6)); hip = 0.0 if r < .65 else min(.28, o[2] / o[1] * .38)
                 ps = p.simplify(0.6)
@@ -599,20 +678,23 @@ def building_tile(tx, ty):
 
     # ---- trees: OSM tree nodes + organic woodland/park canopy scatter
     pts_list = []
-    rng = np.random.default_rng((tx + 500) * 1009 + ty + 500); surveyed = SURVEY.get((tx, ty), []); near = None
+    rng = np.random.default_rng((tx + 500) * 1009 + ty + 500); surveyed = SURVEY.get((tx, ty), []); near = None; seen_ = (tx, ty) in SEEN
+    if seen_:
+        surveyed = [(x, y, h, int(k) + 8 * int(look), rad) for x, y, h, k, look, rad, _ in native(FOUND[slice(*WHERE.get((tx, ty), (0, 0)))], bld_geoms, [AREAS[k][0] for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] not in WORKS], [AREAS[k][0] for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] == 'reserve'], (tx + 500) * 1013 + ty + 500).tolist()]; inn = [q for q in (g.buffer(-1.5) for g in bld_geoms) if not q.is_empty]
+        if surveyed and inn: gone = set(STRtree(shapely.points([s[0] for s in surveyed], [s[1] for s in surveyed])).query(inn, predicate='contains')[1].tolist()); surveyed = [s for k, s in enumerate(surveyed) if k not in gone]  # built over since, or growing on a roof
     if surveyed:
         near = STRtree(shapely.points([s[0] for s in surveyed], [s[1] for s in surveyed]))
-        pts_list += [(px - x0, py - n0, ph, k) for px, py, ph, k in surveyed]
+        pts_list += [(px - x0, py - n0, ph, k, w) for px, py, ph, k, w in surveyed]
     def clear(px, py, d):
         """False where a surveyed tree stands within d: the survey is the truth there."""
         ok = np.ones(len(px), bool)
         if near is not None and len(px): ok[np.unique(near.query(shapely.points(px, py), predicate='dwithin', distance=d)[0])] = False
         return ok
-    osm_t = OSM_TREES.get((tx, ty), [])
+    osm_t = OSM_TREES.get((tx, ty), []) if not seen_ else []
     if osm_t:
         oa = np.array(osm_t, 'f8'); oa = oa[clear(oa[:, 0], oa[:, 1], 5)]; ok_ = rng.choice(len(KINDS), len(oa), p=MIX) if MIX is not None else np.zeros(len(oa), int)
         pts_list += [(px - x0, py - n0, ph, int(k)) for (px, py, ph), k in zip(oa, ok_)]
-    canopy_hits = [k for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in CANOPY_DENSITY and not (DESERT and AREAS[k][1] in OPEN)]
+    canopy_hits = [k for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] in CANOPY_DENSITY and not (DESERT and AREAS[k][1] in OPEN)] if not seen_ else []
     if canopy_hits or DESERT:
         kill = list(bld_geoms)
         kill += [shapely.intersection(ocean_parts[k], bx) for k in oc_tree.query(bx, predicate='intersects')]
@@ -651,7 +733,8 @@ def building_tile(tx, ty):
                 if len(pts_list) >= 3200: break
             if len(pts_list) >= 3200: break
 
-        if DESERT and len(pts_list) < 3200:
+        room = 3200 if not seen_ else len(pts_list) + 1500
+        if DESERT and len(pts_list) < room:
             # open desert: every natural corner, mapped as such or not mapped at all, grows what its plant community holds
             other = [AREAS[k][0] for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] not in OPEN]
             if other: bm |= rasterize([(g, 1) for g in other], out_shape=(250, 250), transform=T4, dtype='u1').astype(bool)
@@ -659,10 +742,12 @@ def building_tile(tx, ty):
             wild = rasterize([(g, 1) for g in mine], out_shape=(250, 250), transform=T4, dtype='u1').astype(bool) if mine else np.zeros((250, 250), bool)
             g_ = np.arange(11.5, TILE, 23.); gx_, gy_ = (a.ravel() for a in np.meshgrid(x0 + g_, n0 + g_)); gx_ = gx_ + rng.uniform(-9, 9, len(gx_)); gy_ = gy_ + rng.uniform(-9, 9, len(gy_))
             cc = np.clip(((gx_ - x0) / 4).astype(int), 0, 249); rr = np.clip(((n0 + TILE - gy_) / 4).astype(int), 0, 249); code = veg(gx_, gy_)
-            ok = ~bm[rr, cc] & (wild[rr, cc] | (code >= 0)) & clear(gx_, gy_, 45); gx_, gy_, code = gx_[ok], gy_[ok], code[ok]
-            wk, wh = grow(rng, code); pts_list += [(px - x0, py - n0, h, int(k)) for px, py, h, k in zip(gx_, gy_, wh, wk)][:3200 - len(pts_list)]
+            ok = ~bm[rr, cc] & (wild[rr, cc] | (code >= 0)) & clear(gx_, gy_, 6 if seen_ else 45); gx_, gy_, code = gx_[ok], gy_[ok], code[ok]
+            wk, wh = grow(rng, code)
+            if seen_: ok = wk <= 2; gx_, gy_, wk, wh = gx_[ok], gy_[ok], wk[ok], wh[ok]  # the laser has the trees; it misses scrub, and most saguaros, which are too thin for it
+            pts_list += [(px - x0, py - n0, h, int(k)) for px, py, h, k in zip(gx_, gy_, wh, wk)][:room - len(pts_list)]
 
-    pts = np.array(pts_list, 'f4') if pts_list else np.zeros((0, 4), 'f4')
+    pts = np.array([(*p, 0.)[:5] for p in pts_list], 'f4') if pts_list else np.zeros((0, 5), 'f4'); wide = None
     tr = np.zeros((len(pts), 4), 'i2')
     if len(pts):
         z = height(pts[:, 0] + x0, pts[:, 1] + n0)
@@ -670,14 +755,15 @@ def building_tile(tx, ty):
         tr[:, 1] = np.clip(np.round(z * Q), -32767, 32767)
         tr[:, 2] = np.clip(np.round(-(pts[:, 1] - 500) * Q), -32767, 32767)
         tr[:, 3] = np.clip(np.round(pts[:, 2] * 10), 14 if DESERT or TREES else 20, 350) + 512 * pts[:, 3].astype('i2')
-        tr = tr[np.random.default_rng((tx + 100) * 1000 + ty + 100).permutation(len(tr))]
+        mix = np.random.default_rng((tx + 100) * 1000 + ty + 100).permutation(len(tr)); tr = tr[mix]
+        if seen_: wide = np.clip(np.round(pts[mix, 4] * 16), 0, 255).astype('u1')[:, None]
     li = LIGHTS.get((tx, ty)); la = np.zeros((0, 4), 'i2')
     if li is not None and len(li):
         z = height(li[:, 0], li[:, 1]); la = np.zeros((len(li), 4), 'i2')
         la[:, 0] = np.clip(np.round((li[:, 0] - ox) * Q), -32767, 32767)
         la[:, 1] = np.clip(np.round(z * Q), -32767, 32767)
         la[:, 2] = np.clip(np.round(-(li[:, 1] - on) * Q), -32767, 32767)
-    if len(tr) or len(la): write(f'{OUT}/t/{tx}_{ty}.bin', {}, {'t': tr if len(tr) else None, 'l': la if len(la) else None})
+    if len(tr) or len(la): write(f'{OUT}/t/{tx}_{ty}.bin', {}, {'t': tr if len(tr) else None, 'w': wide, 'l': la if len(la) else None})
     keep = [t for t in tall if t[5] - t[1] > 10 or t[6] > 320]
     return (tx, ty, B.n, M.n, len(tr), len(la), keep)
 
@@ -689,6 +775,8 @@ def run(job):
 if __name__ == '__main__':
     jobs = []
     rng = [(tx, ty) for tx in range(TX0, TX1 + 1) for ty in range(TY0, TY1 + 1)]
+    part = [tuple(int(v) // 4 for v in b.split(',')) for b in ONLY.split(';')] if ',' in ONLY else []
+    if part: rng = [(x, y) for x, y in rng if any(a <= x // 4 <= c and b <= y // 4 <= d for a, b, c, d in part)]
     if ONLY == 'core': rng = [(x, y) for x, y in rng if -14 <= x <= 14 and -12 <= y <= 12]
     jobs += [('b', *t) for t in rng] + [('g', *t) for t in rng]
     fr = sorted({(math.floor(x / 4), math.floor(y / 4)) for x, y in rng}); jobs += [('f', *t) for t in fr]
@@ -715,6 +803,7 @@ if __name__ == '__main__':
     # wrong, and an empty city ships silently otherwise.
     if not tot['bv']:
         raise SystemExit('bake produced no building vertices: check the Overture clip against geo.py')
+    if part: log('done, those tiles only', dict(tot), {k: len(v) for k, v in man.items()}); sys.exit()  # the rest of the city stands as it was
     HG16 = np.round(HG * Q).astype('<i2')
     open(f'{OUT}/height.bin.gz', 'wb').write(gzip.compress(HG16.tobytes(), 6))
     places = [dict(n=n, k=k, x=round(x), y=round(y)) for x, y, k, n, pop in L['place'] if k in ('city', 'town', 'suburb', 'neighbourhood', 'village', 'hamlet', 'quarter', 'island', 'islet', 'locality', 'square')]

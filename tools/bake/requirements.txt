@@ -7,3 +7,6 @@ pillow
 requests
 rasterio
 scipy
+laspy[lazrs]
+scikit-image
+scikit-learn

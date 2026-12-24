@@ -7,22 +7,24 @@ import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
  * shaders are compiled without any of this.
  */
 export const KINDS = ['any', 'shrub', 'saguaro', 'palm', 'paloverde', 'mesquite', 'broadleaf', 'conifer'];
+/** Some stand out within their kind; the number is held above the kind, 4096 apart. The order is the one in tools/bake/fetch_trees.py. */
+export const LOOKS = ['', 'date palm', 'eucalyptus', 'olive', 'citrus', 'cypress', 'ironwood'];
 
 const V_BODY = /* glsl */ `
-attribute vec4 inst; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; uniform float uKeep,uLeaf;
+attribute vec4 inst; attribute float wide; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; uniform float uKeep,uLeaf;
 #ifdef KINDS
-varying float vK;
+varying float vK; varying float vL;
 #endif
 float hh(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){
   vec4 I=inst*32767.;
 #ifdef KINDS
-  float K=floor((I.w+.5)/512.); I.w-=K*512.; vK=K;
+  float Lk=floor((I.w+.5)/4096.); I.w-=Lk*4096.; float K=floor((I.w+.5)/512.); I.w-=K*512.; vK=K; vL=Lk; float span=wide*15.9375; // the crown's own radius where it has been measured, else 0
   bool arm=position.y>5.; if(arm&&K!=2.){ gl_Position=vec4(2.,2.,2.,1.); return; }
 #endif
   float r=hh(I.xyz*.01); float H=I.w*.1; vec3 p=position; float rad=min(H*(.30+.14*r),6.4); bool con=r>.86;
 #ifdef KINDS
-  if(K>.5){ con=K==7.; r=con?.87+.13*r:r*.86; rad*=K==1.?1.7:K==4.?1.5:K==5.?1.35:1.; }
+  if(K>.5){ con=K==7.; r=con?.87+.13*r:r*.86; rad*=K==1.?1.7:K==4.?1.5:K==5.?1.35:1.; if(span>0.) rad=span*(con?1.45:1.06); if(Lk==5.) rad=min(rad,H*.17); }
 #endif
   if(!con) rad*=mix(.84,1.,uLeaf); vR=r; vY=position.y;
   if(con){ float t=clamp((p.y-.12)/.88,0.,1.); p.xz*=mix(1.25,.18,t)*.62; rad*=.85; H*=1.08; }
@@ -39,8 +41,8 @@ void main(){
       else if(stem){ q=vec3(position.x*R,max(0.,position.y)*H,position.z*R); n=vec3(d.x,0.,d.y); }
       else { q=vec3(d*min(1.,sqrt(max(0.,1.-s*s))*1.7)*R,0.).xzy; q.y=(.5+.5*sign(s)*pow(abs(s),.3))*H; n=vec3(d.x,max(0.,s-.6)*2.,d.y); }
     } else { ${'' /* a bare trunk under a crown of drooping fronds */}
-      if(stem){ q=vec3(d.x*.24,clamp((position.y+.07)/.34,0.,1.)*H*.95,d.y*.24); n=vec3(d.x,.1,d.y); }
-      else { float fr=.55+.45*step(.5,fract(atan(position.x,position.z)*1.75+r*7.)), e=sqrt(max(0.,1.-s*s)); q=vec3(d.x*e*fr*(2.1+r),0.,d.y*e*fr*(2.1+r)); q.y=H*.95+s*1.1-e*e*(1.1-fr*.5); n=vec3(d.x*e,.6+s,d.y*e); }
+      if(stem){ float tw=Lk==1.?.36:.22; q=vec3(d.x*tw,clamp((position.y+.07)/.34,0.,1.)*H*.95,d.y*tw); n=vec3(d.x,.1,d.y); }
+      else { float fr=.55+.45*step(.5,fract(atan(position.x,position.z)*1.75+r*7.)), e=sqrt(max(0.,1.-s*s)); float fl=span>0.?clamp(span*1.2,1.7,4.2):2.1+r; if(Lk==1.) fl=max(fl,3.1); q=vec3(d.x*e*fr*fl,0.,d.y*e*fr*fl); q.y=H*.95+s*(Lk==1.?1.5:1.1)-e*e*(1.1-fr*.5); n=vec3(d.x*e,.6+s,d.y*e); }
     }
     q.xz=A*q.xz; n.xz=A*n.xz;
   }
@@ -51,7 +53,7 @@ void main(){
 const FRAG = COMMON_FRAG + /* glsl */ `
 uniform float uA2C; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp;
 #ifdef KINDS
-varying float vK;
+varying float vK; varying float vL;
 #endif
 void main(){
   bool con=vR>.86; float r2=fract(vR*13.7), r3=fract(vR*31.3); vec3 N=normalize(vN); float bare=con?0.:1.-uLeaf;
@@ -72,6 +74,13 @@ void main(){
   else if(k==3.) g=vLp.y<.3&&length(vLp.xz)<.14?vec3(.26,.21,.16):mix(vec3(.125,.180,.070),vec3(.190,.215,.095),r2);
   else if(k==4.) g=mix(vec3(.235,.265,.085),vec3(.330,.330,.110),r2);
   else if(k==5.) g=mix(vec3(.150,.185,.085),vec3(.215,.235,.125),r2);
+  float lk=floor(vL+.5);
+  if(lk==1.&&!(vLp.y<.3&&length(vLp.xz)<.14)) g=mix(vec3(.150,.185,.115),vec3(.195,.225,.145),r2);
+  else if(lk==2.) g=mix(vec3(.165,.200,.130),vec3(.215,.240,.165),r2);
+  else if(lk==3.) g=mix(vec3(.205,.225,.160),vec3(.255,.270,.205),r2);
+  else if(lk==4.) g=mix(vec3(.075,.135,.045),vec3(.105,.165,.060),r2);
+  else if(lk==5.) g=mix(vec3(.050,.095,.060),vec3(.075,.120,.070),r2);
+  else if(lk==6.) g=mix(vec3(.140,.160,.110),vec3(.175,.190,.135),r2);
 #endif
   vec3 fall=r3<.28?vec3(.62,.20,.07):r3<.55?vec3(.70,.40,.08):r3<.78?vec3(.66,.52,.12):vec3(.42,.30,.12); vec3 spr=mix(vec3(.42,.50,.20),vec3(.82,.55,.60),step(.9,r3));
   if(!con){ g=mix(g,fall,uAutumn*smoothstep(0.,.35,uAutumn+.35-r2*.5)); g=mix(g,spr,uSpring*.6); g=mix(g,mix(vec3(.20,.17,.15),vec3(.27,.23,.20),r2),bare); }
