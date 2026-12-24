@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Color, Matrix4 } from 'three';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { ADAPTER_DIRS, loadAdapters, loadRegistry, REGISTRY_DIRS, ROOT, tilesCity, tilesDir } from '../server/src/core/load.ts';
@@ -8,7 +9,7 @@ import { CENTER } from '../shared/model.ts';
 import { check, CITY, ENGINE } from '../shared/city.ts';
 import { phenology, sunMoon } from '../web/src/engine/sky.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
-import { Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
+import { Fleet, Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
 import { decodeHeight, decodeTile } from '../web/src/engine/codec.ts';
 import { palette } from '../web/src/engine/ground.ts';
 import { KINDS } from '../web/src/engine/trees.ts';
@@ -127,6 +128,24 @@ describe('geometry', () => {
 
 const city = tilesDir();
 // only when tiles are installed, and only if they are this city's
+describe('aircraft in the scene', () => {
+  // Sky Harbor stands 346 m above the sea, and South Mountain about 800
+  it('draws a low approach at its true height, however high the airport stands', () => {
+    for (const field of [0, 5, 346, 1650]) for (const up of [20, 100, 249]) expect(skyY(field + up, field, field)).toBeCloseTo(field + up);
+  });
+  it('is never under the ground, and climbs whenever the aircraft does', () => {
+    for (const g of [0, 300, 346, 450, 800]) { let last = -1; for (let alt = 0; alt < 12000; alt += 10) { const y = skyY(alt, g, 346); expect(y).toBeGreaterThan(g); expect(y).toBeGreaterThanOrEqual(last); last = y; } }
+  });
+  it('clears a mountain, and still brings cruising traffic down into the scene', () => {
+    expect(skyY(1500, 800, 346)).toBeGreaterThanOrEqual(1050); expect(skyY(11000, 346, 346)).toBeLessThan(3000);
+  });
+  it('leaves no outgrown batch behind to cast shadows', () => {
+    const en = { casters: [] as any[], scene: { add() {} } }, f = new Fleet(en as any), m = new Matrix4(), c = new Color(), b = (f as any).b('narrow', false);
+    for (let i = 0; i < 300; i++) b.add(m, c, 0, 0); b.flush();
+    expect(b.mesh.count).toBe(300); expect(en.casters.length).toBe(1); expect(en.casters[0] === b.mesh).toBe(true); expect(b.mesh.parent).toBeTruthy();
+  });
+});
+
 describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('baked city', () => {
   const meta = existsSync(city + '/meta.json') ? JSON.parse(readFileSync(city + '/meta.json', 'utf8')) : null;
   it('lists only tiles that exist', () => { for (const k of ['g', 'b', 'm', 't', 'f', 'l']) { const have = new Set(readdirSync(`${city}/${k}`)); expect(meta.tiles[k].filter(([x, y]: number[]) => !have.has(`${x}_${y}.bin.gz`))).toEqual([]); } });
