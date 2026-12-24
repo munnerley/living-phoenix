@@ -186,5 +186,74 @@
    "result": "14 plant communities used; the palo verde and cactus one holds 80% of 1,961 recorded saguaro sites on a third of the land"
   },
   "limitations": "It says what community grows in a place, not where each plant stands: desert plants are scattered at random in proportions chosen for each community."
+ },
+ {
+  "id": "osm-geofabrik",
+  "name": "OpenStreetMap (Geofabrik Arizona extract)",
+  "provider": "OpenStreetMap contributors / Geofabrik",
+  "category": "geodata",
+  "docs": "https://download.geofabrik.de/north-america/us/arizona.html",
+  "endpoint": "https://download.geofabrik.de/north-america/us/arizona-latest.osm.pbf",
+  "dataType": "Streets, rail, land use, water, places, named buildings",
+  "coverage": "Arizona, clipped to the map",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "daily",
+  "observedLatency": null,
+  "license": "ODbL 1.0, attribution required",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "308 MB extract read"
+  },
+  "limitations": "Lane counts and street widths are inferred where nobody has mapped them."
+ },
+ {
+  "id": "overture-buildings",
+  "name": "Overture Maps buildings",
+  "provider": "Overture Maps Foundation",
+  "category": "geodata",
+  "docs": "https://docs.overturemaps.org/guides/buildings/",
+  "endpoint": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=buildings/",
+  "dataType": "Building footprints and heights",
+  "coverage": "World, clipped to the map",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "monthly",
+  "observedLatency": null,
+  "license": "ODbL 1.0, attribution required",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "1,740,351 footprints, 1,645,611 of them (95%) with a height; 91% come from OpenStreetMap, the rest from Microsoft and Esri"
+  },
+  "limitations": "Heights are used as Overture records them, unchecked; the missing ones are estimated from the kind of building."
+ },
+ {
+  "id": "terrarium",
+  "name": "Terrain Tiles (Terrarium)",
+  "provider": "Mapzen / AWS Open Data",
+  "category": "geodata",
+  "docs": "https://registry.opendata.aws/terrain-tiles/",
+  "endpoint": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+  "dataType": "Ground elevation tiles",
+  "coverage": "World, clipped to the map",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "occasional",
+  "observedLatency": null,
+  "license": "Open, attribution required: 3DEP, SRTM and GMTED2010 terrain data courtesy of the U.S. Geological Survey",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-23",
+   "result": "zoom 13 read into a 10 m grid; ground from 205 m to 2,172 m above sea level"
+  },
+  "limitations": "Smooths narrow ridges and washes; buildings and bridges are not in it."
  }
 ]

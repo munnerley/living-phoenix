@@ -131,7 +131,9 @@
     "credits": [
       "Map: © ",
       ["OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"],
-      " and Overture Maps Foundation. Transit: Valley Metro and the City of Phoenix, from ",
+      " and Overture Maps Foundation. Terrain: ",
+      ["Terrain Tiles", "https://registry.opendata.aws/terrain-tiles/"],
+      " by Mapzen, from 3DEP, SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Transit: Valley Metro and the City of Phoenix, from ",
       ["Phoenix Open Data", "https://www.phoenixopendata.com/"],
       " (CC BY, ODC-By). Villages: City of Phoenix (CC BY). City and community limits: US Census Bureau. Trees: City of Tempe (CC BY 4.0) and City of Mesa, with West Coast Arborists; desert plants: LANDFIRE. Aircraft: ",
       ["adsb.lol", "https://adsb.lol/"],
