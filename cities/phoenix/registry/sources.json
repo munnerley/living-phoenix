@@ -165,6 +165,121 @@
   "limitations": "It has no usable heights, so they are estimated from the trunk. Trees on private land are not in it."
  },
  {
+  "id": "phoenix-trees",
+  "name": "Phoenix park and street trees (Tree_Keeper)",
+  "provider": "Not stated. It reads like a City of Phoenix inventory; the copy was put on ArcGIS Online in 2020 by an account outside the City",
+  "category": "geodata",
+  "docs": "https://www.arcgis.com/home/item.html?id=973ecb3323fb4d50a4ea13de1efc02a7",
+  "endpoint": "https://services.arcgis.com/40CMVGZPtmu7aNof/arcgis/rest/services/Tree_Keeper/FeatureServer/0",
+  "dataType": "Points: species, height, trunk width, park",
+  "coverage": "Trees the City of Phoenix looks after",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "none: one copy from 2020",
+  "observedLatency": null,
+  "license": "None stated: permission or the City's own copy is needed",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "106,399 records"
+  },
+  "limitations": "No official copy is published: the City's open data and map services have none, and the one the Arizona Urban Tree Map linked to has been deleted. Trees on private land are not in it."
+ },
+ {
+  "id": "mcc-arboretum",
+  "name": "Mesa Community College arboretum",
+  "provider": "Mesa Community College",
+  "category": "geodata",
+  "docs": "https://services8.arcgis.com/wC3b2kVIeYEJXmOZ/arcgis/rest/services/Arboretum_Map_Data/FeatureServer",
+  "endpoint": "https://services8.arcgis.com/wC3b2kVIeYEJXmOZ/arcgis/rest/services/Arboretum_Map_Data/FeatureServer/0",
+  "dataType": "Points: species, height, trunk width",
+  "coverage": "The college campus",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "occasional",
+  "observedLatency": null,
+  "license": "None stated; shown with credit",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "1,144 plants"
+  },
+  "limitations": "One campus."
+ },
+ {
+  "id": "asu-arboretum",
+  "name": "ASU Tempe arboretum trees",
+  "provider": "Arizona State University",
+  "category": "geodata",
+  "docs": "https://services5.arcgis.com/aYs2RC3pluEvAuE3/arcgis/rest/services/Arboretum_Trees_view/FeatureServer",
+  "endpoint": "https://services5.arcgis.com/aYs2RC3pluEvAuE3/arcgis/rest/services/Arboretum_Trees_view/FeatureServer/6",
+  "dataType": "Points: species",
+  "coverage": "Notable trees on the Tempe campus",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "occasional",
+  "observedLatency": null,
+  "license": "None stated; shown with credit",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "204 trees"
+  },
+  "limitations": "A selection, not every tree on the campus."
+ },
+ {
+  "id": "usgs-lidar",
+  "name": "Laser survey of Maricopa and Pinal counties, 2020 (3DEP)",
+  "provider": "US Geological Survey, 3D Elevation Program; copy on AWS Open Data kept by Hobu, Inc.",
+  "category": "geodata",
+  "docs": "https://registry.opendata.aws/usgs-lidar/",
+  "endpoint": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/AZ_MaricopaPinal_1_2020/",
+  "dataType": "Laser point cloud: building heights and roof shapes, tree positions, heights and crowns",
+  "coverage": "Most of the map; not Anthem, the far north or some desert edges",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "none: one survey",
+  "observedLatency": null,
+  "license": "US Government work, public domain",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "5,119 of 5,681 building tiles measured; with the photographs, 10.1 million trees found"
+  },
+  "limitations": "As the ground stood in 2020: newer buildings keep their recorded heights and most newer trees are missing. Tall masts can be taken for trees."
+ },
+ {
+  "id": "naip-2025",
+  "name": "Aerial photographs of Arizona, 2025 (NAIP)",
+  "provider": "US Department of Agriculture, National Agriculture Imagery Program; served by AZGeo, State of Arizona",
+  "category": "geodata",
+  "docs": "https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip",
+  "endpoint": "https://enterprise.azgeo.az.gov/image/rest/services/naip/naip2025/ImageServer",
+  "dataType": "Aerial photographs, 0.6 m, red, green, blue and near infrared",
+  "coverage": "Arizona, clipped to the map",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "every two or three years",
+  "observedLatency": null,
+  "license": "US Government imagery, public domain, credit asked for; the AZGeo service itself states no terms",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "6,409 photographs read"
+  },
+  "limitations": "Used for the colors of ground and roofs and to tell plants from other things. The photographs themselves are not shown."
+ },
+ {
   "id": "landfire-vegetation",
   "name": "Existing vegetation type (LANDFIRE 2025)",
   "provider": "LANDFIRE: USDA Forest Service and US Department of the Interior",
@@ -185,7 +300,7 @@
    "at": "2026-12-23",
    "result": "14 plant communities used; the palo verde and cactus one holds 80% of 1,961 recorded saguaro sites on a third of the land"
   },
-  "limitations": "It says what community grows in a place, not where each plant stands: desert plants are scattered at random in proportions chosen for each community."
+  "limitations": "It says what community grows in a place, not which plant stands where. Trees found in open desert are given a kind from it by chance, in proportions chosen for each community; where nothing was surveyed, the desert plants are scattered."
  },
  {
   "id": "osm-geofabrik",
@@ -231,7 +346,7 @@
    "at": "2026-12-23",
    "result": "1,740,351 footprints, 1,645,611 of them (95%) with a height; 91% come from OpenStreetMap, the rest from Microsoft and Esri"
   },
-  "limitations": "Heights are used as Overture records them, unchecked; the missing ones are estimated from the kind of building."
+  "limitations": "Heights come from the 2020 laser survey where it reaches; elsewhere they are used as Overture records them, unchecked, and the missing ones are estimated from the kind of building."
  },
  {
   "id": "terrarium",

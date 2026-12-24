@@ -11,8 +11,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 - **Live:** Valley Metro buses and light rail, aircraft, weather and weather warnings, the Salt River gauge, earthquakes, wildlife
   sightings and satellites.
-- **The valley:** 1.7 million building footprints, desert mountains, the city trees of Tempe and Mesa by kind, and saguaros, palo verde and
-  mesquite scattered to match the plants that grow in each place.
+- **The valley:** 1.7 million building footprints, nearly all with heights and roofs measured by laser, desert mountains, and 10 million trees where they
+  stood in 2020: the surveyed ones by kind, the rest given a kind that fits the place.
 - **Sources:** every one, with its license and limits, is in [DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md).
 
 Everything about Phoenix is in [`cities/phoenix/`](cities/phoenix). To run it yourself (needs Node 22.12 or newer and [uv](https://docs.astral.sh/uv/)):
