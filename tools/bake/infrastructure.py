@@ -289,14 +289,25 @@ def dress(ways, name, height, others, signs=False, rail=False, walls=True, look=
                         for up, l, r in ((8.15, .15, .15), (7.35, .15, .05), (6.5, .02, .02)): B.beam([*(c - u * w.w * l), h + up], [*(c + u * w.w * r), h + up], 1.1, .42, WHITE, SIGN)
     return B.piece(name)
 
-def lamps(ways, height, name=''):
-    """A row of lamps along the right of every road here, where no other road is in the way and nothing passes over."""
-    B = Build(); tree = shapely.STRtree([w.g for w in ways])
+def lamps(ways, height, streets, name=''):
+    """A row of lamps along the right of every road here, where no other road of theirs is in the way and nothing passes over. streets: (tree, roads, decks, split) of all there are: one that would stand in the lanes of any goes a little further on, or across."""
+    B = Build(); tree = shapely.STRtree([w.g for w in ways]); rd, roads, decks, split = streets
+    def lanes(w, p, z):  # some road that is not among these, or one that passes over
+        for k in rd.query(p, predicate='dwithin', distance=14):
+            key, r = ('r', int(k)), roads[k]
+            if key == w.key or r[1] > 7 or r[0].distance(p) > r[2] / 2 + .3: continue
+            d = decks.get(key); t = r[0].project(p) - split.get(key, (0,))[0]
+            if -2.5 < (float(np.interp(t, d[0], d[2])) if d is not None and -.1 <= t <= d[0][-1] + .1 else float(height(p.x, p.y)) + .05) - z < 12: return True
+        return False
+    def spot(w, t, sg):
+        q = shapely.get_coordinates(w.g.interpolate(t))[0]; j = min(int(np.searchsorted(w.s, t)), len(w.s) - 1); u = w.side[j] * sg; h = float(np.interp(t, w.s, w.deck)); e = q + u * (w.w / 2 + (.45 if w.raised else 1.6)); p = Point(e); z = h if w.raised else float(height(*e))
+        return None if w.hid[j] or any(ways[o] is not w and ways[o].g.distance(p) < ways[o].w / 2 + .8 and -2.5 < np.interp(ways[o].g.project(p), ways[o].s, ways[o].deck) - z < 12 for o in tree.query(p.buffer(16))) else (e, u, p, z)
     for w in ways:
         for t in np.arange(34., w.g.length - 20, 96.):
-            q = shapely.get_coordinates(w.g.interpolate(t))[0]; j = min(int(np.searchsorted(w.s, t)), len(w.s) - 1); u = w.side[j]; h = float(np.interp(t, w.s, w.deck)); e = q + u * (w.w / 2 + (.45 if w.raised else 1.6)); p = Point(e); z = h if w.raised else float(height(*e))
-            if w.hid[j] or any(ways[o] is not w and ways[o].g.distance(p) < ways[o].w / 2 + .8 and -2.5 < np.interp(ways[o].g.project(p), ways[o].s, ways[o].deck) - z < 12 for o in tree.query(p.buffer(16))): continue
-            top = z + 9.6; i = e - u * 4.2; B.beam([*e, z - .3], [*e, top - .5], .2, .2, STEEL); B.beam([*e, top - .55], [*i, top], .14, .14, STEEL); B.beam([*(i + u * .6), top], [*(i - u * .6), top], .45, .16, WHITE, SIGN)
+            if (at := spot(w, t, 1)) is None: continue
+            if lanes(w, *at[2:]): at = next((v for sg in (1, -1) for d in (0, 8, -8, 16, -16, 24, -24, 32, -32) if 2 < t + d < w.g.length - 2 and (v := spot(w, t + d, sg)) is not None and not lanes(w, *v[2:])), None)
+            if at is None: continue
+            e, u, _, z = at; top = z + 9.6; i = e - u * 4.2; B.beam([*e, z - .3], [*e, top - .5], .2, .2, STEEL); B.beam([*e, top - .55], [*i, top], .14, .14, STEEL); B.beam([*(i + u * .6), top], [*(i - u * .6), top], .45, .16, WHITE, SIGN)
     return B.piece(name)
 
 # ------------------------------------------------------------------ all of it
@@ -511,7 +522,7 @@ class Infrastructure:
         """Their walls, banks, piers, lamps and signs."""
         ways, whose, at = s.ways, s.whose, s.at
         for i, b in enumerate(list_):
-            own = [w for w in ways if whose[w.key[1]] == i]; look = b.get('look'); s.walled.update({w.key: w.w for w in own if w.br and w.raised and w.g.length >= 6}); s.add(dress(own, '' if b.get('quiet') else b['name'], s.height, ways + s.over_ + s.met, signs=True, look=look, streets=(s.rd, s.roads, s.decks, s.split))); s.add(lamps([w for w in own if w.g.distance(Point(*at[i])) < b['r']], s.height) if look else None)
+            own = [w for w in ways if whose[w.key[1]] == i]; look = b.get('look'); s.walled.update({w.key: w.w for w in own if w.br and w.raised and w.g.length >= 6}); s.add(dress(own, '' if b.get('quiet') else b['name'], s.height, ways + s.over_ + s.met, signs=True, look=look, streets=(s.rd, s.roads, s.decks, s.split))); s.add(lamps([w for w in own if w.g.distance(Point(*at[i])) < b['r']], s.height, (s.rd, s.roads, s.decks, s.split)) if look else None)
             if not b.get('quiet'): x, n = at[i]; s.boxes.append((x - 150, n - 150, x + 150, n + 150, float(s.height(x, n)), float(max(w.deck.max() for w in own if w.br and w.g.distance(Point(x, n)) < 400)), b['name'])); s.clear += [w.g.buffer(w.w / 2 + 1.5, cap_style='flat') for w in own if w.raised]
         s.report = [(w.key, w.br, round(w.g.length), round(float((w.deck - w.ground).max()), 1), round(float(np.abs(np.diff(w.deck) / np.diff(w.s)).max() * 100), 1)) for w in ways if w.raised]
 

@@ -637,34 +637,57 @@ def gable(c, z0, eave, ridge, hip, below=4.0):
     I += [4, 5, 8, 4, 8, 9, 6, 7, 9, 6, 9, 8, 5, 6, 8, 7, 4, 9]
     return V, np.array(I)
 
-# Index OSM tree nodes & lamps by tile
+# Index OSM tree nodes by tile
 OSM_TREES = collections.defaultdict(list)
 for x, y, lt, ht in L.get('tree', []):
     h = parse_num(ht) or (7.5 + rnd01(x, y) * 6.5)
     OSM_TREES[(int(x // TILE), int(y // TILE))].append((x, y, float(np.clip(h, 3.0, 26.0))))
 
-LIGHTS = collections.defaultdict(list)
-for x, y in L.get('lamp', []):
-    LIGHTS[(int(x // TILE), int(y // TILE))].append((x, y))
-# Supplement lamps along lit or town-centre streets so built-up areas glow at night
-for g, cl, mat, w, br, lyr, one, nl, name, link, lit in ROADS:
-    if cl > 5 or link or g.length < 15: continue
-    is_lit = (lit == 'yes')
-    if not is_lit:
-        mp = g.interpolate(0.5, normalized=True)
-        h_name = hood_at(mp.x, mp.y)
-        is_lit = (cl <= 5 and h_name in TOWNS)
-    if not is_lit: continue
-    step = 44.0 if cl <= 3 else 56.0
-    for s in np.arange(step * 0.5, g.length, step):
-        pt = g.interpolate(float(s))
-        LIGHTS[(int(pt.x // TILE), int(pt.y // TILE))].append((float(pt.x), float(pt.y)))
-LIGHTS = {k: np.array(v[:1200]) for k, v in LIGHTS.items()}
-if INFRA.on:  # not in the ground beneath a deck
-    for g in INFRA.clear:
-        for t in itertools.product(range(int(g.bounds[0] // TILE), int(g.bounds[2] // TILE) + 1), range(int(g.bounds[1] // TILE), int(g.bounds[3] // TILE) + 1)):
-            if t in LIGHTS: LIGHTS[t] = LIGHTS[t][~shapely.intersects_xy(g, LIGHTS[t][:, 0], LIGHTS[t][:, 1])]
-    LIGHTS = {k: v for k, v in LIGHTS.items() if len(v)}
+# Street lamps: those the map has, and more along lit or town-centre streets so that built-up areas glow at night. They stand beside the road, on a one-way
+# street to its right and on others by turns to either side, clear of the lanes of any other road: x, n and the height of the ground or deck there
+def blocked(q, z, rails=True):
+    """Which of these places, z high, are in the lanes of a road, on a railway, beneath a deck that a lamp would reach, or on what an interchange clears for itself."""
+    bad = np.zeros(len(q), bool); at = shapely.points(q)
+    for tag, tree, half in (('r', rd_tree, np.array([r[3] / 2 + .3 if r[1] <= 7 else 0 for r in ROADS])), ('t', rl_tree, np.full(len(RAILS), 2.))):
+        if tag == 't' and not rails or not len(half): continue
+        a, b = tree.query(at, predicate='dwithin', distance=13); m = shapely.distance(tree.geometries[b], at[a]) < half[b]; a, b = a[m], b[m]; h = height(q[a, 0], q[a, 1]) + .05
+        for i, k in enumerate(b.tolist()):
+            if (tag, k) in PROF: s, p, d = PROF[(tag, k)]; h[i] = np.interp(shapely.line_locate_point(shapely.linestrings(np.asarray(p)[:, :2]), at[a[i]]), s, d)
+        bad[a[(h > z[a] - 1.5) & (h < z[a] + 8.5)]] = True
+    if INFRA.on and INFRA.open is not None: bad[INFRA.open.query(at, predicate='intersects')[0]] = True
+    return bad
+def beside(k, s, side):
+    """Places for lamps along the roads k, about s from their start and to that side (1: the right), or across from there or a little further on; NaN where there is none."""
+    out = np.full((len(k), 3), np.nan); left = np.arange(len(k)); G = rd_tree.geometries[k]; far = shapely.length(G); off = np.array([ROADS[i][3] / 2 + (.8 if 2 <= ROADS[i][1] <= 5 or not ROADS[i][4] else .5) for i in k])
+    if INFRA.on and INFRA.open is not None and len(k): left = np.setdiff1d(left, INFRA.open.query(shapely.line_interpolate_point(G, s), predicate='intersects')[0])  # an interchange has lamps of its own
+    for by, sg in [(d * e, sg) for d in (0, 7, 14, 21) for sg in (1, -1) for e in ((1, -1) if d else (1,))]:
+        t = s[left] + by; left_, t = left[(t > .6) & (t < far[left] - .6)], t[(t > .6) & (t < far[left] - .6)]
+        if not len(t): continue
+        c, a, b = (shapely.get_coordinates(shapely.line_interpolate_point(G[left_], t + e)) for e in (0, -.5, .5)); u = b - a; u /= np.maximum(np.hypot(*u.T), 1e-6)[:, None]
+        q = c + np.column_stack([u[:, 1], -u[:, 0]]) * (off[left_] * side[left_] * sg)[:, None]; z = height(q[:, 0], q[:, 1])
+        for i, (j, v) in enumerate(zip(k[left_].tolist(), c)):
+            if ('r', j) in PROF: r, p, d = PROF[('r', j)]; z[i] = np.interp(shapely.line_locate_point(shapely.linestrings(np.asarray(p)[:, :2]), shapely.Point(v)), r, d)
+        ok = ~blocked(q, z); out[left_[ok]] = np.column_stack([q, z])[ok]; left = np.setdiff1d(left, left_[ok])
+    return out
+def lamps():
+    q = np.array(L.get('lamp', []), float).reshape(-1, 2); z = height(q[:, 0], q[:, 1]) if len(q) else np.zeros(0); bad = blocked(q, z, False) if len(q) else np.zeros(0, bool); found = [np.column_stack([q, z])[~bad]]; q = q[bad]
+    if len(q):  # one in the lanes, as wide as they are drawn here, goes to the side it is nearest to
+        a, b = rd_tree.query(shapely.points(q), predicate='dwithin', distance=13); deep = np.array([ROADS[i][3] / 2 + .3 if ROADS[i][1] <= 7 else 0 for i in b]) - shapely.distance(rd_tree.geometries[b], shapely.points(q[a])); o = np.lexsort((-deep, a)); o = o[deep[o] > 0]; i = o[np.unique(a[o], return_index=True)[1]]; k, q = b[i], q[a[i]]
+        s = shapely.line_locate_point(rd_tree.geometries[k], shapely.points(q)); e, f = (shapely.get_coordinates(shapely.line_interpolate_point(rd_tree.geometries[k], np.maximum(s + d, 0))) for d in (-.5, .5)); found.append(beside(k, s, np.where((f - e)[:, 0] * (q - e)[:, 1] - (f - e)[:, 1] * (q - e)[:, 0] > 0, -1., 1.)))
+    K, S, D = [], [], []
+    for k, (g, cl, mat, w, br, lyr, one, nl, name, link, lit) in enumerate(ROADS):
+        if cl > 5 or link or g.length < 15: continue
+        is_lit = (lit == 'yes')
+        if not is_lit:
+            mp = g.interpolate(0.5, normalized=True)
+            is_lit = hood_at(mp.x, mp.y) in TOWNS
+        if not is_lit: continue
+        step = 44.0 if cl <= 3 else 56.0
+        s = np.arange(step * 0.5, g.length, step); K.append(np.full(len(s), k)); S.append(s); D.append(np.ones(len(s)) if one else 1. - 2 * (np.arange(len(s)) % 2))
+    if K: found.append(beside(np.concatenate(K), np.concatenate(S), np.concatenate(D)))
+    v = np.concatenate(found); none = np.isnan(v[:, 0]); log('street lamps', len(v) - int(none.sum()), 'and no room for', int(none.sum())); return v[~none]
+LIGHTS = lamps(); _k = np.floor(LIGHTS[:, :2] / TILE).astype(int); _o = np.lexsort((_k[:, 1], _k[:, 0])); LIGHTS, _k = LIGHTS[_o], _k[_o]
+LIGHTS = {tuple(v[0].tolist()): w[:1200] for v, w in zip(*(np.split(x, np.flatnonzero((np.diff(_k, axis=0) != 0).any(1)) + 1) for x in (_k, LIGHTS))) if len(w)}
 
 # Canopy areas for organic tree synthesis in woods, parks & nature reserves 
 CANOPY_DENSITY = {'wood': 18.0, 'park': 28.0, 'reserve': 34.0, 'golf': 48.0, 'scrub': 42.0, 'cemetery': 38.0}
@@ -922,9 +945,9 @@ def building_tile(tx, ty):
         if seen_: wide = np.clip(np.round(pts[mix, 4] * 16), 0, 255).astype('u1')[:, None]; leaf = leaf[mix]
     li = LIGHTS.get((tx, ty)); la = np.zeros((0, 4), 'i2')
     if li is not None and len(li):
-        z = height(li[:, 0], li[:, 1]); la = np.zeros((len(li), 4), 'i2')
+        la = np.zeros((len(li), 4), 'i2')
         la[:, 0] = np.clip(np.round((li[:, 0] - ox) * Q), -32767, 32767)
-        la[:, 1] = np.clip(np.round(z * Q), -32767, 32767)
+        la[:, 1] = np.clip(np.round(li[:, 2] * Q), -32767, 32767)
         la[:, 2] = np.clip(np.round(-(li[:, 1] - on) * Q), -32767, 32767)
     if len(tr) or len(la): write(f'{OUT}/t/{tx}_{ty}.bin', {}, {'t': tr if len(tr) else None, 'w': wide, 'x': leaf, 'l': la if len(la) else None})
     keep = [t for t in tall if t[5] - t[1] > 10 or t[6] > 320]
