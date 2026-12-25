@@ -134,7 +134,7 @@ def read(ways, laser, height, hide=None, edges=False):
 
 def settle(ways, firm=.02, reach=.8, level=0., over=(), wide0=6., trust=.6):
     """One smooth height for every way, together: near what was measured, level across every join, and on the ground where a way meets one that lies on it; ways on two levels meet only at a point they share, since a road may be cut in two just beneath a deck. Readings off the deck (a lorry, a sign, the road beneath) lose their say.
-    over: (upper way, where along it, lower way, where, by how much) for decks that have to pass clear of what is beneath them."""
+    over: (upper way, where along it, lower way, where, by how much) for decks that have to pass clear of what is beneath them; with no lower way, the height of a street there."""
     from scipy.sparse import coo_matrix
     from scipy.sparse.linalg import spsolve
     at = np.cumsum([0] + [len(w.s) for w in ways]); n = at[-1]; rows, cols, vals, rhs = [], [], [], []; m = 0
@@ -162,6 +162,7 @@ def settle(ways, firm=.02, reach=.8, level=0., over=(), wide0=6., trust=.6):
                 v = ways[best[1]]; q = v.g.project(p); i = min(int(np.searchsorted(v.s, q, 'right')) - 1, len(v.s) - 2); t = (q - v.s[i]) / (v.s[i + 1] - v.s[i])
                 if .5 < q < v.g.length - .5 and abs(w.d[j] @ v.d[i]) > .9: eq([at[k] + j, at[best[1]] + i, at[best[1]] + i + 1], [1, -(1 - t), -t], 0, .15)
     for a, sa, b, sb, gap in over:
+        if b is None: i = min(max(int(np.searchsorted(ways[a].s, sa, 'right')) - 1, 0), len(ways[a].s) - 2); t = (sa - ways[a].s[i]) / (ways[a].s[i + 1] - ways[a].s[i]); eq([at[a] + i, at[a] + i + 1], [1 - t, t], sb + gap, .03); continue
         i, j = (min(max(int(np.searchsorted(ways[k].s, v, 'right')) - 1, 0), len(ways[k].s) - 2) for k, v in ((a, sa), (b, sb))); t, u = (sa - ways[a].s[i]) / (ways[a].s[i + 1] - ways[a].s[i]), (sb - ways[b].s[j]) / (ways[b].s[j + 1] - ways[b].s[j]); eq([at[a] + i, at[a] + i + 1, at[b] + j, at[b] + j + 1], [1 - t, t, -(1 - u), -u], gap, .03)
     A0 = coo_matrix((vals, (rows, cols)), (m, n)).tocsr(); b0 = np.array(rhs); base = A0.T @ A0; bb = A0.T @ b0
     z = np.concatenate([w.z if w.raised else w.ground + .05 for w in ways]); known = np.isfinite(z); fixed = np.concatenate([np.full(len(w.s), not w.raised) for w in ways]); sigma = np.concatenate([np.full(len(w.s), trust if w.br else .35) for w in ways]); g = np.concatenate([w.ground for w in ways])
@@ -298,9 +299,17 @@ def ground(H, folder, fwd, laser, gx0, gn0, cell):
     return H
 
 def beds(roads, laser, tree, some=None, step=8.):
-    """The surface of these roads (numbers in the list) as the survey has it: points along each, which road, how far along it, and the height. Beneath a bridge, where the survey sees the bridge, it is taken from before and after; NaN where nothing is known."""
-    P, K, S = [], [], []
-    for k in some:
+    """The surface of these roads (numbers in the list) as the survey has it: points along each, which road, how far along it, and the height. Beneath a bridge, where the survey sees the bridge, it is taken from before and after, on the next piece of the same street too if this one ends there; NaN where nothing is known."""
+    P, K, S = [], [], []; mine = [int(k) for k in some]; end = lambda k, e: (lambda c: (c[0], c[1] - c[0]) if e == 0 else (c[-1], c[-2] - c[-1]))(shapely.get_coordinates(roads[k][0])); on = {}
+    for k in mine:
+        for e in (0, 1):
+            p, d = end(k, e); best = -.8
+            for o in map(int, tree.query(Point(p).buffer(.1), predicate='intersects')):
+                if o == k or roads[o][3] or roads[o][4] != roads[k][4] or roads[o][0].length < 4 or (roads[o][1] > 7) != (roads[k][1] > 7): continue
+                for i in (0, 1):
+                    q, v = end(o, i); c = float(d @ v / max(np.hypot(*d) * np.hypot(*v), 1e-9))
+                    if np.hypot(*(q - p)) < .1 and c < best: best = c; on[k, e] = o, i
+    for k in list(dict.fromkeys(mine + [o for o, _ in on.values()])):
         g = roads[k][0]; a = np.linspace(0, g.length, max(2, int(g.length / step) + 1)); P.append(shapely.get_coordinates(shapely.line_interpolate_point(g, a))); K.append(np.full(len(a), k)); S.append(a)
     if not P: return np.zeros((0, 2)), np.zeros(0, int), np.zeros(0), np.zeros(0)
     P, K, S = map(np.concatenate, (P, K, S)); o = np.stack(np.meshgrid((-2., 0, 2.), (-2., 0, 2.)), -1).reshape(-1, 2)
@@ -308,16 +317,19 @@ def beds(roads, laser, tree, some=None, step=8.):
     a, b = tree.query(shapely.points(P), predicate='dwithin', distance=32); up = np.array([bool(roads[k][3]) for k in b], bool); a, b = a[up], b[up]; under = {}
     for i, k in set(zip(K[a].tolist(), b.tolist())): under[i, k] = 16 if roads[i][1] <= 1 < roads[k][1] and roads[i][4] < roads[k][4] and shapely.crosses(roads[i][0], roads[k][0]) else 6
     Z[a[shapely.distance(shapely.points(P[a]), np.array([roads[k][0] for k in b], object)) < np.array([roads[k][2] / 2 + under[i, k] for i, k in zip(K[a].tolist(), b.tolist())])]] = np.nan
-    cut = np.flatnonzero(np.diff(K)) + 1
-    for i, j in zip(np.r_[0, cut], np.r_[cut, len(K)]):
-        z, a = Z[i:j], S[i:j]; ok = np.isfinite(z)
-        if ok.sum() < 2: z[:] = np.nan; continue
-        q = np.flatnonzero(~ok); near = np.abs(a[q][:, None] - a[ok][None]).min(1) < 45; z[q] = np.where(near, np.interp(a[q], a[ok], z[ok]), np.nan)
+    cut = np.flatnonzero(np.diff(K)) + 1; part = {int(K[i]): (i, j) for i, j in zip(np.r_[0, cut], np.r_[cut, len(K)])}; seen = Z.copy()
+    for k in mine:
+        i, j = part[k]; z, a = Z[i:j], S[i:j]; ok = np.isfinite(z); A, V = [a[ok]], [z[ok]]
+        for e in (0, 1):  # what is known of the piece beyond this end, as far along as if it were one with this
+            if (k, e) in on: o, b = on[k, e]; u, v = part[o]; far = S[u:v] if b == 0 else S[v - 1] - S[u:v]; use = np.isfinite(seen[u:v]) & (far < 60) & (far > .1); A.append(-far[use] if e == 0 else a[-1] + far[use]); V.append(seen[u:v][use])
+        A, V = np.concatenate(A), np.concatenate(V); go = np.argsort(A); A, V = A[go], V[go]
+        if len(A) < 2: z[:] = np.nan; continue
+        q = np.flatnonzero(~ok); n = np.searchsorted(A, a[q]); gap = A[n.clip(0, len(A) - 1)] - A[(n - 1).clip(0)]; near = (np.abs(a[q][:, None] - A[None]).min(1) < 45) | ((n > 0) & (n < len(A)) & (gap < 120)); z[q] = np.where(near, np.interp(a[q], A, V), np.nan)
         if j - i >= 5: known = np.isfinite(z); z[:] = np.where(known, median_filter(np.where(known, z, np.nanmedian(z)), 5, mode='nearest'), np.nan)
-    return P, K, S, Z
+    own = np.isin(K, mine); return P[own], K[own], S[own], Z[own]
 
 def fit(H, folder, fwd, laser, roads, gx0, gn0, cell, loose=.3):
-    """The same ground, moved so that the streets on it lie as high as the survey has them. Its corners are 31 m apart, and where a ramp runs along the foot of a freeway's bank, or a street dips beneath a bridge, the mean of what is about each corner is metres off. A freeway on a bank has no say: it brings its own (dress)."""
+    """The same ground, moved so that the streets on it lie as high as the survey has them. Its corners are 31 m apart, and where a ramp runs along the foot of a freeway's bank, or a street dips beneath a bridge, the mean of what is about each corner is metres off. A freeway on a bank, or above a street close by, has no say: it brings its own bank (dress)."""
     from scipy.sparse import coo_matrix, identity
     from scipy.sparse.linalg import spsolve
     f = os.path.join(folder, 'infrastructure.json')
@@ -327,7 +339,8 @@ def fit(H, folder, fwd, laser, roads, gx0, gn0, cell, loose=.3):
     tree = shapely.STRtree([r[0] for r in roads]); near = sorted({int(k) for x, n, r in zone for k in tree.query(Point(x, n).buffer(r), predicate='intersects')}); P, K, _, Z = beds(roads, laser, tree, [k for k in near if not roads[k][3] and roads[k][1] <= 7 and roads[k][0].length >= 4])
     o = np.array([(r * math.cos(t), r * math.sin(t)) for r in (15, 24, 33) for t in np.arange(8) * math.pi / 4])
     with np.errstate(all='ignore'): about = np.nanpercentile(laser.at(P[:, None, 0] + o[:, 0], P[:, None, 1] + o[:, 1])[1], 25, axis=1)
-    say = np.max([np.clip((r - np.hypot(P[:, 0] - x, P[:, 1] - n)) / 100, 0, 1) for x, n, r in zone], axis=0); use = np.isfinite(Z) & (say > 0) & ~((np.array([roads[k][1] for k in K]) <= 1) & (Z - about > 2)); P, Z, say = P[use], Z[use], np.sqrt(say[use])
+    say = np.max([np.clip((r - np.hypot(P[:, 0] - x, P[:, 1] - n)) / 100, 0, 1) for x, n, r in zone], axis=0); kind = np.array([roads[k][1] for k in K]); use = np.isfinite(Z) & (say > 0) & ~((kind <= 1) & (Z - about > 2))
+    street = np.flatnonzero(np.isfinite(Z) & (kind > 1)); high = np.flatnonzero(use & (kind <= 1)); a, b = shapely.STRtree(shapely.points(P[street])).query(shapely.points(P[high]), predicate='dwithin', distance=45); low = np.full(len(high), np.inf); np.minimum.at(low, a, Z[street[b]]); use[high[Z[high] - low > 2]] = False; P, Z, say = P[use], Z[use], np.sqrt(say[use])
     fx, fn = (P[:, 0] - gx0) / cell, (P[:, 1] - gn0) / cell; i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j; gw = H.shape[1]; at, back = np.unique(np.stack([j * gw + i, j * gw + i + 1, (j + 1) * gw + i, (j + 1) * gw + i + 1], 1), return_inverse=True); back = back.reshape(-1, 4); part = np.stack([(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], 1)
     was = H.flat[at].astype(float); lo, hi = was.copy(), was.copy(); mine = np.where(part > .02, Z[:, None], np.nan)
     for v, take, m in ((lo, np.fmin, 1), (hi, np.fmax, -1)): take.at(v, back.ravel(), mine.ravel())  # no corner goes beyond the roads about it and what it was
@@ -430,6 +443,18 @@ class Infrastructure:
         up = np.where(h > deck + .05, top + (h - deck) * rise, np.where(h >= under - .01, top + h - deck - .24, bed + h / under * (top - 1.64 - bed))); box = (*xy.min((0, 1)), *xy.max((0, 1)), float(np.median(s.height(w.p[:, 0], w.p[:, 1]))), float(up.max()) if b.get('tall') else float(np.median(w.deck)) + 1.1); s.add(Piece(b['name'], np.concatenate([xy, up[..., None]], -1), C), b['name'], box)  # as high as its deck, or its arches, over the water
         s.clear.append(L.buffer(b['width'] / 2 + 2, cap_style='flat'))
 
+    def streets_under(s, ways, least=5.2, gap=5.6):
+        """Where a ramp or a freeway passes over a street with less room than that."""
+        out = []
+        for a, w in enumerate(ways):
+            for k in s.rd.query(w.g, predicate='intersects') if w.br else ():
+                r = s.roads[k]
+                if not 2 <= r[1] <= 7 or r[3] or r[4] >= w.layer: continue
+                for p in shapely.get_parts(w.g.intersection(r[0])):
+                    if p.geom_type != 'Point': continue
+                    t, h = w.g.project(p), float(s.height(p.x, p.y)) + .05
+                    if 3 < t < w.g.length - 3 and np.interp(t, w.s, w.deck) - h < least: out.append((a, t, None, h, gap))
+        return out
     def interchanges(s, list_):
         """The heights of all of them are found together, since the ramps of one may run on into the next."""
         whose = {}; at = [tuple(float(v) for v in s.fwd(b['at'][1], b['at'][0])) for b in list_]
@@ -443,7 +468,7 @@ class Infrastructure:
         for w in ways: w.raised = True
         settle(ways, wide0=20., trust=.45)
         for _ in range(4):
-            more = [v for v in crossings(ways) if v[:3] not in {u[:3] for u in over}]
+            more = [v for v in crossings(ways) + s.streets_under(ways) if v[:3] not in {u[:3] for u in over}]
             if not more: break
             for a, *_ in more:  # a bridge the survey does not know has banks it does not know either
                 for v in ways if np.isfinite(ways[a].z).mean() < .1 else []:
@@ -552,7 +577,7 @@ class Infrastructure:
                 t = v.g.project(p)
                 if h - np.interp(t, v.s, v.deck) < .12: continue
                 if 2 <= v.cl <= 7:  # it lies as the survey has it for a way, where the ground beneath, being drawn in larger steps, dips
-                    _, _, a, z = beds(s.roads, s.laser, s.rd, [k]); z = np.interp(v.s, a, z); v.deck = np.maximum(v.deck, np.where(np.isfinite(z), v.ground + (np.minimum(z, h + .5) - v.ground) * ((90 - np.abs(v.s - t)) / 30).clip(0, 1), 0))
+                    _, _, a, z = beds(s.roads, s.laser, s.rd, [k]); z = np.interp(v.s, a, z); v.deck = np.maximum(v.deck, np.where(np.isfinite(z), v.ground + (np.minimum(z, h + np.minimum(.5, fall * np.abs(v.s - t))) - v.ground) * ((90 - np.abs(v.s - t)) / 30).clip(0, 1), 0))
                 v.deck = np.maximum(v.deck, h - (.03 if v.cl <= 1 else fall if v.cl <= 7 else .12) * np.abs(v.s - t))
                 if v.g.length < 60: v.deck = np.maximum(v.deck, np.minimum(v.deck[0] + (v.deck[-1] - v.deck[0]) * v.s / v.g.length, v.deck + 1.5))  # a short piece between two high ends does not dip
                 ways[k] = v; pass_on(v.g, False, v.s, v.deck, v.cl > 7)
