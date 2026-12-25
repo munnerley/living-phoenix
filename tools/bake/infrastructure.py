@@ -192,7 +192,7 @@ def crossings(ways, least=5.2, gap=6.4):
 
 # ------------------------------------------------------------------ what holds them up
 def dress(ways, name, height, others, signs=False, rail=False, walls=True, look=None, streets=None):
-    """Walls along both edges, a slab and piers under a bridge, a bank under what is raised on earth. look: the colours of the band along its edges, of its concrete and of its walls; with them it has lamps too. streets: (tree, roads) of all there are, so that a bank ends in a wall where one runs along its foot."""
+    """Walls along both edges, a slab and piers under a bridge, a bank under what is raised on earth. look: the colours of the band along its edges, of its concrete and of its walls; with them it has lamps too. streets: (tree, roads, decks, split) of all there are, so that a bank ends in a wall where one runs along its foot, and that no wall stands in the lanes of one that lies beside it at about its height."""
     band, CONCRETE_, CAP_ = map(ink, look) if look else (None, CONCRETE, CAP)
     B = Build(); tree = shapely.STRtree([w.g for w in others]) if others else None; half = [w.w / 2 for w in others]
     def beside(w, xy, z, near):  # points that lie on some other road at much the same height
@@ -219,23 +219,39 @@ def dress(ways, name, height, others, signs=False, rail=False, walls=True, look=
             p = Point(E[i[j]]); q = r[0].interpolate(r[0].project(p)); h = np.interp(v.g.project(q), v.s, v.deck) if v is not None else float(height(q.x, q.y))
             if h < w.deck[i[j]] - 1.2: want[i[j]] = min(want[i[j]], max(q.distance(p) - r[2] / 2 - .8, .4))
         return want
+    def level(w, xy, z, most=1.2):  # points in the lanes of a road that is on the ground there, and about as high
+        hit = np.zeros(len(xy), bool)
+        if streets is None: return hit
+        a, b = streets[0].query(shapely.points(xy), predicate='dwithin', distance=14)
+        for k in np.unique(b):
+            key, r = ('r', int(k)), streets[1][k]
+            if r[1] > 7 or key == w.key or int(k) in getattr(w, 'of', ()): continue
+            i = a[b == k]; p = shapely.points(xy[i]); t = shapely.line_locate_point(r[0], p); m = (shapely.distance(r[0], p) < r[2] / 2) & (t > 0) & (t < r[0].length)
+            if key in streets[2]: c, d = streets[3].get(key, (0, r[0].length)); m &= (t < c) | (t > d)  # what of it is raised is among the others
+            i, t = i[m], t[m]
+            if len(i): c = shapely.get_coordinates(shapely.line_interpolate_point(r[0], t)); hit[i[np.abs(height(c[:, 0], c[:, 1]) + .05 - z[i]) < most]] = True
+        return hit
     signed = []
     for w in ways:
         if not w.raised or (w.g.length < 6 and not rail and walls): continue
         z = w.deck[:, None]; hw = w.w / 2 + (0 if rail else .45); L, R = w.p - w.side * hw, w.p + w.side * hw; wall, tall = (.3, .85) if rail else (.42, .9); drop = 1.3 if w.br else .3
         foot = []
         for E, sg in ((L, -1), (R, 1)):
-            free = ~beside(w, E + w.side * sg * .3, w.deck, .5); ok = free[:-1] & free[1:] & ~w.hid[1:] & ~w.hid[:-1]; I, O = E - w.side * sg * wall / 2, E + w.side * sg * wall / 2; lo, hi = z - .1, z + tall; f = lambda q, h, j: np.hstack([q, h])[j][ok]; a, b = slice(None, -1), slice(1, None)
-            
-            if walls: B.quads(f(I, lo, a), f(I, lo, b), f(I, hi, b), f(I, hi, a), WALL); B.quads(f(I, hi, a), f(I, hi, b), f(O, hi, b), f(O, hi, a), CAP_)
+            free = ~beside(w, E + w.side * sg * .3, w.deck, .5); ok = free[:-1] & free[1:] & ~w.hid[1:] & ~w.hid[:-1]; by = level(w, E, w.deck); bar = ok & ~by[:-1] & ~by[1:]; I, O = E - w.side * sg * wall / 2, E + w.side * sg * wall / 2; lo, hi = z - .1, z + tall; f = lambda q, h, j: np.hstack([q, h])[j][ok]; a, b = slice(None, -1), slice(1, None)
             if walls:
-                for u, v, col in ([(z - drop, z - 1.05, CONCRETE_), (z - 1.05, z - .2, band), (z - .2, hi, CONCRETE_)] if band and w.br else [(z - drop, hi, CONCRETE_)]): B.quads(f(O, u, a), f(O, u, b), f(O, v, b), f(O, v, a), col)
+                for ok, hi in ((bar, hi), (ok & ~bar, None)):  # beside such lanes only the side of the deck, up to the lanes on it
+                    if not ok.any(): continue
+                    if hi is None: hi = z - .1; O = E
+                    else: B.quads(f(I, lo, a), f(I, lo, b), f(I, hi, b), f(I, hi, a), WALL); B.quads(f(I, hi, a), f(I, hi, b), f(O, hi, b), f(O, hi, a), CAP_)
+                    for u, v, col in ([(z - drop, z - 1.05, CONCRETE_), (z - 1.05, z - .2, band), (z - .2, hi, CONCRETE_)] if band and w.br else [(z - drop, hi, CONCRETE_)]): B.quads(f(O, u, a), f(O, u, b), f(O, v, b), f(O, v, a), col)
+                ok = free[:-1] & free[1:] & ~w.hid[1:] & ~w.hid[:-1]
             if not w.br:
                 shut = ~(w.gap[:-1] | w.gap[1:]) & ok; f = lambda q, h, j: np.hstack([q, h])[j][shut]
-                rise = np.maximum(w.deck - w.ground, 0); reach = room(w, E, w.side * sg, rise * 1.6 + .4); F = E + w.side * sg * reach[:, None]; under_ = height(F[:, 0], F[:, 1])[:, None] - .4; steep = (reach < rise * .8) & (rise > 1); steep = steep[:-1] | steep[1:]; foot.append((np.where(free[:, None], F, E), under_)); both = shut
+                rise = np.maximum(w.deck - w.ground, 0); reach = np.where(by, .1, room(w, E, w.side * sg, rise * 1.6 + .4)); F = E + w.side * sg * reach[:, None]; under_ = height(F[:, 0], F[:, 1])[:, None] - .4; steep = (reach < rise * .8) & (rise > 1); steep = steep[:-1] | steep[1:]; foot.append((np.where(free[:, None], F, E), under_)); both = shut
                 for shut, *made in ((both & ~steep, BANK, PLAIN), (both & steep, CONCRETE_)): B.quads(f(E, z - .15, a), f(E, z - .15, b), f(F, under_, b), f(F, under_, a), *made)
         if not w.br:
-            for e in (0, -1):  # the end of a bank, beneath the first of a bridge
+            for e in (0, -1):  # the end of a bank, beneath the first of a bridge, but not that of a path in the lanes of a road
+                if w.cl > 7 and (level(w, w.p[[e]], w.deck[[e]])[0] or any(v.cl <= 7 and v.g.distance(Point(w.p[e])) < v.w / 2 and abs(np.interp(v.g.project(Point(w.p[e])), v.s, v.deck) - w.deck[e]) < 1.5 for v in (others[o] for o in tree.query(Point(w.p[e]).buffer(13))))): continue
                 if w.deck[e] - w.ground[e] > 1 and any(v.br and v.key != w.key and min(np.hypot(*(v.p[i] - w.p[e])) for i in (0, -1)) < .8 for v in (others[o] for o in tree.query(Point(w.p[e]).buffer(1))) ): (FL, hl), (FR, hr) = foot; B.quads([[*FL[e], *hl[e]]], [[*FR[e], *hr[e]]], [[*R[e], z[e, 0] - .15]], [[*L[e], z[e, 0] - .15]], CONCRETE_)
             if w.gap.any():  # a slab over the street, and a wall at each side of it
                 m = w.gap[:-1] | w.gap[1:]; B.quads(np.hstack([L, z - 1.])[:-1][m], np.hstack([R, z - 1.])[:-1][m], np.hstack([R, z - 1.])[1:][m], np.hstack([L, z - 1.])[1:][m], CONCRETE)
@@ -354,7 +370,7 @@ def fit(H, folder, fwd, laser, roads, gx0, gn0, cell, loose=.3):
 class Infrastructure:
     def __init__(s, folder, fwd, height, laser=None, roads=(), rails=(), roofs=None):
         """roads: (line, class, width, bridge, layer) and rails: (line, bridge, passage under a roof, name, service), as the bake has them; roofs: outlines of large buildings."""
-        s.fwd, s.height, s.folder, s.pieces, s.boxes, s.instead, s.clear, s.decks, s.kept, s.split, s.planted, s.crossings = fwd, height, folder, [], [], [], [], {}, {}, {}, [], []
+        s.fwd, s.height, s.folder, s.pieces, s.boxes, s.instead, s.clear, s.decks, s.kept, s.split, s.planted, s.crossings, s.walled = fwd, height, folder, [], [], [], [], {}, {}, {}, [], [], {}  # walled: how wide the decks are that have a slab and walls here, so that the bake gives them none (0: as wide as it makes them)
         f = os.path.join(folder, 'infrastructure.json'); s.spec = json.load(open(f, encoding='utf8')) if os.path.exists(f) else {}
         s.on = bool(s.spec) and laser is not None
         if not s.on: return
@@ -425,7 +441,7 @@ class Infrastructure:
             for r in s.rd.query(v.g, predicate='intersects') if not v.br else []:  # a street that passes beneath
                 o = s.roads[r]
                 if ('r', int(r)) != v.key and ('r', int(r)) not in s.decks and not o[3] and o[1] <= 9: v.gap |= (shapely.distance(o[0], shapely.points(v.p)) < o[2] / 2 + 3) & (v.deck - v.ground > 3.4)
-        s.add(dress([v for v in lead if not v.br], '', s.height, lead, walls=False, streets=(s.rd, s.roads))); s.add(dress([v for v in lead if v.br], '', s.height, lead)); s.report3 = [(b['name'], round(float(w.deck[0]), 1), round(float(np.median(w.deck)), 1), round(float(w.deck[-1]), 1), round(float(np.abs(np.diff(w.deck) / np.diff(w.s)).max() * 100), 1)) for w, b in zip(W, list_)] + [(v.key, round(v.g.length), round(float((v.deck - v.ground).max()), 1)) for v in lead]
+        s.add(dress([v for v in lead if not v.br], '', s.height, lead, walls=False, streets=(s.rd, s.roads, s.decks, s.split))); s.add(dress([v for v in lead if v.br], '', s.height, lead, streets=(s.rd, s.roads, s.decks, s.split))); s.walled.update({**{k: 0. for k in on}, **{v.key: v.w for v in lead if v.br and v.g.length >= 6}}); s.report3 = [(b['name'], round(float(w.deck[0]), 1), round(float(np.median(w.deck)), 1), round(float(w.deck[-1]), 1), round(float(np.abs(np.diff(w.deck) / np.diff(w.s)).max() * 100), 1)) for w, b in zip(W, list_)] + [(v.key, round(v.g.length), round(float((v.deck - v.ground).max()), 1)) for v in lead]
         for (tag, k), i in on.items():
             L, b, w = lines[i], list_[i], W[i]; g = (s.roads if tag == 'r' else s.rails)[k][0]; a = np.linspace(0, g.length, max(2, int(math.ceil(g.length / 8)) + 1)); p = shapely.get_coordinates(shapely.line_interpolate_point(g, a)); q = shapely.line_locate_point(L, shapely.points(p)); off = shapely.distance(L, shapely.points(p)) > b['width'] / 2 + 2; h = s.height(p[:, 0], p[:, 1]) + .1; d = np.interp(q, w.s, w.deck)
             s.decks[(tag, k)] = [a, p, np.where(off, np.maximum(h, d - np.maximum(shapely.distance(L, shapely.points(p)) - b['width'] / 2, 0) * .1), d)]  # a path that runs on past the end goes down to the ground
@@ -495,7 +511,7 @@ class Infrastructure:
         """Their walls, banks, piers, lamps and signs."""
         ways, whose, at = s.ways, s.whose, s.at
         for i, b in enumerate(list_):
-            own = [w for w in ways if whose[w.key[1]] == i]; look = b.get('look'); s.add(dress(own, '' if b.get('quiet') else b['name'], s.height, ways + s.over_ + s.met, signs=True, look=look, streets=(s.rd, s.roads))); s.add(lamps([w for w in own if w.g.distance(Point(*at[i])) < b['r']], s.height) if look else None)
+            own = [w for w in ways if whose[w.key[1]] == i]; look = b.get('look'); s.walled.update({w.key: w.w for w in own if w.br and w.raised and w.g.length >= 6}); s.add(dress(own, '' if b.get('quiet') else b['name'], s.height, ways + s.over_ + s.met, signs=True, look=look, streets=(s.rd, s.roads, s.decks, s.split))); s.add(lamps([w for w in own if w.g.distance(Point(*at[i])) < b['r']], s.height) if look else None)
             if not b.get('quiet'): x, n = at[i]; s.boxes.append((x - 150, n - 150, x + 150, n + 150, float(s.height(x, n)), float(max(w.deck.max() for w in own if w.br and w.g.distance(Point(x, n)) < 400)), b['name'])); s.clear += [w.g.buffer(w.w / 2 + 1.5, cap_style='flat') for w in own if w.raised]
         s.report = [(w.key, w.br, round(w.g.length), round(float((w.deck - w.ground).max()), 1), round(float(np.abs(np.diff(w.deck) / np.diff(w.s)).max() * 100), 1)) for w in ways if w.raised]
 
@@ -585,8 +601,8 @@ class Infrastructure:
         ways = {k: s.raised_part(v) for k, v in ways.items() if float(np.max(v.deck - v.ground)) > .2}; s.report4 = [(v.key, v.cl, round(v.g.length), round(float((v.deck - v.ground).max()), 1)) for v in ways.values()]
         for v in ways.values(): s.decks[v.key] = [v.s, v.p, v.deck]
         s.ways = [ways.get(w.key[1], w) for w in getattr(s, 'ways', [])]; s.met = [v for k, v in ways.items() if k not in whose]
-        s.add(dress(s.met, '', s.height, s.met + s.over_ + s.ways, walls=False, streets=(s.rd, s.roads)))
-        s.add(dress([w for w in s.over_ if w.cl <= 7], '', s.height, s.over_ + s.beneath + s.met + [w for w in s.ways if w.key[1] not in s.under_]))
+        s.add(dress(s.met, '', s.height, s.met + s.over_ + s.ways, walls=False, streets=(s.rd, s.roads, s.decks, s.split)))
+        s.add(dress([w for w in s.over_ if w.cl <= 7], '', s.height, s.over_ + s.beneath + s.met + [w for w in s.ways if w.key[1] not in s.under_], streets=(s.rd, s.roads, s.decks, s.split))); s.walled.update({('r', k): w.w for w in s.over_ if w.cl <= 7 and w.g.length >= 6 for k in w.of})
 
     def guideway(s, b, roofs):
         a, c = s.fwd(b['box'][1], b['box'][0]), s.fwd(b['box'][3], b['box'][2]); area = shapely.box(float(a[0]), float(a[1]), float(c[0]), float(c[1])); ways = [Way(('t', int(k)), r[0], 5.2, bool(r[1] or r[2]), 1, 0) for k in s.rl.query(area, predicate='intersects') for r in [s.rails[k]] if r[3] == b['rail'] and r[4] != 'yard' and r[0].length > 2]
@@ -599,7 +615,7 @@ class Infrastructure:
         for w in ways:
             if not w.raised: w.deck = w.ground + .05
             else: s.decks[w.key] = [w.s, w.p, w.deck]
-        s.track = ways; seen = [w for w in ways if hide is None or w.g.difference(hide).length > .15 * w.g.length]; s.add(dress(seen, b['name'], s.height, ways, rail=True)); s.clear += [w.g.buffer(4) for w in ways if w.raised]
+        s.track = ways; seen = [w for w in ways if hide is None or w.g.difference(hide).length > .15 * w.g.length]; s.add(dress(seen, b['name'], s.height, ways, rail=True)); s.walled.update({w.key: 0. for w in seen if w.raised and w.br}); s.clear += [w.g.buffer(4) for w in ways if w.raised]
         s.report2 = [(w.key, w.br, round(w.g.length), round(float((w.deck - w.ground).max()), 1), round(float(np.abs(np.diff(w.deck) / np.diff(w.s)).max() * 100), 1)) for w in ways if w.raised]
 
     def chosen(s, b):

@@ -271,7 +271,11 @@ def lay(mesh, v, at, idx):
             n = [seen.setdefault((round(a[0] * Q), round(a[1] * Q), round(a[2]), round(a[3])), (len(seen), a))[0] for a in p]
             tri += [(n[0], n[i], n[i + 1]) for i in range(1, len(n) - 1) if len({n[0], n[i], n[i + 1]}) == 3]
     C = np.array([a for _, a in seen.values()]); V = np.column_stack([C[:, :2], up(C), np.round(C[:, 2])]); A = np.tile(at[0], (len(C), 1)); A[:, 1] = np.round(C[:, 3]); mesh.add(V, A, tri)
-def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0, skirt=0.0, skmat=None):
+def across(c):
+    """To the left of a line at each of its points, and by how much further at a bend, so that a strip along it keeps its width."""
+    d = np.diff(c, axis=0); u = d / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]; nrm = np.column_stack([-u[:, 1], u[:, 0]]); a = np.vstack([nrm[:1], nrm]); b = np.vstack([nrm, nrm[-1:]])
+    m = a + b; ml = np.hypot(m[:, 0], m[:, 1]); m = np.where(ml[:, None] < 0.3, b, m / np.maximum(ml, 1e-6)[:, None]); return m, np.clip(1 / np.maximum((m * b).sum(1), 0.5), 1, 1.8)[:, None]
+def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0):
     """A strip along c. z: its height at each point of c; without, it lies on the ground. cap: whether its ends are round, or that of each of the two."""
     ground, put = z is None, mesh.add
     if ground: z = np.zeros(len(c)); whole = Mesh(); put = whole.add
@@ -281,9 +285,7 @@ def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0, skirt=0.0, skm
         keep = np.concatenate([[True], ok]); c, z = c[keep], z[keep]
         if len(c) < 2: return
         d = np.diff(c, axis=0); ln = np.hypot(d[:, 0], d[:, 1])
-    u = d / ln[:, None]; nrm = np.column_stack([-u[:, 1], u[:, 0]]); a = np.vstack([nrm[:1], nrm]); b = np.vstack([nrm, nrm[-1:]])
-    m = a + b; ml = np.hypot(m[:, 0], m[:, 1]); m = np.where(ml[:, None] < 0.3, b, m / np.maximum(ml, 1e-6)[:, None])
-    k = np.clip(1 / np.maximum((m * b).sum(1), 0.5), 1, 1.8)[:, None]; hw = w / 2
+    u = d / ln[:, None]; hw = w / 2; m, k = across(c)
     l, r = c + m * hw * k, c - m * hw * k; s = along0 + np.concatenate([[0], np.cumsum(ln)]); sv = np.mod(s, 8000) * 4
     if s[-1] - s[0] < 8000 and sv[-1] < sv[0]: sv = s * 4 - (s[0] // 8000) * 32000
     N = len(c); w8 = min(255, int(round(w * 4)))
@@ -299,13 +301,47 @@ def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0, skirt=0.0, skm
             ac = np.tile([mat, 128, w8, info], (5, 1)); ac[:, 1] = np.clip(127.5 - 127.5 * np.cos(th) * 1, 0, 255)
             put(V, ac, [0, 1, 2, 0, 2, 3, 0, 3, 4])
     if ground: lay(mesh, np.concatenate(whole.v), np.concatenate(whole.a), np.concatenate(whole.i))
-    if skirt:
-        for side, sg in ((l, 1), (r, -1)):
-            V = np.empty((2 * N, 4)); V[0::2, :2] = V[1::2, :2] = side; V[0::2, 2] = z + (0.75 if skmat is not None else 0); V[1::2, 2] = z - skirt; V[:, 3] = 0
-            A = np.tile([skmat if skmat is not None else MAT['deckside'], 128, 0, 0], (2 * N, 1)); j = np.arange(N - 1) * 2
-            I = np.column_stack([j, j + 1, j + 2, j + 1, j + 3, j + 2]) if sg > 0 else np.column_stack([j, j + 2, j + 1, j + 1, j + 2, j + 3]); mesh.add(V, A, I)
-        V = np.empty((2 * N, 4)); V[0::2, :2] = l; V[1::2, :2] = r; V[0::2, 2] = V[1::2, 2] = z - skirt; V[:, 3] = 0
-        mesh.add(V, np.tile([MAT['deckside'], 128, 0, 0], (2 * N, 1)), np.column_stack([i, i + 3, i + 1, i, i + 2, i + 3]))
+def taken(q, z, me, most=1.2, walk=0., decks=False):
+    """How high the lanes of another road lie at each of these points, where that is about the height given; NaN elsewhere. walk: so far beyond its lanes as well, on the pavement of a street; decks: on bridges alone."""
+    a, b = rd_tree.query(shapely.points(q), predicate='dwithin', distance=14); low = np.full(len(q), np.nan)
+    for k in np.unique(b):
+        r = ROADS[k]; d = PROF.get(('r', k))
+        if r[1] > (5 if walk else 7) or ('r', k) == me or (decks and (not r[4] or r[4] == 2)): continue
+        i = a[b == k]; p = shapely.points(q[i]); t = shapely.line_locate_point(r[0], p); m = (shapely.distance(r[0], p) < r[3] / 2 + (min(walk, .4) if r[1] < 2 else walk)) & (t > 0) & (t < r[0].length); i, t = i[m], t[m]
+        if not len(i): continue
+        c = shapely.get_coordinates(shapely.line_interpolate_point(r[0], t)); h = height(c[:, 0], c[:, 1]) + .05 if d is None else np.interp(t, d[0], d[2]); m = np.abs(h - z[i]) < most; low[i[m]] = np.fmin(low[i[m]], h[m])
+    return low
+def runs(on, u, least=4.):
+    """The stretches of u where this holds, as pairs, but for the very short: up to halfway to the points on either side where it does not."""
+    e = np.flatnonzero(np.diff(np.r_[False, on, False].astype(int))).reshape(-1, 2); mid = np.r_[u[0], (u[1:] + u[:-1]) / 2, u[-1]]; e = [(float(mid[a]), float(mid[b])) for a, b in e]
+    return [v for v in e if v[1] - v[0] > min(least, .9 * (u[-1] - u[0]))]
+def along(p, z, step=2.):
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; u = np.linspace(0, s[-1], max(3, int(s[-1] / step) + 2)); q = np.column_stack([np.interp(u, s, p[:, 0]), np.interp(u, s, p[:, 1])]); d = np.gradient(q, axis=0); d /= np.maximum(np.hypot(*d.T), 1e-6)[:, None]; return s, u, q, np.interp(u, s, z), np.column_stack([-d[:, 1], d[:, 0]])
+def paths_shown(k, p, z):
+    """A path on a bridge, but for what of it lies on the deck of a road: there it is that road's own pavement, mapped a second time."""
+    s, u, q, h, _ = along(p, z, 1.); on = np.isfinite(taken(q, h, ('r', k), 1.5, 1.2)); by = taken(q, h, ('r', k), 9., 1.7, True); ride = np.isfinite(by)
+    if ride.mean() > .6 and np.median(np.abs(by - h)[ride]) < 3: on |= ride
+    if not on.any(): return [(p, z)]
+    out = []
+    for a, b in runs(~on, u): t = np.r_[a, s[(s > a + .1) & (s < b - .1)], b]; out.append((np.column_stack([np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])]), np.interp(t, s, z)))
+    return out
+def span(mesh, key, p, z, w, W, mat, skirt=0., walls=False):
+    """What carries the lanes of a bridge, w wide: its edges, W from one to the other, its slab, so much below, and its walls. Where the lanes of another road lie beside it at about its height there is no wall, and its edge goes beneath them."""
+    s, u, q, h, n = along(p, z); wall, low = [], []
+    for sg in (1, -1): a = taken(np.concatenate([q + n * sg * W / 2, q + n * sg * (W + w) / 4]), np.r_[h, h], key).reshape(2, -1); low.append(np.fmin(*a)); wall.append(runs(np.isnan(low[-1]), u) if walls else [])
+    t = np.unique(np.r_[s, *(v for r in wall for v in r), *(u[np.isfinite(v)] for v in low)].round(3)); t = t[np.r_[True, np.diff(t) > .05]]; t[-1] = s[-1]; c = np.column_stack([np.interp(t, s, p[:, 0]), np.interp(t, s, p[:, 1])]); z = np.interp(t, s, z) - .06; N = len(c)
+    if N < 2: return
+    m, f = across(c); near = np.abs(t[:, None] - u[None]).argmin(1); sides = [(c + m * sg * W / 2 * f, np.fmin(z, low[i][near] - .06)) for i, sg in enumerate((1, -1))]; i = np.arange(N - 1) * 2; V = np.empty((2 * N, 4)); A = np.empty((2 * N, 4)); A[:] = [mat, 0, min(255, int(round(W * 4))), 0]; A[1::2, 1] = 255
+    for o, (e, y) in enumerate(sides): V[o::2, :2] = e; V[o::2, 2] = y; V[o::2, 3] = np.mod(t, 8000) * 4
+    mesh.add(V, A, np.column_stack([i + 1, i + 3, i, i, i + 3, i + 2]))
+    if not skirt: return
+    side = np.array([MAT['deckside'], 128, 0, 0])
+    for o, (e, y) in enumerate(sides):
+        up = np.array([any(a < v < b for a, b in wall[o]) for v in (t[1:] + t[:-1]) / 2])
+        for on, g in itertools.groupby(range(N - 1), lambda v: up[v]):
+            g = list(g); g = np.arange(g[0], g[-1] + 2); X = np.zeros((2 * len(g), 4)); X[0::2, :2] = X[1::2, :2] = e[g]; X[0::2, 2] = z[g] + .75 if on else y[g]; X[1::2, 2] = z[g] - skirt; j = np.arange(len(g) - 1) * 2
+            mesh.add(X, np.tile(side, (len(X), 1)), np.column_stack([j, j + 1, j + 2, j + 1, j + 3, j + 2] if o == 0 else [j, j + 2, j + 1, j + 1, j + 2, j + 3]))
+    V = V.copy(); V[0::2, 2] = V[1::2, 2] = z - skirt; V[:, 3] = 0; mesh.add(V, np.tile(side, (2 * N, 1)), np.column_stack([i, i + 3, i + 1, i, i + 2, i + 3]))
 def clip_lines(g, bx):
     r = shapely.intersection(g, bx)
     for p in shapely.get_parts(r):
@@ -407,8 +443,10 @@ def ground_tile(tx, ty):
             if tag == 'r': w, mat, info = ROADS[k][3], ROADS[k][2], min(ROADS[k][7], 15) | (16 if ROADS[k][6] else 0); cl = ROADS[k][1]
             else: w, mat, info, cl = 3.6, MAT['rail'], 0, 2
             sw_ = cl in (2, 3, 4, 5) and tag == 'r'; bank = (ROADS[k][4] if tag == 'r' else RAILS[k][2]) == 2
-            ribbon(st, p, w + (2.4 if sw_ else 0.8), MAT['sidewalk'] if sw_ else MAT['deckside'], z - 0.06, cap=False, skirt=0.0 if bank else 1.2 if cl < 6 else 0.5, skmat=MAT['deckside'] if cl < 6 and not bank else None)
-            ribbon(st, p, w, mat, z + 0.05, info, cap=False)
+            have = INFRA.walled.get((tag, k)) if INFRA.on else None; W = max(w + (2.4 if sw_ else .8), have + .8 if have and tag == 'r' else 0)  # one with a slab and walls of its own, as the survey has them, takes none here
+            for p, z in paths_shown(k, np.asarray(p)[:, :2], z) if tag == 'r' and cl > 7 else [(np.asarray(p)[:, :2], z)]: span(st, (tag, k), p, z, w, W, MAT['sidewalk'] if sw_ else MAT['deckside'], 0. if bank or have is not None else 1.2 if cl < 6 else .5, cl < 6); ribbon(st, p, w, mat, z + .05, info, cap=False)
+            if tag == 'r' and cl <= 7:  # a little on beyond both its ends, a step lower: where the next piece goes on at an angle there was a gap between the two
+                for e, o in ((0, 1), (-1, -2)): d = p[e] - p[o]; d = d / max(np.hypot(*d), 1e-6); ribbon(st, np.array([p[e], p[e] + d * .4]), w, mat, np.full(2, z[e] - 1 / Q + .05), 0, cap=False)
     S_ = {**secs('b', base, x0 + 500, n0 + 500), **secs('o', ov_, x0 + 500, n0 + 500), **secs('s', st, x0 + 500, n0 + 500), **secs('w', wa, x0 + 500, n0 + 500)}
     if not S_: return None
     write(f'{OUT}/g/{tx}_{ty}.bin', {}, S_)
