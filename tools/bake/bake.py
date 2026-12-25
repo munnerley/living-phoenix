@@ -189,17 +189,25 @@ def polys(g):
 def grid_cells(x0, n0, size, k):
     s = size / k; i, j = np.meshgrid(np.arange(k), np.arange(k)); i, j = i.ravel(), j.ravel()
     return shapely.box(x0 + i * s, n0 + j * s, x0 + (i + 1) * s, n0 + (j + 1) * s)
+def drawn(x, n):
+    """The ground as it is drawn: a cell is two flat triangles (drape), which is not quite height() where the ground twists."""
+    fx = np.clip((np.asarray(x) - GX0) / CELL, 0, GW - 1.001); fn = np.clip((np.asarray(n) - GN0) / CELL, 0, GH - 1.001)
+    i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j; p, q, r, s = HG[j, i], HG[j, i + 1], HG[j + 1, i], HG[j + 1, i + 1]
+    return np.where(a + b < 1, p + (q - p) * a + (r - p) * b, s + (r - s) * (1 - a) + (q - s) * (1 - b))
 def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None):
     at = [mat, 128, 0, rnd] if rgb is None else [mat, *rgb]
     for p in polys(g):
         hit = ctree.query(p, predicate='intersects')
         if not len(hit): continue
         shapely.prepare(p)
-        full = shapely.contains_properly(p, cells[hit])
+        full = shapely.covers(p, cells[hit]); part = cells[hit[~full]]  # the cells along a tile's border are whole ones too
+        if hf is drawn and len(part):  # what covers part of a cell keeps to the cell's two triangles, or it is not the ground its neighbours and the roads lie on
+            v = shapely.get_coordinates(part).reshape(-1, 5, 2)[:, :4]; z = drawn(v[..., 0], v[..., 1]); bent = np.abs(z[:, 0] - z[:, 1] + z[:, 2] - z[:, 3]) > .08
+            part = np.concatenate([part[~bent], shapely.polygons(v[bent][:, [0, 1, 2]]), shapely.polygons(v[bent][:, [0, 2, 3]])])
         for c in hit[full]:
             v = shapely.get_coordinates(cells[c])[:4]; z = hf(v[:, 0], v[:, 1])
             mesh.add(np.column_stack([v, z, np.zeros(4)]), np.tile(at, (4, 1)), [0, 1, 2, 0, 2, 3])
-        for q in shapely.intersection(p, cells[hit[~full]]):
+        for q in shapely.intersection(p, part):
             for r in polys(q):
                 try: v, t = tri_poly(r)
                 except Exception: continue
@@ -218,7 +226,55 @@ def densify(c, step):
     for k in range(len(d)):
         for j in range(1, n[k] + 1): out.append(c[k] + (c[k + 1] - c[k]) * (j / n[k]))
     return np.asarray(out)
-def ribbon(mesh, c, w, mat, z, info=0, cap=True, along0=0.0, skirt=0.0, skmat=None):
+FOLDS = (lambda p: (p[0] - GX0) / CELL, lambda p: (p[1] - GN0) / CELL, lambda p: (p[0] - GX0 + p[1] - GN0) / CELL)
+SPOTS = np.array([(i, j, 4 - i - j) for i in range(5) for j in range(5 - i)]) / 4
+def folded(q):
+    """A triangle cut along every fold of the ground that runs across it. Corners are (x, n, along, across)."""
+    parts = [q]
+    for f in FOLDS:
+        out = []
+        for p in parts:
+            u = [f(a) for a in p]
+            for k in range(math.floor(min(u) + 1e-6) + 1, math.ceil(max(u) - 1e-6)):
+                lo, hi, hu = [], [], []
+                for i, a in enumerate(p):
+                    b, ua, ub = p[i - len(p) + 1], u[i], u[i - len(p) + 1]
+                    if ua < k + 1e-6: lo.append(a)
+                    if ua > k - 1e-6: hi.append(a); hu.append(ua)
+                    if min(ua, ub) < k - 1e-6 and max(ua, ub) > k + 1e-6:
+                        (c, uc), (d, ud) = sorted(((a, ua), (b, ub))); t = (k - uc) / (ud - uc); m = tuple(v + (w - v) * t for v, w in zip(c, d)); lo.append(m); hi.append(m); hu.append(k)
+                out.append(lo); p, u = hi, hu
+            out.append(p)
+        parts = out
+    return parts
+def lay(mesh, v, at, idx):
+    """A road on the ground: each corner stands on it, and where a fold of the ground would come up through the road, or fall away beneath it, the road folds too. A strip level from edge to edge went under wherever the ground slopes across it."""
+    idx = np.asarray(idx).reshape(-1, 3); up = lambda q: np.ceil(drawn(q[:, 0], q[:, 1]) * Q - .01) / Q; v = v.copy(); v[:, 2] = drawn(v[:, 0], v[:, 1])
+    P = np.einsum('kc,tcd->tkd', SPOTS, v[idx][..., :3]); bad = np.abs(drawn(P[..., 0], P[..., 1]) - P[..., 2]).max(1) > .04
+    if bad.any() and not bad.all():  # where a fold crosses an edge, the triangles on both sides are cut, or specks of the ground show between them
+        at_ = [tuple(q) for q in np.round(v[:, :2] * Q).astype(int).tolist()]; F = np.column_stack([f(v.T) for f in FOLDS]); by = collections.defaultdict(list)
+        cross = lambda i, j: any(math.floor(min(a, b) + 1e-6) + 1 < max(a, b) - 1e-6 for a, b in zip(F[i], F[j]))
+        for t, q in enumerate(idx.tolist()):
+            for i, j in ((q[0], q[1]), (q[1], q[2]), (q[2], q[0])): by[frozenset((at_[i], at_[j]))].append(t)
+        go = np.flatnonzero(bad).tolist()
+        while go:
+            q = idx[go.pop()].tolist()
+            for i, j in ((q[0], q[1]), (q[1], q[2]), (q[2], q[0])):
+                for t in by[frozenset((at_[i], at_[j]))] if cross(i, j) else ():
+                    if not bad[t]: bad[t] = True; go.append(t)
+    v[:, 2] = up(v)
+    if not bad.all(): mesh.add(v, at, idx[~bad])
+    if not bad.any(): return
+    seen, tri = {}, []
+    for t in idx[bad]:
+        for p in folded([(v[i, 0], v[i, 1], v[i, 3], float(at[i, 1])) for i in t]):
+            n = [seen.setdefault((round(a[0] * Q), round(a[1] * Q), round(a[2]), round(a[3])), (len(seen), a))[0] for a in p]
+            tri += [(n[0], n[i], n[i + 1]) for i in range(1, len(n) - 1) if len({n[0], n[i], n[i + 1]}) == 3]
+    C = np.array([a for _, a in seen.values()]); V = np.column_stack([C[:, :2], up(C), np.round(C[:, 2])]); A = np.tile(at[0], (len(C), 1)); A[:, 1] = np.round(C[:, 3]); mesh.add(V, A, tri)
+def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0, skirt=0.0, skmat=None):
+    """A strip along c. z: its height at each point of c; without, it lies on the ground. cap: whether its ends are round, or that of each of the two."""
+    ground, put = z is None, mesh.add
+    if ground: z = np.zeros(len(c)); whole = Mesh(); put = whole.add
     if len(c) < 2: return
     d = np.diff(c, axis=0); ln = np.hypot(d[:, 0], d[:, 1]); ok = ln > 0.02
     if not ok.all():
@@ -234,13 +290,15 @@ def ribbon(mesh, c, w, mat, z, info=0, cap=True, along0=0.0, skirt=0.0, skmat=No
     v = np.empty((2 * N, 4)); v[0::2, :2] = l; v[1::2, :2] = r; v[0::2, 2] = v[1::2, 2] = z; v[0::2, 3] = v[1::2, 3] = sv
     at = np.empty((2 * N, 4)); at[:] = [mat, 0, w8, info]; at[0::2, 1] = 0; at[1::2, 1] = 255
     i = np.arange(N - 1) * 2; idx = np.column_stack([i + 1, i + 3, i, i, i + 3, i + 2])
-    mesh.add(v, at, idx)
+    put(v, at, idx)
     if cap:
-        for e, sg in ((0, -1), (N - 1, 1)):
+        for e, sg, round_ in zip((0, N - 1), (-1, 1), (True, True) if cap is True else cap):
+            if not round_: continue
             dirv = u[0 if e == 0 else -1] * sg; nv = np.array([-dirv[1], dirv[0]]); th = np.linspace(0, math.pi, 5)
             pts = c[e] + hw * (np.outer(np.cos(th), nv) * -1 + np.outer(np.sin(th), dirv)); V = np.column_stack([pts, np.full(5, z[e]), np.full(5, sv[e])])
             ac = np.tile([mat, 128, w8, info], (5, 1)); ac[:, 1] = np.clip(127.5 - 127.5 * np.cos(th) * 1, 0, 255)
-            mesh.add(V, ac, [0, 1, 2, 0, 2, 3, 0, 3, 4])
+            put(V, ac, [0, 1, 2, 0, 2, 3, 0, 3, 4])
+    if ground: lay(mesh, np.concatenate(whole.v), np.concatenate(whole.a), np.concatenate(whole.i))
     if skirt:
         for side, sg in ((l, 1), (r, -1)):
             V = np.empty((2 * N, 4)); V[0::2, :2] = V[1::2, :2] = side; V[0::2, 2] = z + (0.75 if skmat is not None else 0); V[1::2, 2] = z - skirt; V[:, 3] = 0
@@ -287,8 +345,8 @@ def ground_tile(tx, ty):
     if not hasland and inl.area < 1: return None
     cells = grid_cells(x0, n0, TILE, 32); ct = STRtree(cells)
     base, ov_, st, wa = Mesh(), Mesh(), Mesh(), Mesh()
-    drape(base, land, cells, ct, MAT['land'], height)
-    skirt_edges(base, land, bx, height, 7, MAT['seawall'])
+    drape(base, land, cells, ct, MAT['land'], drawn)
+    skirt_edges(base, land, bx, drawn, 7, MAT['seawall'])
     po = pr.difference(land).buffer(0)
     pz = lambda x, n: np.maximum(height(x, n), 2.5)
     if not po.is_empty: drape(base, po, cells, ct, MAT['pier'], pz); skirt_edges(base, po, bx, pz, 1.6, MAT['pier'])
@@ -303,43 +361,43 @@ def ground_tile(tx, ty):
             for g, rgb in fields(k) or [(AREAS[k][0], None)]:
                 q = shapely.intersection(g, bx)
                 if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
-                drape(ov_, q, cells, ct, MAT[c], height, rnd=k % 256, rgb=rgb)
+                drape(ov_, q, cells, ct, MAT[c], drawn, rnd=k % 256, rgb=rgb)
     rk = [k for k in rd_tree.query(bx.buffer(20), predicate='intersects')]
     surf = sorted([k for k in rk if not ROADS[k][4]], key=lambda k: (-ROADS[k][1], k))
-    def pieces(k):
+    def pieces(k, over=0.2):  # a street runs a little into the next tile, or its own sidewalk shows as a hairline across it there: corners are kept to 1/16 m
         g = ROADS[k][0]
-        for p in clip_lines(g, bx.buffer(0.01)):
-            c = densify(shapely.get_coordinates(p)[:, :2], 24); s0 = float(shapely.line_locate_point(g, shapely.points(c[0]))); yield c, s0
+        for p in clip_lines(g, bx.buffer(over)):
+            c = densify(shapely.get_coordinates(p)[:, :2], 24); s0 = float(shapely.line_locate_point(g, shapely.points(c[0]))); yield c, s0, (s0 < .5, s0 + p.length > g.length - .5)  # round only where the road ends: at a tile's border the round end of the sidewalk lay across the street in the next tile
     P = {k: list(pieces(k)) for k in surf}
     for k in surf:
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]
         if cl in (2, 3, 4, 5) and not link:
-            for c, s0 in P[k]: ribbon(ov_, c, w + (3.6 if cl < 5 else 2.6), MAT['sidewalk'], height(c[:, 0], c[:, 1]))
+            for c, s0, ends in pieces(k, 0.01): ribbon(ov_, c, w + (3.6 if cl < 5 else 2.6), MAT['sidewalk'], None, cap=ends)
     meet = [c for c in INFRA.crossings if c.paved.intersects(bx)]; under = list(meet)  # crossings drawn as they are: their pavements beneath the streets that end there, the rest over them
-    area_ = lambda g, m, i: drape(ov_, shapely.intersection(g, bx), cells, ct, MAT[m], height, rnd=i)
+    area_ = lambda g, m, i: drape(ov_, shapely.intersection(g, bx), cells, ct, MAT[m], drawn, rnd=i)
     def line_(g, w, m, i):
-        for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 8); ribbon(ov_, c, w, MAT[m], height(c[:, 0], c[:, 1]), i, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+        for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 8); ribbon(ov_, c, w, MAT[m], None, i, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
     for k in surf + [None]:
         while under and (k is None or ROADS[k][1] <= 5): area_(under.pop().paved, 'sidewalk', 0)
         if k is None: break
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]; info = min(nl, 15) | (16 if one else 0) | (32 if link else 0)
-        for c, s0 in P[k]: ribbon(ov_, c, w, mat, height(c[:, 0], c[:, 1]), info, along0=s0)
+        for c, s0, ends in P[k]: ribbon(ov_, c, w, mat, None, info, cap=ends, along0=s0)
     for x_ in meet: crossings.lay(x_.flat, bx, area_, line_)
     for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
         g, kd, w = RUN[k]
         if kd == 'taxiway':
-            for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, w, MAT['taxiway'], height(c[:, 0], c[:, 1]))
+            for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, w, MAT['taxiway'], None)
     for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
         g, kd, w = RUN[k]
         if kd == 'runway':
-            for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, max(w, 30), MAT['runway'], height(c[:, 0], c[:, 1]), 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+            for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, max(w, 30), MAT['runway'], None, 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
     for k in rl_tree.query(bx, predicate='intersects'):
         g, kd, br, tn, nm, sv = RAILS[k]
         if br: continue
         for x_ in meet if kd in ('light_rail', 'tram') else []:  # rails let into the road
             for o in (-.72, .72): line_(shapely.offset_curve(shapely.line_merge(shapely.intersection(g, x_.inlaid)), o), .11, 'paint', crossings.TRACK)
             g = shapely.difference(g, x_.inlaid)
-        for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, 3.0, MAT['rail'], height(c[:, 0], c[:, 1]), 1 if kd in ('light_rail', 'tram') else 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+        for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, 3.0, MAT['rail'], None, 1 if kd in ('light_rail', 'tram') else 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
     for x_ in meet: crossings.lay(x_.cars, bx, area_, line_)
     for tag, arr, tree in (('r', ROADS, rd_tree), ('t', RAILS, rl_tree)):
         for k in tree.query(bx, predicate='intersects'):
