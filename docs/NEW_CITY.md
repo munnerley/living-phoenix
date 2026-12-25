@@ -78,10 +78,17 @@ Then check what it guessed:
   and set a sunken floor, digging the terrain out to it. The model is drawn up close; from afar the building keeps the shape the survey gave it. A model whose file
   has parts that move can have a state: give it `"state": {"open": "Open the roof", "close": "Close the roof"}` and its card gets
   that button. Use only models you may publish.
+  Where a model is a plain box and the real building is not, give its entry a `"dress"`, as [`dress.py`](../tools/bake/dress.py)
+  describes, and run `CITY=<id> python tools/bake/dress.py .geo/<id> <folder of .glb files>`: the walls then follow the mapped outline
+  and rise to each roof the survey measured, in the model's colours, with its kind of windows, fins and eaves.
+- **`"buildings"` in `bake.json`.** Buildings that the maps leave out: `{"name", "ring": [[lat, lon], ...], "holes", "class", "height"}`.
+  With a laser survey the height comes from there.
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
   [`infrastructure.py`](../tools/bake/infrastructure.py) describes; the same command with that file packs them into `infrastructure/`.
   Here the model is bent to the place: decks take their height from the laser survey, and the real roads, tracks, trains and buses
-  run on them. `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked.
+  run on them. An interchange with a `"look"` also gets its ground from the survey, so that cuttings and banks are real. Street
+  crossings, under `"crossings"`, are laid out by [`crossings.py`](../tools/bake/crossings.py) from kerbs, lanes and crosswalks you read
+  off an aerial photograph. `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked.
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 

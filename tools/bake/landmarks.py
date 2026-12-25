@@ -6,8 +6,9 @@ landmarks.json lists them: {"name", "model" (the file's name, in small letters),
 negative to mirror}, and, where wanted, "inside" (a pattern for the parts that a roof covers), "signs" (parts lit at night), "squeeze" [from, north, south]
 (everything further than "from" metres from the middle drawn in by those shares), "bend" [[x, north, to x, to north], ...] (points of the model's plan and
 where they really are, with all between them following), "words" [[x, north, up, half its width, depth and height], ...] (boxes around lettering that would
-read backwards in a mirrored model), "cut" [pattern, metres] (parts that end that far north and south), "level" (its floor in metres above the sea, where that is
-not the ground beside it; the terrain is dug out to it "within" so many metres of the edge, 12 if not said) and "state" {"open", "close"} (what the button says, for a model whose file has parts that move). A model is in metres, x east, y up, z south, its base at zero, with a colour on every corner; only what the file itself holds is read."""
+read backwards in a mirrored model), "cut" [pattern, metres] (parts that end that far north and south), "all": true (all the ground within the model is its own, though parts
+of it are open or lower than a wall: a swimming pool, a court), "level" (its floor in metres above the sea, where that is
+not the ground beside it; the terrain is dug out to it "within" so many metres of the edge, 12 if not said), "state" {"open", "close"} (what the button says, for a model whose file has parts that move) and "dress" (see dress.py: the real building's shape in the model's clothes). A model is in metres, x east, y up, z south, its base at zero, with a colour on every corner; only what the file itself holds is read."""
 import json, math, os, re, struct, sys
 import numpy as np, shapely
 from shapely.geometry import box
@@ -66,7 +67,7 @@ class Landmark:
             nn[:, :2] = np.column_stack([nn[:, 0] * en[:, 1] - nn[:, 1] * ex[:, 1], nn[:, 1] * ex[:, 0] - nn[:, 0] * en[:, 0]]) / det[:, None]
         t = math.radians(spec.get('turn', 0)); R = np.array([[math.cos(t), -math.sin(t), 0], [math.sin(t), math.cos(t), 0], [0, 0, 1]])  # a row vector times R turns it clockwise
         s.p = (P * k) @ R; nn = (nn / np.abs(k)[None] * np.sign(k)[None]) @ R; s.nn = nn / np.linalg.norm(nn, axis=1, keepdims=True).clip(1e-6); s.c = data['c']; s.i = data['i']; s.move = (data['move'] * k) @ R; s.secs = float(data['secs'])
-        s.solid = s.shadow_on_ground(); s.whole = shapely.union_all([shapely.Polygon(p.exterior) for p in shapely.get_parts(s.solid)]); g = shapely.segmentize(s.solid, 12); xy = np.concatenate([shapely.get_coordinates(g), shapely.get_coordinates(s.solid.representative_point())]); z = height(xy[:, 0], xy[:, 1])
+        s.solid = s.shadow_on_ground(); s.whole = shapely.union_all([shapely.Polygon(p.exterior) for p in shapely.get_parts(s.solid)]) if not spec.get('all') else shapely.affinity.translate(shapely.convex_hull(shapely.MultiPoint(s.p[:, :2])), s.x, s.n); g = shapely.segmentize(s.solid, 12); xy = np.concatenate([shapely.get_coordinates(g), shapely.get_coordinates(s.solid.representative_point())]); z = height(xy[:, 0], xy[:, 1])
         s.z = float(spec.get('level', np.percentile(z, 85))); s.within = float(spec.get('within', 12)); foot = s.p[:, 2] < .06; s.p[foot, 2] -= s.z - float(z.min()) + 1.5  # it stands on the higher of its ground, with its walls carried down to the lower
         s.top = float(s.p[:, 2].max()); s.tile = math.floor(s.x / 1000), math.floor(s.n / 1000)
     def shadow_on_ground(s, step=.5, over=1.8):
@@ -138,6 +139,7 @@ if __name__ == '__main__':
     from geo import CITY_DIR
     files = {f[:-4].lower(): os.path.join(sys.argv[1], f) for f in os.listdir(sys.argv[1]) if f.lower().endswith('.glb')}; os.makedirs(f'{CITY_DIR}/landmarks', exist_ok=True); total = 0
     for spec in json.load(open(f'{CITY_DIR}/landmarks.json', encoding='utf8')):
+        if 'dress' in spec or spec['model'] not in files: continue  # dress.py makes the first; the rest are packed already
         d = pack(files[spec['model']], spec.get('inside'), spec.get('signs'), spec.get('cut')); out = f"{CITY_DIR}/landmarks/{spec['model']}.npz"; np.savez_compressed(out, **d); total += os.path.getsize(out)
         print(f"{spec['name']}: {len(d['i'])} triangles, {len(d['p'])} corners, {len(d['move'])} moving parts, {os.path.getsize(out) // 1024} KB")
     print(f'{total / 1e6:.1f} MB in all')

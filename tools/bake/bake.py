@@ -22,7 +22,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-import crowns, infrastructure, landmarks
+import crossings, crowns, infrastructure, landmarks
 from aerial import Photos, roof_code
 from roofs import Heights, measure, surface
 
@@ -36,7 +36,7 @@ PHOTOS = Photos(GEO + '/aerial') if BAKE.get('aerial') and os.path.isdir(GEO + '
 LASER = Heights(GEO + '/lidar-fine', GEO + '/lidar') if BAKE.get('lidar') and os.path.isdir(GEO + '/lidar') else None  # the finer of the two where there are both
 Q = 16.0
 for d in 'gfbmlt': os.makedirs(f'{OUT}/{d}', exist_ok=True)
-MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse'])}
+MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse', 'paint'])}
 t0 = time.time()
 def log(*a): print(f'[{time.time() - t0:6.1f}]', *a, flush=True)
 
@@ -78,7 +78,7 @@ def bil(G, x, n):
     i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j
     return (G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b
 def height(x, n): return bil(HG, x, n)
-HG = np.round(landmarks.ground(HG, landmarks.load(CITY_DIR, fwd, height, lambda m: 'level' in m), LASER, GX0, GN0, CELL) * Q) / Q
+HG = np.round(landmarks.ground(HG, landmarks.load(CITY_DIR, fwd, height, lambda m: 'level' in m), LASER, GX0, GN0, CELL) * Q) / Q; HG = np.round(infrastructure.ground(HG, CITY_DIR, fwd, LASER, GX0, GN0, CELL) * Q) / Q
 
 # water levels: lakes, ponds and anything the city lists as fresh stay level; water open to the sea follows the tide
 def water_level(g):
@@ -314,9 +314,16 @@ def ground_tile(tx, ty):
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]
         if cl in (2, 3, 4, 5) and not link:
             for c, s0 in P[k]: ribbon(ov_, c, w + (3.6 if cl < 5 else 2.6), MAT['sidewalk'], height(c[:, 0], c[:, 1]))
-    for k in surf:
+    meet = [c for c in INFRA.crossings if c.paved.intersects(bx)]; under = list(meet)  # crossings drawn as they are: their pavements beneath the streets that end there, the rest over them
+    area_ = lambda g, m, i: drape(ov_, shapely.intersection(g, bx), cells, ct, MAT[m], height, rnd=i)
+    def line_(g, w, m, i):
+        for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 8); ribbon(ov_, c, w, MAT[m], height(c[:, 0], c[:, 1]), i, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+    for k in surf + [None]:
+        while under and (k is None or ROADS[k][1] <= 5): area_(under.pop().paved, 'sidewalk', 0)
+        if k is None: break
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]; info = min(nl, 15) | (16 if one else 0) | (32 if link else 0)
         for c, s0 in P[k]: ribbon(ov_, c, w, mat, height(c[:, 0], c[:, 1]), info, along0=s0)
+    for x_ in meet: crossings.lay(x_.flat, bx, area_, line_)
     for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
         g, kd, w = RUN[k]
         if kd == 'taxiway':
@@ -328,7 +335,11 @@ def ground_tile(tx, ty):
     for k in rl_tree.query(bx, predicate='intersects'):
         g, kd, br, tn, nm, sv = RAILS[k]
         if br: continue
+        for x_ in meet if kd in ('light_rail', 'tram') else []:  # rails let into the road
+            for o in (-.72, .72): line_(shapely.offset_curve(shapely.line_merge(shapely.intersection(g, x_.inlaid)), o), .11, 'paint', crossings.TRACK)
+            g = shapely.difference(g, x_.inlaid)
         for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, 3.0, MAT['rail'], height(c[:, 0], c[:, 1]), 1 if kd in ('light_rail', 'tram') else 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+    for x_ in meet: crossings.lay(x_.cars, bx, area_, line_)
     for tag, arr, tree in (('r', ROADS, rd_tree), ('t', RAILS, rl_tree)):
         for k in tree.query(bx, predicate='intersects'):
             if (tag, k) not in PROF: continue
@@ -411,6 +422,7 @@ for g, btype, nm, ht, lv, rs in L.get('osm_building', []):
 OTREE = STRtree([x[1] for x in OB]) if OB else None
 
 rows = con.execute(f"select height, num_floors, min_height, roof_shape, subtype, class, has_parts, name, wkb from '{GEO}/overture/building.parquet'").fetchall()
+for b_ in BAKE.get('buildings', []): rows.append((b_.get('height'), None, None, None, None, b_.get('class'), False, b_.get('name'), shapely.to_wkb(Polygon([(o_, a_) for a_, o_ in b_['ring']], [[(o_, a_) for a_, o_ in r_] for r_ in b_.get('holes', [])]))))  # what the maps leave out: {"name", "ring" [[lat, lon], ...], "holes", "class", "height"}
 bg = shapely.from_wkb([bytes(r[8]) for r in rows]) if rows else np.array([], dtype=object)
 if len(bg):
     bg = shapely.transform(bg, lambda c: np.column_stack(fwd(c[:, 0], c[:, 1])))
@@ -862,7 +874,7 @@ if __name__ == '__main__':
     if part:  # the rest of the city stands as it was; a tile that is new joins the list
         meta = json.load(open(f'{OUT}/meta.json', encoding='utf8')); new = {k: sorted({tuple(t) for t in v} - {tuple(t) for t in meta['tiles'][k]}) for k, v in man.items()}
         for k, v in new.items(): meta['tiles'][k] += [list(t) for t in v]
-        meta.pop('infrastructure', None); meta.update({'infrastructure': sorted(INFRA.tiles)} if INFRA.on else {}); json.dump(meta, open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
+        meta['mats'] = list(MAT); meta.pop('infrastructure', None); meta.update({'infrastructure': sorted(INFRA.tiles)} if INFRA.on else {}); json.dump(meta, open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
         log('done, those tiles only', dict(tot), {k: len(v) for k, v in man.items()}, 'new', {k: len(v) for k, v in new.items() if v}); sys.exit()
     places = [dict(n=n, k=k, x=round(x), y=round(y)) for x, y, k, n, pop in L['place'] if k in ('city', 'town', 'suburb', 'neighbourhood', 'village', 'hamlet', 'quarter', 'island', 'islet', 'locality', 'square')]
     poi = [dict(n=n, k=f'{k}={v}', x=round(x), y=round(y), a=round(a), w=1 if wd else 0) for x, y, k, v, n, wd, a, oid in L['poi'] if X0 < x < X1 and N0 < y < N1]

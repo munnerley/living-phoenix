@@ -309,8 +309,8 @@
   "category": "geodata",
   "docs": "https://github.com/munnerley/living-phoenix",
   "endpoint": "cities/phoenix/landmarks",
-  "dataType": "3D models: Mountain America Stadium, Desert Financial Arena, Mullett Arena, Hayden Library, Memorial Union, Student Pavilion, Creativity Commons, Walton Center, Biodesign Institute C, Coor Hall, Manzanita Hall and the Nelson Fine Arts Center",
-  "coverage": "12 buildings",
+  "dataType": "3D models of the campus: stadium and arenas, libraries, halls of residence, laboratories, classrooms, plants and parking structures",
+  "coverage": "155 buildings",
   "auth": "none",
   "pricing": "free",
   "rateLimit": "none",
@@ -321,9 +321,9 @@
   "status": "baked",
   "tested": {
    "at": "2026-12-24",
-   "result": "12 of 12 placed: eleven fitted to the laser survey, Mullett Arena to its mapped outline"
+   "result": "155 of 155 placed: 41 models moved, turned and sized to the real building, and 114 buildings given the real outline and surveyed roofs in the colours and window pattern of their model"
   },
-  "limitations": "Simplified models with approximate details, turned and sized to the real buildings and drawn up close only. Mullett Arena is newer than the laser survey, so its height is the model's own. The Nelson Fine Arts Center matches the real roofs only loosely, and the sign on Creativity Commons is illustrative."
+  "limitations": "Simplified models with approximate details, turned and sized to the real buildings and drawn up close only. Mullett Arena, its Locker Annex, Mill Avenue Student Housing and the University Gateway Building are newer than the laser survey, so their heights are the models' own. Eight halls that the maps leave out (Best, Irish and Hayden) were traced from the survey, and the outlines of Mill Avenue Student Housing and the University Gateway Building from the aerial photograph. The Nelson Fine Arts Center matches the real roofs only loosely, and the sign on Creativity Commons is illustrative."
  },
  {
   "id": "infrastructure-models",
@@ -347,6 +347,29 @@
    "result": "all placed; decks at the height of the laser survey"
   },
   "limitations": "Representative models, not surveys of the real structures: positions, lengths and deck heights are the real ones, details are not. The Stack and the Sky Train track are the real ramps and tracks dressed in the manner of the models. The Roosevelt Row panels stand in for murals and copy no real one. Mountains keep their surveyed ground."
+ },
+ {
+  "id": "junction-models",
+  "name": "Models of interchanges and street crossings",
+  "provider": "Phoenix Junctions, supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix",
+  "endpoint": "cities/phoenix/infrastructure.json",
+  "dataType": "3D models of twelve freeway interchanges, from the Stack to SuperRedTan, and six Tempe street crossings, used for their colours and their kinds of piers, signs, lamps, signals and shelters",
+  "coverage": "18 junctions",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "not stated in the files",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-24",
+   "result": "18 of 18 drawn on the real roads"
+  },
+  "limitations": "The models are layout studies, so the ramps, lanes, crosswalks and stops are the real ones from OpenStreetMap and the aerial photographs, dressed in the manner of the models. Ramp heights come from the 2020 laser survey; where a ramp is newer, as at the Broadway Curve, or stands too much hidden, its height is estimated from the clearance it needs. Lamps, signs, signals and the exact lengths of turn lanes are illustrative, and the signals do not change."
  },
  {
   "id": "landfire-vegetation",
