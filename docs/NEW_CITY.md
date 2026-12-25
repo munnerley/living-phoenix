@@ -86,9 +86,11 @@ Then check what it guessed:
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
   [`infrastructure.py`](../tools/bake/infrastructure.py) describes; the same command with that file packs them into `infrastructure/`.
   Here the model is bent to the place: decks take their height from the laser survey, and the real roads, tracks, trains and buses
-  run on them. An interchange with a `"look"` also gets its ground from the survey, so that cuttings and banks are real. Street
-  crossings, under `"crossings"`, are laid out by [`crossings.py`](../tools/bake/crossings.py) from kerbs, lanes and crosswalks you read
-  off an aerial photograph. `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked.
+  run on them. The ground around bridges and interchanges is fitted to the surveyed roads, every street bridge there takes its height from
+  the survey, and the streets that meet a raised road come down from it on a bank, so that all roads join. An interchange with a `"look"`
+  also gets its cuttings and banks from the survey. Street crossings, under `"crossings"`, are laid out by
+  [`crossings.py`](../tools/bake/crossings.py) from kerbs, lanes and crosswalks you read off an aerial photograph.
+  `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked.
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 

@@ -53,58 +53,6 @@ shapely.prepare(big_ocean)
 piers = [g for g, k, fl in L['pier'] if fl != 'yes' and g.area > 20]
 log('water', len(ocean), len(inland), 'piers', len(piers))
 
-# height grid: smooth DTM from Terrarium, water filled from nearest shore
-dtm = np.load(GEO + '/ras/dtm10f.npy'); H10, W10 = dtm.shape; N_END = (TY1 + 1) * TILE
-T10 = Affine(10, 0, GX0, 0, -10, N_END)
-wet_geoms = [g for g in ocean + [g for g, _ in inland] if not g.is_empty]
-wet = rasterize([(g, 1) for g in wet_geoms], out_shape=dtm.shape, transform=T10, dtype='u1', all_touched=True).astype(bool) if wet_geoms else np.zeros(dtm.shape, bool)
-pier_r = rasterize([(g, 1) for g in piers], out_shape=dtm.shape, transform=T10, dtype='u1').astype(bool) if piers else np.zeros_like(wet)
-wet &= ~pier_r
-dtm[pier_r & (dtm < 2.2)] = 2.6
-if wet.any() and (~wet).any():
-    idx = ndimage.distance_transform_edt(wet, return_distances=False, return_indices=True)
-    land10 = dtm[idx[0], idx[1]]
-else:
-    land10 = dtm.copy()
-land10 = ndimage.gaussian_filter(land10, 0.9)
-land10 = np.maximum(land10, 1.15)
-gx = GX0 + np.arange(GW) * CELL; gn = GN0 + np.arange(GH) * CELL
-HG = ndimage.map_coordinates(land10, np.meshgrid((N_END - gn) / 10 - .5, (gx - GX0) / 10 - .5, indexing='ij'), order=1, mode='nearest').astype('f4')
-HG = np.round(HG * Q) / Q
-LOWG = ndimage.minimum_filter(ndimage.gaussian_filter(HG, 1), 13); LOWG = ndimage.gaussian_filter(LOWG, 4)
-log('height grid', HG.shape, float(HG.min()), float(HG.max()))
-def bil(G, x, n):
-    fx = np.clip((np.asarray(x) - GX0) / CELL, 0, GW - 1.001); fn = np.clip((np.asarray(n) - GN0) / CELL, 0, GH - 1.001)
-    i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j
-    return (G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b
-def height(x, n): return bil(HG, x, n)
-HG = np.round(landmarks.ground(HG, landmarks.load(CITY_DIR, fwd, height, lambda m: 'level' in m), LASER, GX0, GN0, CELL) * Q) / Q; HG = np.round(infrastructure.ground(HG, CITY_DIR, fwd, LASER, GX0, GN0, CELL) * Q) / Q
-
-# water levels: lakes, ponds and anything the city lists as fresh stay level; water open to the sea follows the tide
-def water_level(g):
-    b = shapely.get_coordinates(g.exterior if g.geom_type == 'Polygon' else g.geoms[0].exterior); h = height(b[:, 0], b[:, 1]) if len(b) else np.array([2.])
-    p10, p60 = np.percentile(h, [8, 60]); return float(p10), float(p60)
-FRESH = ('Lake', 'Pond', 'Reservoir', 'Lough', 'Loch', 'Lac ', 'Lago') + tuple(BAKE.get('fresh', []))
-def fresh(n): return any(k in (n or '') for k in FRESH)
-W_ITEMS = []
-for g, n in inland:
-    for p in shapely.get_parts(g):
-        lo, hi = water_level(p); tidal = False
-        if not big_ocean.is_empty and lo < 2.2 and p.area > 3000 and p.distance(big_ocean) < 15:
-            tidal = p.buffer(10).intersection(big_ocean).area > 20
-        lvl = None if (hi - lo > 5 and p.area > 60000) else max(0.6, lo - 0.5)
-        W_ITEMS.append((p, lvl, tidal and not fresh(n), n))
-names = [w[3] for w in W_ITEMS if w[2]]; log('tidal inland polys', len(names), [x for x in names if x][:20])
-wt_geo = [w[0] for w in W_ITEMS]
-ocean_parts = [p for g in ocean for p in shapely.get_parts(g)]
-wt_tree, oc_tree, pier_tree = STRtree(wt_geo), STRtree(ocean_parts), STRtree(piers)
-area_order = ['residential', 'commercial', 'industrial', 'campus', 'aerodrome', 'railyard', 'cemetery', 'reserve', 'park', 'golf', 'wetland', 'wood', 'scrub', 'grass', 'beach', 'rock', 'construction', 'parking', 'apron', 'plaza', 'track', 'pitch', 'playground', 'pool']
-DESERT = CITY.get('ground') == 'desert'
-if DESERT: L['area'] = [(g, 'reserve' if c == 'park' and g.area > 1e6 else c, n, s) for g, c, n, s in L['area']]  # a park of a square kilometre is open desert, not lawn
-AREAS = sorted([(p, c) for g, c, n, s in L['area'] for p in shapely.get_parts(g) if p.geom_type == 'Polygon' and p.area > 20], key=lambda a: (area_order.index(a[1]), -a[0].area))
-ar_tree = STRtree([a[0] for a in AREAS])
-log('areas', len(AREAS))
-
 # ------------------------------------------------------------------ roads
 WIDTH = {0: 3.7, 1: 3.6, 2: 3.5, 3: 3.4, 4: 3.2, 5: 3.0, 6: 2.8, 7: 3.0, 8: 2.0, 9: 2.4}
 DEFL = {0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 1, 7: 2, 8: 1, 9: 1}
@@ -136,6 +84,59 @@ RUN = [(g, k, (float(w) if w.replace('.', '').isdigit() else (45 if k == 'runway
 rn_tree = STRtree([r[0] for r in RUN])
 log('roads', len(ROADS), 'rails', len(RAILS), 'runways', len(RUN))
 
+# height grid: smooth DTM from Terrarium, water filled from nearest shore
+dtm = np.load(GEO + '/ras/dtm10f.npy'); H10, W10 = dtm.shape; N_END = (TY1 + 1) * TILE
+T10 = Affine(10, 0, GX0, 0, -10, N_END)
+wet_geoms = [g for g in ocean + [g for g, _ in inland] if not g.is_empty]
+wet = rasterize([(g, 1) for g in wet_geoms], out_shape=dtm.shape, transform=T10, dtype='u1', all_touched=True).astype(bool) if wet_geoms else np.zeros(dtm.shape, bool)
+pier_r = rasterize([(g, 1) for g in piers], out_shape=dtm.shape, transform=T10, dtype='u1').astype(bool) if piers else np.zeros_like(wet)
+wet &= ~pier_r
+dtm[pier_r & (dtm < 2.2)] = 2.6
+if wet.any() and (~wet).any():
+    idx = ndimage.distance_transform_edt(wet, return_distances=False, return_indices=True)
+    land10 = dtm[idx[0], idx[1]]
+else:
+    land10 = dtm.copy()
+land10 = ndimage.gaussian_filter(land10, 0.9)
+land10 = np.maximum(land10, 1.15)
+gx = GX0 + np.arange(GW) * CELL; gn = GN0 + np.arange(GH) * CELL
+HG = ndimage.map_coordinates(land10, np.meshgrid((N_END - gn) / 10 - .5, (gx - GX0) / 10 - .5, indexing='ij'), order=1, mode='nearest').astype('f4')
+HG = np.round(HG * Q) / Q
+LOWG = ndimage.minimum_filter(ndimage.gaussian_filter(HG, 1), 13); LOWG = ndimage.gaussian_filter(LOWG, 4)
+log('height grid', HG.shape, float(HG.min()), float(HG.max()))
+def bil(G, x, n):
+    fx = np.clip((np.asarray(x) - GX0) / CELL, 0, GW - 1.001); fn = np.clip((np.asarray(n) - GN0) / CELL, 0, GH - 1.001)
+    i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j
+    return (G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b
+def height(x, n): return bil(HG, x, n)
+HG = np.round(landmarks.ground(HG, landmarks.load(CITY_DIR, fwd, height, lambda m: 'level' in m), LASER, GX0, GN0, CELL) * Q) / Q; HG = np.round(infrastructure.ground(HG, CITY_DIR, fwd, LASER, GX0, GN0, CELL) * Q) / Q
+HG = np.round(infrastructure.fit(HG, CITY_DIR, fwd, LASER, [(r[0], r[1], r[3], r[4], r[5]) for r in ROADS], GX0, GN0, CELL) * Q) / Q
+
+# water levels: lakes, ponds and anything the city lists as fresh stay level; water open to the sea follows the tide
+def water_level(g):
+    b = shapely.get_coordinates(g.exterior if g.geom_type == 'Polygon' else g.geoms[0].exterior); h = height(b[:, 0], b[:, 1]) if len(b) else np.array([2.])
+    p10, p60 = np.percentile(h, [8, 60]); return float(p10), float(p60)
+FRESH = ('Lake', 'Pond', 'Reservoir', 'Lough', 'Loch', 'Lac ', 'Lago') + tuple(BAKE.get('fresh', []))
+def fresh(n): return any(k in (n or '') for k in FRESH)
+W_ITEMS = []
+for g, n in inland:
+    for p in shapely.get_parts(g):
+        lo, hi = water_level(p); tidal = False
+        if not big_ocean.is_empty and lo < 2.2 and p.area > 3000 and p.distance(big_ocean) < 15:
+            tidal = p.buffer(10).intersection(big_ocean).area > 20
+        lvl = None if (hi - lo > 5 and p.area > 60000) else max(0.6, lo - 0.5)
+        W_ITEMS.append((p, lvl, tidal and not fresh(n), n))
+names = [w[3] for w in W_ITEMS if w[2]]; log('tidal inland polys', len(names), [x for x in names if x][:20])
+wt_geo = [w[0] for w in W_ITEMS]
+ocean_parts = [p for g in ocean for p in shapely.get_parts(g)]
+wt_tree, oc_tree, pier_tree = STRtree(wt_geo), STRtree(ocean_parts), STRtree(piers)
+area_order = ['residential', 'commercial', 'industrial', 'campus', 'aerodrome', 'railyard', 'cemetery', 'reserve', 'park', 'golf', 'wetland', 'wood', 'scrub', 'grass', 'beach', 'rock', 'construction', 'parking', 'apron', 'plaza', 'track', 'pitch', 'playground', 'pool']
+DESERT = CITY.get('ground') == 'desert'
+if DESERT: L['area'] = [(g, 'reserve' if c == 'park' and g.area > 1e6 else c, n, s) for g, c, n, s in L['area']]  # a park of a square kilometre is open desert, not lawn
+AREAS = sorted([(p, c) for g, c, n, s in L['area'] for p in shapely.get_parts(g) if p.geom_type == 'Polygon' and p.area > 20], key=lambda a: (area_order.index(a[1]), -a[0].area))
+ar_tree = STRtree([a[0] for a in AREAS])
+log('areas', len(AREAS))
+
 # bridge deck profiles: smooth gentle arch above terrain/water (no LiDAR HAG needed)
 def profile(g, br, cl=3):
     ll = g.length; m = max(2, int(math.ceil(ll / 8)) + 1); s = np.linspace(0, ll, m)
@@ -143,7 +144,7 @@ def profile(g, br, cl=3):
     if not br: return s, p, z
     u = s / max(ll, 1e-6)
     arch = np.sin(u * math.pi) * min(3.8 if cl <= 2 else 2.2, max(0.8, ll * 0.04))
-    return s, p, np.maximum(z + 0.6, z + arch)
+    return s, p, z + np.maximum(arch, 0.1 + 0.5 * np.minimum(1, np.minimum(s, ll - s) / min(14, ll / 2)))  # level with the road at both its ends
 PROF = {}
 for i, r in enumerate(ROADS):
     if r[4]: PROF[('r', i)] = list(profile(r[0], True, r[1]))
