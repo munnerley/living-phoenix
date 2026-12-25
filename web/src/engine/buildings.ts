@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { COMMON_FRAG, COMMON_VERT, U } from './env.ts';
+import { COMMON_FRAG, COMMON_VERT, FAR_MASKED, U } from './env.ts';
 
 const VERT = COMMON_VERT + /* glsl */ `
 attribute vec4 pos4; attribute vec4 attr; attribute vec4 yr4; uniform float uYear; varying vec3 vW; varying vec3 vP; varying float vH; varying vec4 vA; varying vec2 vL;
@@ -89,5 +89,10 @@ export function buildingMaterial(far: boolean) {
 /** Depth-only material used by the shadow pass for static meshes. */
 export const depthMaterial = new THREE.ShaderMaterial({
   uniforms: { uYear: U.uYear }, vertexShader: 'attribute vec4 pos4; attribute vec4 yr4; uniform float uYear; void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(pos4.xyz,1.); if(floor(yr4.x*255.+.5)+floor(yr4.y*255.+.5)*256.>uYear) gl_Position=vec4(2.,2.,2.,1.); }', fragmentShader: 'void main(){}', side: THREE.DoubleSide, colorWrite: false,
+  polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2,
+});
+/** The same for a far block: where near tiles stand in for it, it is not seen, and so must not shade them. Its roofs are coarser, and their shadows would flicker on the real ones. */
+export const farDepthMaterial = new THREE.ShaderMaterial({
+  uniforms: { uYear: U.uYear, uMaskLo: { value: 0 } }, vertexShader: depthMaterial.vertexShader.replace('void main(){', 'varying vec2 vL; void main(){ vL=pos4.xz*2047.9375;'), fragmentShader: `precision highp float; uniform float uMaskLo; varying vec2 vL; ${FAR_MASKED} void main(){ if(farMasked(vL,uMaskLo)) discard; }`, side: THREE.DoubleSide, colorWrite: false,
   polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 2,
 });

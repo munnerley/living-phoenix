@@ -100,11 +100,35 @@ def without(g, marks):
     rest = g.difference(shapely.union_all([w.buffer(.6) for w in whole])); keep = [p for p in shapely.get_parts(rest) if p.geom_type == 'Polygon' and p.area > 60 and not p.buffer(-3).is_empty]  # not the slivers where the model is a little narrower
     return shapely.union_all([p.buffer(-1.5).buffer(1.5, join_style='mitre') for p in keep]) if keep else None
 
+def layered(F, N, hue, I, most=6):
+    """The corners in whole steps, with every thin layer kept clear of what it lies on. Paint on a field or bricks on a path stand a centimetre or two above
+    their ground in a model, or not at all, and once rounded both can be in one plane, where they flicker. The one that was above stays above, and if
+    neither was, the colour there is less of. F and N are corners and normals, hue what tells one surface from another."""
+    P = np.round(F).astype(float); T = F[I]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); area = np.linalg.norm(n, axis=1) / 2; axis = np.abs(n).argmax(1); out = np.sign(N[I[:, 0], axis]); h = np.unique(hue, axis=0, return_inverse=True)[1].ravel()[I[:, 0]]; size = np.bincount(h, area)
+    def plane(t, a, e): u, v = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; d = u[:, e[0]] * v[:, e[1]] - u[:, e[1]] * v[:, e[0]]; x = (u[:, a] * v[:, e[1]] - v[:, a] * u[:, e[1]]) / d; y = (v[:, a] * u[:, e[0]] - u[:, a] * v[:, e[0]]) / d; return np.column_stack([x, y, t[:, 0, a] - x * t[:, 0, e[0]] - y * t[:, 0, e[1]]])
+    for a in range(3):
+        e = [b for b in range(3) if b != a]
+        for side in (-1, 1):
+            k = np.flatnonzero((axis == a) & (out == side) & (np.abs(n[:, a]) > 200))
+            if len(k) < 2: continue
+            g = shapely.polygons(T[k][:, :, e]); i, j = shapely.STRtree(g).query(g, predicate='intersects'); hi, hj = h[k[i]], h[k[j]]; lo, up = T[k][:, :, a].min(1), T[k][:, :, a].max(1)
+            m = ((size[hi] > size[hj]) | ((size[hi] == size[hj]) & (hi < hj))) & (hi != hj) & (lo[i] < up[j] + 3) & (lo[j] < up[i] + 3); i, j = i[m], j[m]; both = shapely.intersection(g[i], g[j]); m = shapely.area(both) > 200; i, j, both = i[m], j[m], both[m]
+            if not len(i): continue
+            xy, w = shapely.get_coordinates(both, return_index=True)
+            def gap(P):
+                c = plane(P[I[k]], a, e); c = (c[j] - c[i])[w]; d = side * (c[:, 0] * xy[:, 0] + c[:, 1] * xy[:, 1] + c[:, 2]); low, high = np.full(len(i), 1e9), np.full(len(i), -1e9); np.minimum.at(low, w, d); np.maximum.at(high, w, d); return low, high
+            low, high = gap(F); under = low + high < -1.5; layer = (high - low < 4) & (np.abs(low + high) < 8); gone = np.zeros(len(P))
+            for _ in range(12):
+                low, high = gap(P); clash = layer & (low < .9) & (high > -.9)
+                if not clash.any(): break
+                lift = np.zeros(len(P)); t = np.where(under, i, j)[clash]; need = np.ceil(np.where(under, 1 + high, 1 - low)[clash] - .1); np.maximum.at(lift, I[k[t]], need[:, None]); lift = np.minimum(lift, most - gone); gone += lift; P[:, a] += side * lift
+    return P
+
 def sections(marks, tx, ty):
     """The landmarks of a tile: what goes in its head, and its arrays. Each has its own origin, given in metres from the middle of the tile."""
     head, L = [], {'lp': [], 'ln': [], 'lc': [], 'li': []}; v = t = 0
     for m in marks:
-        P = np.column_stack([np.round(m.p[:, 0] * Q), np.round(m.p[:, 2] * Q), np.round(-m.p[:, 1] * Q)]); N = np.round(m.nn[:, [0, 2, 1]] * [1, 1, -1] * 127 + 128)
+        P = layered(np.column_stack([m.p[:, 0], m.p[:, 2], -m.p[:, 1]]) * Q, m.nn[:, [0, 2, 1]] * [1, 1, -1], m.c[:, :4], m.i.astype(int)); N = np.round(m.nn[:, [0, 2, 1]] * [1, 1, -1] * 127 + 128)
         head.append({'n': m.name, **({'of': m.of} if hasattr(m, 'of') else {}), 'at': [round(m.x - tx * 1000 - 500, 2), round(m.z, 2), round(-(m.n - ty * 1000 - 500), 2)], 'v': [v, len(P)], 'i': [t, m.i.size], 'top': round(m.top, 1), **({'move': [[round(float(a), 2) for a in (q[0], q[2], -q[1])] for q in m.move], 'secs': m.secs} if len(m.move) else {})})
         L['lp'].append(np.clip(P, -32767, 32767).astype('i2')); L['ln'].append(np.column_stack([N, m.c[:, 4]]).astype('u1')); L['lc'].append(m.c[:, :4]); L['li'].append(m.i.ravel().astype('u4')); v += len(P); t += m.i.size
     return head, {k: np.concatenate(a) for k, a in L.items()}

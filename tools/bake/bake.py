@@ -419,6 +419,22 @@ bt = np.floor(cent / TILE).astype(int) if len(bg) else np.zeros((0, 2), int)
 BYT = collections.defaultdict(list)
 for k, (a, b) in enumerate(bt): BYT[(int(a), int(b))].append(k)
 BAREA = shapely.area(bg) if len(bg) else np.zeros(0)
+def apart(tx, ty, ks):
+    """The outlines of a tile that share ground with another, as {k: (what is left of it or None, the name of the one it lies in)}. The maps draw some buildings
+    twice, or a solar roof over a garage as an outline of its own, and the survey finds the same height for both: two roofs in one place, which flicker. So
+    such ground goes to the smaller outline, and is cut out of the larger."""
+    near = np.array([k for a in (-1, 0, 1) for b in (-1, 0, 1) for k in BYT.get((tx + a, ty + b), ())]); out = {}
+    if not len(ks) or not len(near): return out
+    i, j = STRtree(bg[near]).query(bg[ks], predicate='intersects'); i, j = np.array(ks)[i], near[j]; two = i != j; i, j = i[two], j[two]
+    if not len(i): return out
+    sound = lambda g: np.where(shapely.is_valid(g), g, shapely.buffer(g, 0)); common = shapely.area(shapely.intersection(sound(bg[i]), sound(bg[j]))); two = (common > 1) & (BAREA[j] >= 12); i, j, common = i[two], j[two], common[two]  # what is smaller than that is not drawn
+    for k in np.unique(i):
+        m = i == k; first = (BAREA[j[m]] < BAREA[k]) | ((BAREA[j[m]] == BAREA[k]) & (j[m] < k)); g = sound(bg[k:k + 1])[0]; around = j[m][~first & (common[m] > .9 * BAREA[k])]
+        if first.any():
+            g = g.difference(shapely.union_all(sound(bg[j[m][first]]))); g = g.buffer(-.4, join_style='mitre').buffer(.4, join_style='mitre').intersection(g)  # without the threads where two outlines of one building differ a little
+            keep = [p for p in polys(g) if p.area > 12 and not p.buffer(-.75).is_empty]; g = shapely.union_all(keep) if keep else None
+        out[int(k)] = g, next((rows[a][7] for a in around[np.argsort(BAREA[around])] if rows[a][7]), None)
+    return out
 log('overture buildings', len(rows), 'osm buildings', len(OB), 'areas', len(HOODS))
 
 def hood_at(x, n):
@@ -616,10 +632,10 @@ def building_tile(tx, ty):
         if name: k = names.setdefault(name, len(names) + 1)
         info.append([round((x_0 - ox) * 4), round((n_0 - on) * 4), round((x_1 - ox) * 4), round((n_1 - on) * 4), round(z0 * 4), round(top * 4), k])
 
-    ks = BYT.get((tx, ty), []); seen = {}
-    if PHOTOS is not None and ks: c = PHOTOS.roofs(tx, ty, [bg[k] for k in ks]); seen = {k: int(roof_code(c[j])[0]) for j, k in enumerate(ks) if np.isfinite(c[j, 0])}
+    ks = BYT.get((tx, ty), []); seen = {}; cut = apart(tx, ty, ks) if LASER is not None else {}; ks = [k for k in ks if k not in cut or cut[k][0] is not None]; outline = lambda k: cut[k][0] if k in cut else bg[k]
+    if PHOTOS is not None and ks: c = PHOTOS.roofs(tx, ty, [outline(k) for k in ks]); seen = {k: int(roof_code(c[j])[0]) for j, k in enumerate(ks) if np.isfinite(c[j, 0])}
     for k in ks:
-        hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
+        hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = outline(k); name = name or cut.get(k, (0, None))[1]; x, n = cent[k]
         if BAREA[k] < 12: continue
         bld_geoms.append(g)
         osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
