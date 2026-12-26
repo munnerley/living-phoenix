@@ -40,7 +40,7 @@
    "lat": 33.548028,
    "lon": -111.569577,
    "accuracyM": 120,
-   "description": "The island between the two channels of the river at the mouth of Bulldog Canyon. The island is confirmed; neither name was found in a published source.",
+   "description": "The island between two channels of the river at the mouth of Bulldog Canyon. Pinball Rapid is in the left one.",
    "photos": [],
    "sources": [
     {
@@ -135,7 +135,7 @@
    "lat": 33.554763,
    "lon": -111.575794,
    "accuracyM": 30,
-   "description": "Day use area on the left bank just below the Bush Highway bridge. The position is where people reach the water, not the parking lot.",
+   "description": "A day use area on the left bank, just below the Bush Highway bridge. The mark is where people reach the water, not the parking lot.",
    "photos": [],
    "sources": [
     {
@@ -166,7 +166,7 @@
    "lat": 33.548416,
    "lon": -111.604134,
    "accuracyM": 40,
-   "description": "A gated, private ramp used by outfitters. It is not open to the public.",
+   "description": "A gated, private ramp that tour companies use. It is not open to the public.",
    "photos": [],
    "sources": [
     {
@@ -190,6 +190,7 @@
     }
    ],
    "verified": "2026-12-25",
+   "private": true,
    "model": null
   },
   {

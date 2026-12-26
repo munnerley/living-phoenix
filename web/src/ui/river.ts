@@ -2,6 +2,7 @@ import type { Entity } from '../../../shared/model.ts';
 import { CITY } from '../../../shared/city.ts';
 import { asOf, before, dayAgo, isStale, trend, TREND_HOURS, type Flow } from '../../../shared/river.ts';
 import { HM, LOCALE, METRIC, speed, temp } from '../../../shared/units.ts';
+import type { AccessInfo, Landmark } from '../../../shared/landmark.ts';
 import { ago, dayKey, fDay, fTime, h, safeUrl } from './dom.ts';
 
 /** What the card of a river gauge or a river access point needs from the page around it. */
@@ -49,8 +50,36 @@ function reading(e: Entity | undefined, c: RiverCard, color: string): (Node | nu
   ];
 }
 
+/** A short distance on foot, to the nearest 10 m or 50 ft. */
+const near = (m: number) => (METRIC ? `${Math.max(1, Math.round(m / 10)) * 10} m` : `${Math.max(1, Math.round((m * 3.281) / 50)) * 50} ft`);
+const dl = (...rows: (Node | null)[]) => h('dl', {}, ...rows.filter((n): n is Node => !!n));
+
+/** Where a boat goes in, and where the car stays: two places, and the mark on the map is the first one where it is known. */
+function reach(e: Entity, a: AccessInfo, c: RiverCard): (Node | null)[] {
+  const lot = { ...e, ...a.parking };
+  return [h('h3', { class: 'part' }, 'Getting to the water'), h('p', { class: 'detail' }, a.note), dl(
+    c.row('Shore', a.shoreM === null ? 'Not confirmed. The mark is in the middle of the site.' : `Marked at the water, to within about ${near(a.shoreM)}`),
+    c.row('Parking', h('span', {}, a.shoreM === null ? '' : `${near(Math.hypot((e.lat - lot.lat) * 110912, (e.lon - lot.lon) * 111320 * Math.cos((e.lat * Math.PI) / 180)))} away. `, h('button', { class: 'lk', onclick: () => c.go(lot) }, 'Show the lot'))),
+  )];
+}
+
+const KIND: Record<Landmark['kind'], string> = { rapid: 'Rapid', island: 'Island', bend: 'Bend in the river', cliff: 'Cliffs', tree: 'Landmark tree', access: 'River access', confluence: 'Where two rivers meet' };
+/** The card for a named place on the river. It says how sure the position is, and rates nothing. */
+function landmarkCard(e: Entity, l: Omit<Landmark, 'lat' | 'lon'>, c: RiverCard): (Node | null)[] {
+  return [
+    h('p', { class: 'kick' }, KIND[l.kind] ?? 'River landmark'), h('h2', {}, e.label), l.aliases.length ? h('p', { class: 'sub' }, `Also called ${l.aliases.join(', ')}`) : null, h('p', { class: 'detail' }, l.description),
+    ...l.photos.map((p) => h('figure', {}, h('img', { src: p.file, alt: e.label, loading: 'lazy' }), h('figcaption', {}, [p.credit, p.license, p.taken].filter(Boolean).join(' · ')))),
+    dl(c.row('Position', `${l.status === 'verified' ? 'Confirmed' : 'Probable'}${l.accuracyM ? `, to within about ${near(l.accuracyM)}` : ''}`), l.nameFound ? null : c.row('Name', 'In local use. No published source was found for it.'), l.private ? c.row('Access', 'Private') : null, c.row('Checked', l.verified ? new Date(`${l.verified}T12:00:00Z`).toLocaleDateString(LOCALE, { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' }) : null)),
+    l.history ? h('h3', { class: 'part' }, 'Reported in the past') : null, l.history ? h('p', { class: 'detail' }, l.history) : null,
+    h('div', { class: 'acts' }, h('button', { onclick: () => c.go(e) }, 'Go there')),
+    h('h3', { class: 'part' }, 'Based on'), h('ul', { class: 'from' }, ...l.sources.map((s) => { const u = safeUrl(s.url); return h('li', {}, u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, s.name) : s.name, `: ${s.says}`); })),
+    h('p', { class: 'note' }, 'Checked against maps, photographs and guides, not on the river. Rivers move: channels, rocks and branches may have changed since.'),
+  ];
+}
+
 /** The card for anything in the River conditions layer. */
 export function riverCard(e: Entity, c: RiverCard): (Node | null)[] {
+  if (e.props.landmark) return landmarkCard(e, e.props.landmark as Landmark, c);
   const p = e.props as any, site = e.kind === 'place', url = safeUrl(p.url), w = c.weather?.at[p.wx], link = (href: string | undefined, text: string) => (href ? h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text) : null);
   const ids: string[] = site ? (p.gauges ?? []) : [e.id], G = ids.map((id) => [id, c.entity(id)] as const), src = G.find(([, g]) => g)?.[1], body: (Node | null)[] = [];
   if (site && ids.length > 1) body.push(h('p', { class: 'detail' }, 'No gauge measures the river here. These are the nearest gauges on the two rivers that meet beside this place. They are separate readings, not a total.'));
@@ -61,10 +90,10 @@ export function riverCard(e: Entity, c: RiverCard): (Node | null)[] {
   }
   const rows = [!site && p.stageFt != null ? c.row('Gauge height', `${p.stageFt} ft`) : null, w ? c.row('Wind', h('span', {}, `${speed(w.windMps)} from the ${c.compass(w.windDir)}`, h('small', {}, ' estimated'))) : null, w ? c.row('Air', h('span', {}, `${temp(w.tempC)}${METRIC ? 'C' : 'F'}`, h('small', {}, ' estimated'))) : null].filter((n): n is Node => !!n);
   return [
-    h('p', { class: 'kick' }, site ? 'River access' : 'River gauge'), h('h2', {}, e.label), site && p.note ? h('p', { class: 'detail' }, p.note) : null, ...body,
+    h('p', { class: 'kick' }, site ? 'River access' : 'River gauge'), h('h2', {}, e.label), site && p.note ? h('p', { class: 'detail' }, p.note) : null, ...(site && p.access ? reach(e, p.access as AccessInfo, c) : []), ...body,
     site && rows.length ? h('h3', { class: 'part' }, 'Weather by the river') : null, h('dl', {}, ...rows),
     h('div', { class: 'acts' }, h('button', { onclick: () => c.go(e) }, 'Go there'), link(url, site ? 'Forest Service page' : 'Official USGS gauge')),
     src ? c.prov(src.source, Math.max(...G.map(([, g]) => (g?.props.flow as Flow | undefined)?.t ?? 0)), 'observed') : null, w ? c.prov('river-weather', c.weather!.t, 'estimated') : null,
-    h('p', { class: 'note' }, `Flow is what the gauge measured, and is provisional until USGS reviews it. Wind and temperature come from a weather model. The streaks on the water are simulated: more of them means more measured flow, but their speed is not the river's. Dotted gray streaks mark water that no gauge measures.`),
+    h('p', { class: 'note' }, `Flow is what the gauge measured, and is provisional until USGS reviews it. Wind and temperature come from a weather model. The streaks on the water are simulated: more of them means more measured flow, but their speed is not the river's. Dotted gray streaks mark water that no gauge measures, such as a side channel: how the flow divides around an island is not known.`),
   ];
 }

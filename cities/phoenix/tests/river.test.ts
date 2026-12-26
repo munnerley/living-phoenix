@@ -9,7 +9,8 @@ import { asOf, dayAgo, density, isStale, STALE_MS, trend } from '../../../shared
 import { toX, toZ } from '../../../shared/geo.ts';
 import { decodeHeight } from '../../../web/src/engine/codec.ts';
 import { layerOfEntity } from '../../../web/src/live/layers.ts';
-import feeds, { GAUGES, history, latest, SITES } from '../adapters/env/river.ts';
+import feeds, { GAUGES, history, latest } from '../adapters/env/river.ts';
+import { places, SITES } from '../adapters/env/river-landmarks.ts';
 
 const NOW = Date.parse('2026-12-25T23:40:00Z'), H = 3600e3, iso = (t: number) => new Date(t).toISOString().replace('.000Z', '+00:00');
 /** A row the way the USGS service sends it: values are strings, times are UTC. */
@@ -93,9 +94,9 @@ describe('river feed', () => {
     const r = await poll((u) => (u.includes('latest-continuous') ? { features: [row('09502000', '00060', now() - 9 * H, '5.2')] } : { features: [] })), e = r.get('salt-river:USGS-09502000')!;
     expect(e.t).toBe(now() - 9 * H); expect(isStale((e.props.flow as any).t, Date.now())).toBe(true);
   });
-  it('reports a failure when no gauge answers, and still shows the access points', async () => { const r = await poll(() => ({ features: [] })); expect(r.error?.message).toMatch(/no current reading/); expect(r.all.filter((e) => e.kind === 'place')).toHaveLength(7); });
-  it('never adds two gauges together: a place on the river below the Verde lists both and has no flow of its own', async () => {
-    const r = await poll(usual); for (const s of ['granite-reef', 'phon-d-sutton']) { const p = r.get('salt-river:site-' + s)!.props; expect(p.gauges).toEqual(['salt-river:USGS-09502000', 'salt-river:USGS-09511300']); expect(p.flow).toBeUndefined(); }
+  it('reports a failure when no gauge answers, and the access points do not depend on it', async () => { const r = await poll(() => ({ features: [] })); expect(r.error?.message).toMatch(/no current reading/); expect(r.all.filter((e) => e.kind === 'place')).toHaveLength(0); expect(places()).toHaveLength(7); });
+  it('never adds two gauges together: a place on the river below the Verde lists both and has no flow of its own', () => {
+    for (const s of ['granite-reef', 'phon-d-sutton']) { const p = places().find((e) => e.id === 'river-landmarks:site-' + s)!.props; expect(p.gauges).toEqual(['salt-river:USGS-09502000', 'salt-river:USGS-09511300']); expect(p.flow).toBeUndefined(); }
   });
   it('marks the weather there as estimated, because it comes from a model', async () => {
     const at = { current: { time: now() / 1000, temperature_2m: 16.8, wind_speed_10m: 1.65, wind_direction_10m: 247 } }, r = await poll(() => [at, at, at], 'river-weather');

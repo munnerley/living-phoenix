@@ -55,7 +55,7 @@
   "docs": "https://api.waterdata.usgs.gov/ogcapi/v0/",
   "endpoint": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/latest-continuous/items and /continuous/items",
   "dataType": "OGC API GeoJSON",
-  "coverage": "Four stations: Salt River below Stewart Mountain Dam (09502000) and at Priest Drive (09512165); Verde River below Bartlett Dam (09510000) and near Scottsdale (09511300). Also seven day use areas on the Lower Salt River, at coordinates published by the Tonto National Forest",
+  "coverage": "Four stations: Salt River below Stewart Mountain Dam (09502000) and at Priest Drive (09512165); Verde River below Bartlett Dam (09510000) and near Scottsdale (09511300)",
   "auth": "optional USGS_API_KEY",
   "pricing": "free",
   "rateLimit": "not published without a key; two requests every 15 min, for all stations together",
@@ -71,6 +71,30 @@
   "limitations": "Provisional data. No gauge measures the Salt River between the mouth of the Verde and Granite Reef Dam, so no flow is given there. The river at Priest Drive is dry or nearly so for much of the year.",
   "adapter": "cities/phoenix/adapters/env/river.ts",
   "activation": "USGS_API_KEY raises the limit (optional)"
+ },
+ {
+  "id": "river-landmarks",
+  "name": "Lower Salt River landmarks",
+  "provider": "OpenStreetMap contributors, USDA and paddling guides",
+  "category": "water",
+  "docs": "https://www.openstreetmap.org/copyright",
+  "endpoint": "cities/phoenix/river-landmarks.json",
+  "dataType": "JSON kept with the city",
+  "coverage": "Ten named places from Stewart Mountain Dam to the mouth of the Verde; the ones that nothing locates are not shown. Also the seven day use areas listed by the Tonto National Forest, each marked where it meets the water, with its parking lot apart",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "manual",
+  "observedLatency": null,
+  "license": "Map data ODbL; positions read from USDA NAIP photographs, public domain; facts from guides, credited on each place",
+  "class": "static",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "6 of 10 places located, 6 of 7 shore positions read"
+  },
+  "limitations": "Checked against maps, photographs and guides, not on the river. Past hazards are quoted as history, not as current conditions.",
+  "adapter": "cities/phoenix/adapters/env/river-landmarks.ts"
  },
  {
   "id": "river-weather",

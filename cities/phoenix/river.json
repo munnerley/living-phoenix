@@ -1,8 +1,10 @@
 {
-  "about": "The Salt and Verde rivers near Mesa. Line: OpenStreetMap contributors (ODbL). Width: measured from USDA NAIP aerial photographs of 2025 where they are to hand, and the median of those elsewhere, so approximate there. Written by tools/bake/river.py from cities/phoenix/river.json. x and n are metres east and north of the city's centre; line is x, n, width, x, n, width, ... going downstream.",
+  "about": "The Salt and Verde rivers near Mesa. Line: OpenStreetMap contributors (ODbL). Width: measured from USDA NAIP aerial photographs of 2025 where they are to hand, and the median of those elsewhere, so approximate there. A reach with a branch is a side channel of the reach it names; its width is measured from one photograph at Bulldog Island and assumed to be about the same at Coon Bluff. Written by tools/bake/river.py from cities/phoenix/river.json. x and n are metres east and north of the city's centre; line is x, n, width, x, n, width, ... going downstream.",
   "reaches": [
     { "id": "salt", "name": "Salt River", "gauge": "salt-river:USGS-09502000", "way": 72826685, "from": [50009, 13087], "to": [38433, 10962], "color": "#3f9fe0" },
     { "id": "verde", "name": "Verde River", "gauge": "salt-river:USGS-09511300", "way": 194870698, "from": [37500, 14720], "to": [38433, 10962], "color": "#6fa03a" },
-    { "id": "below", "name": "Salt River below the Verde", "way": 72826685, "from": [38433, 10962], "to": [35665, 7482], "color": "#b9bcc0", "pool": [37531, 8997, 398.4] }
+    { "id": "below", "name": "Salt River below the Verde", "way": 72826685, "from": [38433, 10962], "to": [35665, 7482], "color": "#b9bcc0", "pool": [37531, 8997, 398.4] },
+    { "id": "bulldog", "name": "Salt River, left channel at Bulldog Island", "branch": "salt", "way": 957948759, "from": [47683, 11195], "to": [46609, 11133], "width": 15, "color": "#b9bcc0" },
+    { "id": "coon-bluff", "name": "Salt River, left channel at Coon Bluff", "branch": "salt", "way": 1319744640, "from": [39937, 11164], "to": [39414, 11069], "width": 15, "color": "#b9bcc0" }
   ]
 }

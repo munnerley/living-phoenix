@@ -4,7 +4,7 @@ import type { Entity } from '../../../../shared/model.ts';
 import type { Flow } from '../../../../shared/river.ts';
 
 /**
- * The Salt and Verde rivers, from four USGS gauges, and the places people reach the water on the Lower Salt.
+ * The Salt and Verde rivers, from four USGS gauges. The places people reach the water at are in river-landmarks.ts.
  *
  * At Priest Drive, below Tempe Town Lake, the bed is dry or nearly so for most of the year; it runs when the dams upstream
  * release water or a storm fills the washes. The other three are above Granite Reef Dam, where the river runs all year.
@@ -17,22 +17,6 @@ export const GAUGES = [
   { site: '09511300', name: 'Verde River near Scottsdale', lat: 33.558656, lon: -111.669304, wx: 'corridor' },
   { site: '09510000', name: 'Verde River below Bartlett Dam', lat: 33.808289, lon: -111.661911, wx: 'bartlett' },
 ];
-const SALT = 'salt-river:USGS-09502000', VERDE = 'salt-river:USGS-09511300', TONTO = 'https://www.fs.usda.gov/r03/tonto/recreation/';
-/**
- * Day use areas of the Tonto National Forest, at the coordinates the forest publishes on each one's page (read 25 December
- * 2026), checked against OpenStreetMap. That is the middle of the site, not the exact spot where a boat goes in. The icon
- * tells which stretch a place is on: a kayak above the mouth of the Verde, a paddleboard from there down.
- */
-export const SITES: { id: string; name: string; lat: number; lon: number; page: string; icon: 'kayak' | 'paddleboard'; gauges: string[]; note?: string }[] = [
-  { id: 'water-users', name: 'Water Users', lat: 33.555518, lon: -111.543833, page: 'water-users-day-use-area', icon: 'kayak', gauges: [SALT] },
-  { id: 'blue-point', name: 'Blue Point', lat: 33.555298, lon: -111.573748, page: 'blue-point-day-use-area', icon: 'kayak', gauges: [SALT] },
-  { id: 'pebble-beach', name: 'Pebble Beach', lat: 33.552669, lon: -111.574027, page: 'pebble-beach-day-use-area', icon: 'kayak', gauges: [SALT] },
-  { id: 'goldfield', name: 'Goldfield', lat: 33.553663, lon: -111.621131, page: 'goldfield-day-use-area', icon: 'kayak', gauges: [SALT] },
-  { id: 'coon-bluff', name: 'Coon Bluff', lat: 33.546914, lon: -111.644048, page: 'raccoon-bluff-day-use-area', icon: 'kayak', gauges: [SALT], note: 'The Forest Service now lists this site as Raccoon Bluff.' },
-  { id: 'phon-d-sutton', name: 'Phon D. Sutton', lat: 33.546971, lon: -111.657151, page: 'phon-d-sutton-day-use-area', icon: 'paddleboard', gauges: [SALT, VERDE], note: 'The Verde joins the Salt just below this site.' },
-  { id: 'granite-reef', name: 'Granite Reef', lat: 33.513783, lon: -111.682901, page: 'granite-reef-day-use-area', icon: 'paddleboard', gauges: [SALT, VERDE] },
-];
-
 const API = 'https://api.waterdata.usgs.gov/ogcapi/v0/collections/', IDS = GAUGES.map((g) => 'USGS-' + g.site).join(','), H = 3600e3;
 interface Reading { t: number; v: number }
 /** Rows of the USGS service as numbers. Missing values, error codes (-999999) and words such as "Ice" are left out. */
@@ -56,15 +40,12 @@ export function history(features: any[] | undefined, now: number): Map<string, F
   return out;
 }
 
-const places = (): Entity[] => SITES.map((s) => ({ id: 'salt-river:site-' + s.id, kind: 'place', source: 'salt-river', basis: 'observed', label: s.name, lat: s.lat, lon: s.lon, t: Date.UTC(2026, 11, 25), props: { icon: s.icon, gauges: s.gauges, wx: 'corridor', ...(s.note ? { note: s.note } : {}), url: TONTO + s.page } }));
-
 const gauges = defineAdapter({
   id: 'salt-river',
   intervalMs: 15 * 60e3,
   staleAfterMs: 3 * H,
   optional: ['USGS_API_KEY'],
   async poll(ctx) {
-    ctx.setEntities(places(), 'sites');
     const key = ctx.secret('USGS_API_KEY'), opts = { timeoutMs: 45000, headers: key ? { 'x-api-key': key } : ({} as Record<string, string>) }, now = Date.now();
     const since = new Date(Math.floor((now - 24.5 * H) / 900e3) * 900e3).toISOString().slice(0, 19) + 'Z';
     const [a, b] = await Promise.allSettled([
