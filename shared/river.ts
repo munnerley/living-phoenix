@@ -34,7 +34,7 @@ export function dayAgo(hist: Flow['hist']): number | null {
   const was = median(v); return differs(was, is) ? was : null;
 }
 
-/** How densely to draw particles on a river, 0 to 1, from its measured flow. Null where nothing is measured. The scale is
+/** How densely to draw streaks on a river, 0 to 1, from its measured flow. Null where nothing is measured. The scale is
  * logarithmic, since the same river carries 5 cfs in winter and over 1,000 in summer. It is a picture, not a quantity. */
 export function density(cfs: number | null | undefined): number | null {
   return typeof cfs === 'number' && Number.isFinite(cfs) ? Math.min(1, Math.log10(1 + Math.max(0, cfs)) / Math.log10(3001)) : null;

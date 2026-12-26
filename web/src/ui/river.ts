@@ -65,6 +65,6 @@ export function riverCard(e: Entity, c: RiverCard): (Node | null)[] {
     site && rows.length ? h('h3', { class: 'part' }, 'Weather by the river') : null, h('dl', {}, ...rows),
     h('div', { class: 'acts' }, h('button', { onclick: () => c.go(e) }, 'Go there'), link(url, site ? 'Forest Service page' : 'Official USGS gauge')),
     src ? c.prov(src.source, Math.max(...G.map(([, g]) => (g?.props.flow as Flow | undefined)?.t ?? 0)), 'observed') : null, w ? c.prov('river-weather', c.weather!.t, 'estimated') : null,
-    h('p', { class: 'note' }, `Flow is what the gauge measured, and is provisional until USGS reviews it. Wind and temperature come from a weather model. The particles on the map are simulated: more of them means more measured flow, but their speed is not the river's. Gray dashes mark water that no gauge measures.`),
+    h('p', { class: 'note' }, `Flow is what the gauge measured, and is provisional until USGS reviews it. Wind and temperature come from a weather model. The streaks on the water are simulated: more of them means more measured flow, but their speed is not the river's. Dotted gray streaks mark water that no gauge measures.`),
   ];
 }

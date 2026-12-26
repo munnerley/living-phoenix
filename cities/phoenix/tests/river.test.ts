@@ -63,7 +63,7 @@ describe('river gauges: looking at the past', () => {
   it('has none for a time before its history', () => { expect(asOf(f, NOW - 40 * H)).toBeNull(); expect(asOf(undefined, NOW)).toBeNull(); });
 });
 
-describe('river particles: how many', () => {
+describe('river streaks: how many', () => {
   it('grows with the measured flow, and a dry river has none', () => {
     const d = [0, 5, 50, 420, 1200, 3000].map((q) => density(q)!); expect(d[0]).toBe(0); for (let i = 1; i < d.length; i++) expect(d[i]).toBeGreaterThan(d[i - 1]); expect(d.at(-1)).toBeLessThanOrEqual(1);
   });
