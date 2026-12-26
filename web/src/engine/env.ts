@@ -13,8 +13,8 @@ export const U = {
   uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficOn: f(1), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0), uOpenSea: f(1),
 };
 
-/** Whether a spot of a far 4 km block is drawn by a near tile instead. */
-export const FAR_MASKED = /* glsl */ `bool farMasked(vec2 L,float mask){ vec2 c=floor((vec2(L.x,-L.y)+2000.)/1000.); if(c.x<0.||c.x>3.||c.y<0.||c.y>3.) return false; int b=int(c.y)*4+int(c.x); return ((int(mask+.5)>>b)&1)==1; }`;
+/** Whether a spot of a far 4 km block is drawn by a near tile instead. What reaches over the block's edge, half the width of a road, goes with the tile it reaches out of. */
+export const FAR_MASKED = /* glsl */ `bool farMasked(vec2 L,float mask){ vec2 c=clamp(floor((vec2(L.x,-L.y)+2000.)/1000.),0.,3.); int b=int(c.y)*4+int(c.x); return ((int(mask+.5)>>b)&1)==1; }`;
 export const COMMON_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
 uniform vec3 uSunDir,uSunCol,uSkyCol,uGndCol,uHorizon,uZenith,uFogCol,uMoonDir;
