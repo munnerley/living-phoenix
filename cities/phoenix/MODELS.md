@@ -10,6 +10,9 @@ They are simplified models with approximate details, not surveys. Each was moved
 | [ASU Tempe campus](#asu-tempe-campus) | 155 campus buildings |
 | [Valley Atlas](#valley-atlas) | 119 buildings, from 118 models |
 | [Valley Campuses](#valley-campuses) | 108 hospitals and 1,730 schools, colleges and preschools: 12,367 buildings |
+| [Airfields and Malls](#airfields-and-malls) | 19 airfields and 604 malls and shopping centers: 8,665 buildings, and 136 helipads |
+| [Lower Salt River](#lower-salt-river) | 2 dams, the Bush Highway bridge, and shelters and signs at 7 river access points |
+| [River life](#river-life) | 18 moving and still models on and beside the Lower Salt River |
 | [Phoenix Infrastructure](#phoenix-infrastructure) | 7 bridges, 57 light rail and 4 Sky Train stations, the Sky Train track, and 9 other places |
 | [Phoenix Junctions](#phoenix-junctions) | 22 interchanges and 16 street crossings |
 
@@ -362,6 +365,35 @@ Hospitals, schools, colleges and preschools across the Valley, each on its real 
 - Music, driving and other schools: 20
 
 The fields and courts of the schools have the lines of their game. 194 of the 2,034 models are left out, for the reasons given there.
+
+## Airfields and Malls
+
+Airfields, malls, outlet centers and shopping plazas across the Valley, each on its real outlines and with its surveyed roofs. They are listed by city in [AIRFIELDS-AND-MALLS.md](AIRFIELDS-AND-MALLS.md).
+
+- Airfields: 19, with numbers and stripes on their paved runways, and lines to the stands
+- Malls and outlet centers: 16
+- Open-air centers: 132
+- Shopping plazas: 456
+- Helipads: 136, 18 of them on roofs
+
+## Lower Salt River
+
+- Stewart Mountain Dam, which holds Saguaro Lake level
+- Granite Reef Diversion Dam
+- Bush Highway Bridge
+- Tubing shuttles, at Salt River Tubing
+- Shelters and information boards at Water Users, Blue Point, Pebble Beach, Goldfield, Coon Bluff, Phon D. Sutton and Granite Reef: illustrative, not surveyed
+
+Not used: the pack's Devil's Elbow, Mud Cliffs, The Chute at Coon Bluff and George, because no published source says where they are, and its launch ramp, because the only concrete ramp on the river is private. Its river scenes, cottonwood, willow and saguaro are studies of no exact place; the map has its own trees.
+
+## River life
+
+From the Lower Salt River pack. A picture, not a record: nobody is where the map shows them.
+
+- Three paddleboarders, three kayaks, a single tuber and three friends on tubes, which drift with the water by day
+- Three horses, and two herons, one wading and one in flight
+- Reeds and cobbles along the banks
+- Rocks at Bulldog Island, Bulldog Rapid and Snaggletooth Rapid, at their known places but in an illustrative arrangement
 
 ## Phoenix Infrastructure
 

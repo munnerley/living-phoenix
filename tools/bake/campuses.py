@@ -1,4 +1,4 @@
-"""Hospitals and schools as models, a whole campus at a time, in place of what the bake would make of their footprints.
+"""Hospitals, schools, airfields and malls as models, a whole campus at a time, in place of what the bake would make of their footprints.
 
   campuses.py <folder of the pack>    packs the campuses named in cities/<CITY>/campuses.json into cities/<CITY>/campuses/<kind>.npz
 
@@ -8,12 +8,13 @@ and is drawn with the tile it stands in. A model is in metres, x east, y up, z s
 itself holds is read. Its fields and courts are not taken as they come, a sheet of colour above the ground: their kind and place are, and the bake paints
 them on the ground, with the lines of the real game."""
 import collections, gzip, json, math, os, struct, sys
-import numpy as np, shapely
+import numpy as np, shapely, mapbox_earcut as earcut
 from shapely.geometry import LineString, Point
 
 Q = 64.                                 # steps to a metre
 GLASS, WALL = 1, 5                      # what a surface is, as web/src/engine/landmarks.ts reads it: a wall here is not lit up at night as a famous one is
-FILES = {'Hospital': 'hospitals', 'School': 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', 'Specialist': 'specialist'}
+FILES = {'Hospital': 'hospitals', 'School': 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', 'Specialist': 'specialist', 'Aviation': 'airfields', 'Retail': 'retail'}  # in this order: a building that two of them have is the first one's
+SOLID = {'Buildings', 'Glazing', 'Trim', 'Equipment', 'Doors'}  # the layers of a model that are its buildings, where the pack says how many triangles each has
 COURTS = {'basketball', 'tennis', 'pickleball', 'volleyball', 'racquetball', 'four square'}  # on a hard floor, not on grass
 SPORTS = {'american_football': 'football', 'football': 'football', 'soccer': 'soccer', 'basketball': 'basketball', 'tennis': 'tennis', 'pickleball': 'pickleball', 'volleyball': 'volleyball', 'racquet': 'racquetball', 'racquetball': 'racquetball', 'outdoor_racquetball': 'racquetball', 'handball': 'racquetball', 'four_square': 'four square'}
 
@@ -64,7 +65,7 @@ def rectangle(g):
 
 def pack(folder, out, inv):
     """The buildings of every campus in the list, by kind, and the fields between them."""
-    want = {s['id']: s for s in json.load(open(out + '/campuses.json', encoding='utf8'))}; files = {a['id']: a['path'] for a in json.load(open(folder + '/Data/Models.json', encoding='utf8'))['assets']}; sound = lambda g: g if g.is_valid else g.buffer(0); seen, sites = set(), []
+    files = {a['id']: a['path'] for a in json.load(open(folder + '/Data/Models.json', encoding='utf8'))['assets']}; want = {s['id']: s for s in json.load(open(out + '/campuses.json', encoding='utf8')) if s['id'] in files}; share = folder + '/Data/Building-ranges.json'; share = json.load(open(share, encoding='utf8')) if os.path.exists(share) else {}; sound = lambda g: g if g.is_valid else g.buffer(0); seen, sites = set(), []
     with gzip.open(folder + '/Source/Inputs.jsonl.gz', 'rt', encoding='utf8') as f: rows = {s['id']: s for s in map(json.loads, f) if s['id'] in want}
     for i in want:  # in the order of the list: a building that is in two campuses is the first one's
         s = rows[i]; B = [(sound(shapely.from_wkb(g)), d, r) for g, d, r, _ in s['buildings']]; keep = [d[0] not in seen for _, d, _ in B]; seen |= {d[0] for _, d, _ in B}; sites.append((s, B, keep))
@@ -74,11 +75,12 @@ def pack(folder, out, inv):
     for kind, name in FILES.items():
         T, H, M, N, A, W, C, new, F, FK, O = [], [], [], [], [], [], [], [], [], [], []; ids = []
         for s, B, keep in sites:
-            if s['typ'] != kind: continue
-            ids.append(s['id']); ox, oy = s['xy']; g = np.array([shapely.affinity.translate(b[0], -ox, -oy) for b in B], object); tree = shapely.STRtree(g); size = shapely.area(g); L = read(os.path.join(folder, files[s['id']])); L.pop('Recreation', None); mine = [[] for _ in B]; title = want[s['id']]['name']
+            if s.get('typ', s['kind']) != kind: continue
+            ids.append(s['id']); ox, oy = s['xy']; g = np.array([shapely.affinity.translate(b[0], -ox, -oy) for b in B], object); tree = shapely.STRtree(g); size = shapely.area(g); L = read(os.path.join(folder, files[s['id']])); L.pop('Recreation', None); told = share.get(s['id']); L = {k: v for k, v in L.items() if k in SOLID} if told else L; mine = [[] for _ in B]; title = want[s['id']]['name']
             x, y = tree.query(g, predicate='intersects'); m = x < y; x, y = x[m], y[m]; m = shapely.area(shapely.intersection(g[x], g[y])) > .7 * np.maximum(size[x], size[y]); twins = list(zip(x[m], y[m]))
             for layer, (p, c) in L.items():
-                at = shapely.points(p[..., :2].mean(1) / Q); i, j = tree.query(at, predicate='intersects'); o = np.argsort(-size[j], kind='stable'); w = np.full(len(p), -1); w[i[o]] = j[o]; w = runs(w, len(B), twins)
+                at = shapely.points(p[..., :2].mean(1) / Q); i, j = tree.query(at, predicate='intersects'); o = np.argsort(-size[j], kind='stable'); w = np.full(len(p), -1); w[i[o]] = j[o]; w = np.repeat(np.arange(len(B)), told[layer]) if told else runs(w, len(B), twins)
+                if len(w) != len(p): raise SystemExit(f'{title}: {layer} is not divided as its list says')
                 for k in np.unique(w): m = w == k; mine[k].append((p[m], c[m], np.full(int(m.sum()), GLASS if layer == 'Glazing' else WALL)))
             for k, (b, d, r) in enumerate(B):
                 if not keep[k] or not mine[k]: continue
@@ -87,10 +89,10 @@ def pack(folder, out, inv):
                 mid = np.round((p[..., :2].min((0, 1)) + p[..., :2].max((0, 1))) / 2).astype('i4'); p = p - [*mid, 0]
                 if np.abs(p).max() > 32767: raise SystemExit(f'{title}: a building wider than a kilometre')
                 roof = shapely.affinity.translate(shapely.union_all([sound(shapely.from_wkb(v[0])) for v in r[1]]), -ox, -oy).intersection(g[k]).area if r and r[0] == 'flat' else size[k]; e = p / Q; e = e[np.cross(e[:, 1] - e[:, 0], e[:, 2] - e[:, 0])[:, 2] > .04]; seen_ = ground(p / Q); own = shapely.affinity.translate(g[k], *(-mid / Q)); a_ = seen_.intersection(own).area
-                if len(B) > 1 and (a_ < .9 * roof or seen_.area - a_ > max(6., .1 * size[k])): lost.append((title, d[0], round(size[k]), round(a_ / size[k], 2), round(roof / size[k], 2))); continue  # what is here is not this building, or not all of it: the map's own stays
+                if len(B) > 1 and (a_ < .9 * roof or not told and seen_.area - a_ > max(6., .1 * size[k])): lost.append((title, d[0], round(size[k]), round(a_ / size[k], 2), round(roof / size[k], 2))); continue  # what is here is not this building, or not all of it: the map's own stays
                 if a_ < .98 * size[k]: O.append((len(N), shapely.to_wkb(own)))  # a court or a roof of slats is open in the survey: nothing else stands there
                 T.append(p.astype('i2')); H.append(c); W.append(w); N.append(len(p)); M.append(len(ids) - 1); A.append(inv(ox + mid[0] / Q, oy + mid[1] / Q)); C.append(called((d[1] or '').strip(), title)); new.append(not d[6] or d[6] in ('NAIP trace', 'OSM outline'))
-            for _, sport, f in s['sports']:
+            for _, sport, f in s.get('sports', ()):
                 sport = next((SPORTS[v] for v in sport.split(';') if v in SPORTS), None); r = rectangle(shapely.from_wkb(f)) if sport else None
                 if r: F.append((*inv(*r[:2]), *r[2:])); FK.append(sport)
         if not T: continue
@@ -122,7 +124,13 @@ def lines(sport, a, b):
 # -------------------------------------------------------------- for the bake
 
 class Building:
-    __slots__ = 'name', 'site', 'x', 'n', 'z', 'top', 'solid', 'whole', 'tile', 'run', 'new'  # solid: what its roofs cover; whole: its outline, with the courts in it
+    __slots__ = 'name', 'site', 'x', 'n', 'z', 'top', 'solid', 'whole', 'tile', 'run', 'new', 'more'  # solid: what its roofs cover; whole: its outline, with the courts in it
+
+def parts(ms, most=1000.):
+    """Buildings in groups no wider than one model may be: it keeps a corner as its offset from the model's own middle, up to 512 m."""
+    b = np.array([m.solid.bounds for m in ms]); lo, hi = b[:, :2].min(0), b[:, 2:].max(0); k = int(np.argmax(hi - lo))
+    if (hi - lo)[k] <= most or len(ms) < 2: return [ms]
+    mid = (b[:, k] + b[:, k + 2]) / 2; o = np.argsort(mid, kind='stable'); at = int(np.argmax(np.diff(mid[o]))) + 1; return parts([ms[i] for i in o[:at]], most) + parts([ms[i] for i in o[at:]], most)  # across the widest gap
 
 class Campuses:
     """What stands on the campuses of a city, but for what has a model of its own already (taken: outlines)."""
@@ -130,18 +138,32 @@ class Campuses:
         s.all, s.fields, s.tiles = [], [], collections.defaultdict(list); s.on = os.path.exists(folder + '/campuses.json'); s.p, s.c = np.zeros((0, 3, 3), 'i2'), np.zeros((0, 4), 'u1')
         if not s.on: return
         P, C, start = [], [], 0; none = shapely.STRtree(list(taken)) if len(taken) else None
-        for f in sorted(FILES.values()):
+        for f in FILES.values():
             f = f'{folder}/campuses/{f}.npz'
             if not os.path.exists(f): continue
             d = np.load(f); p, ink, c, made = d['p'], d['ink'], d['c'], d['made']; P.append(p); C.append(np.column_stack([ink[c], made])); ends = np.cumsum(d['n']); X, N = (np.asarray(v, float) for v in fwd(d['at'][:, 0], d['at'][:, 1]))
-            q = p / Q; w = d['wkb'].tobytes(); o = np.concatenate([[0], np.cumsum(d['outline'][:, 1])]); whole = {int(k): shapely.from_wkb(w[o[i]:o[i + 1]]) for i, (k, _) in enumerate(d['outline'])}
+            had = [m.solid for m in s.all]; twin = shapely.STRtree(had); q = p / Q; w = d['wkb'].tobytes(); o = np.concatenate([[0], np.cumsum(d['outline'][:, 1])]); whole = {int(k): shapely.from_wkb(w[o[i]:o[i + 1]]) for i, (k, _) in enumerate(d['outline'])}
             for k, (name, of, new) in enumerate(zip(d['name'], d['of'], d['new'])):
-                a, b = int(ends[k] - d['n'][k]), int(ends[k]); m = Building(); m.name, m.site, m.new, m.x, m.n, m.run = str(name), str(d['ids'][of]), bool(new), float(X[k]), float(N[k]), (start + a, start + b); m.solid = shapely.affinity.translate(ground(q[a:b]), m.x, m.n); m.whole = shapely.affinity.translate(whole[k], m.x, m.n).union(m.solid) if k in whole else m.solid
+                a, b = int(ends[k] - d['n'][k]), int(ends[k]); m = Building(); m.name, m.site, m.new, m.x, m.n, m.run, m.more = str(name), str(d['ids'][of]), bool(new), float(X[k]), float(N[k]), (start + a, start + b), []; m.solid = shapely.affinity.translate(ground(q[a:b]), m.x, m.n); m.whole = shapely.affinity.translate(whole[k], m.x, m.n).union(m.solid) if k in whole else m.solid
                 if m.solid.is_empty or none is not None and sum(taken[j].intersection(m.solid).area for j in none.query(m.solid, predicate='intersects')) > .02 * m.solid.area: continue
+                if any(had[j].intersection(m.solid).area > .25 * min(had[j].area, m.solid.area) for j in twin.query(m.solid, predicate='intersects')): continue
                 c_ = shapely.get_coordinates(m.solid); m.z = float(height(c_[:, 0], c_[:, 1]).min()); m.top = float(q[a:b, :, 2].max()); m.tile = math.floor(m.x / 1000), math.floor(m.n / 1000); s.all.append(m); s.tiles[m.tile].append(m)
             start += len(p); x, n = fwd(d['field'][:, 0], d['field'][:, 1]) if len(d['field']) else ([], []); s.fields += [(str(k), float(u), float(v), *map(float, r[2:])) for k, u, v, r in zip(d['sport'], x, n, d['field'])]
         s.p, s.c = np.concatenate(P), np.concatenate(C); s.tree = shapely.STRtree([m.whole for m in s.all]); s.spots = shapely.STRtree([Point(f[1], f[2]).buffer(math.hypot(*f[3:5]) + math.hypot(*f[5:7])) for f in s.fields])
     def near(s, g): return [s.all[k] for k in s.tree.query(g, predicate='intersects')] if s.on else []
+    def lift(s, x, n, shapes):
+        """Put something flat on the roof here: [(outline about (0, 0), colour, how far above the roof)]. Whether there is a roof."""
+        for k in s.tree.query(Point(x, n), predicate='intersects') if s.on else []:
+            m = s.all[k]; q = s.p[slice(*m.run)] / Q; e, g = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]; w = np.array([x - m.x, n - m.n]) - q[:, 0, :2]; d = e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]; d[np.abs(d) < 1e-6] = np.inf
+            u, v = (w[:, 0] * g[:, 1] - w[:, 1] * g[:, 0]) / d, (e[:, 0] * w[:, 1] - e[:, 1] * w[:, 0]) / d; on = (u >= 0) & (v >= 0) & (u + v <= 1) & np.isfinite(d)
+            if not on.any(): continue
+            z = float((q[:, 0, 2] + u * e[:, 2] + v * g[:, 2])[on].max())
+            for g, c, up in shapes:
+                for p in shapely.get_parts(g):
+                    r = [np.asarray(h.coords)[:-1, :2] for h in (p.exterior, *p.interiors)]; a = np.concatenate(r); t = a[earcut.triangulate_float64(a, np.cumsum([len(h) for h in r]).astype('u4')).reshape(-1, 3)]; e_, g_ = t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]; t = np.where((e_[:, 0] * g_[:, 1] - e_[:, 1] * g_[:, 0] < 0)[:, None, None], t[:, ::-1], t)
+                    m.more.append((np.concatenate([t + [x - m.x, n - m.n], np.full((*t.shape[:2], 1), z + up)], -1), np.tile([*c, WALL], (len(t), 1)).astype('u1')))
+            m.top = max(m.top, z + max(up for *_, up in shapes)); return True
+        return False
     def named(s, tx, ty): return [(*m.solid.bounds, m.z, m.z + m.top, m.name) for m in s.tiles.get((tx, ty), ())]
     def courts(s, areas):
         """Which of these areas [(outline, kind)] is a hard court: {index}."""
@@ -160,9 +182,9 @@ class Campuses:
         """What stands in a tile, campus by campus, as landmarks.sections takes it."""
         by = collections.defaultdict(list); out = []
         for m in s.tiles.get((tx, ty), ()): by[m.site].append(m)
-        for site, ms in sorted(by.items()):
+        for site, ms in [(k, q) for k, v in sorted(by.items()) for q in parts(v)]:
             box = np.array([m.solid.bounds for m in ms]); at = np.array([(box[:, 0].min() + box[:, 2].max()) / 2, (box[:, 1].min() + box[:, 3].max()) / 2, min(m.z for m in ms)]); P, C = [], []
-            for m in ms: p = s.p[slice(*m.run)] / Q; p[..., 2] = np.where(p[..., 2] < .01, -4., p[..., 2]); P.append(p + np.array([m.x, m.n, m.z]) - at); C.append(s.c[slice(*m.run)])  # its walls go on into the ground, which falls away from under some of them
+            for m in ms: p = s.p[slice(*m.run)] / Q; p[..., 2] = np.where(p[..., 2] < .01, -4., p[..., 2]); P.append(p + np.array([m.x, m.n, m.z]) - at); C.append(s.c[slice(*m.run)]); P += [q + np.array([m.x, m.n, m.z]) - at for q, _ in m.more]; C += [c for _, c in m.more]  # its walls go on into the ground, which falls away from under some of them
             P, C = np.concatenate(P), np.concatenate(C); nn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); l = np.linalg.norm(nn, axis=1); k = l > 1e-6; P, C, nn = P[k], C[k], nn[k] / l[k][:, None]
             if np.abs(P).max() > 511.9: raise ValueError(f'{site} in tile {tx}_{ty} reaches further than a model may')
             V = np.column_stack([np.round(P.reshape(-1, 3) * Q), np.round(np.repeat(nn, 3, 0) * 127), np.repeat(C, 3, 0)]).astype('i4'); V, i = np.unique(V, axis=0, return_inverse=True); a = type('Mark', (), {})(); a.name, a.site = '', True; a.of = sorted({m.name for m in ms if m.name}); a.x, a.n, a.z = at

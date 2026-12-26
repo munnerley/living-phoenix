@@ -4,20 +4,21 @@
 
 Unlike a famous building (landmarks.py), most of these are long, repeated or drawn in general terms, so the model is bent to the place and not the place to the
 model. infrastructure.json holds five lists, each entry with a "name":
-  "bridges"       {"model", "line" [[lat, lon], ...] from its south or west end, "width" and "deck" (the model's own, in metres), "level" (the deck, if the survey cannot tell), "tall" (what stands above the deck is part of its height), "fall" (how steeply the road goes down beyond its ends, .04 if not said), "ground" (so many metres about its ends the ground is the survey's own)}
+  "bridges"       {"model", "line" [[lat, lon], ...] from its south or west end, "width" and "deck" (the model's own, in metres), "level" (the deck, if the survey cannot tell), "tall" (what stands above the deck is part of its height), "fall" (how steeply the road goes down beyond its ends, .04 if not said), "under" (how far up its piers reach, 1.4 below the deck if not said), "ground" (so many metres about its ends the ground is the survey's own)}
   "interchanges"  {"at", "r", "look" [band, concrete, wall] (the model's colours), "quiet" (no name of its own), "on" (a freeway that is still on its bank where the circle ends is followed for so many metres more, until it is down), "old" (its street bridges are newer than the survey, which does not count for them)}: every raised highway and ramp there takes its height from the laser survey, and is given piers, walls, banks, lamps and signs in the model's manner
   "crossings"     street crossings, kerb by kerb: see crossings.py
   "guideways"     {"rail" (the name of the tracks), "box" [south, west, north, east]}: the same for a raised railway
   "places"        {"model", "at", "turn", "scale" [east, north, up]} and, where wanted,
                   "parts" (a pattern for the parts to take), "x" and "n" [from, to] (only what stands between), "skip" [[x, n, radius], ...] (not this), "over" (only what rises above this height), "origin" [x, n] (what stands at "at"),
                   "lift", "flat" (everything at one height), "sit" (its lowest point is its base), "levels" [[height in the model, height above the ground], ...], "rail" (the height of its tracks, which go to that of the real ones), "lay" (every corner follows the ground), "loose" (each stone stands on the ground where it falls; its own
-                  scale), "steep" (only where the ground is), "stand" (on which part of its ground, from 0, the lowest, to 100), "deep" (how far its foot goes down), "along" [[lat, lon], ...] (repeated along a line), "lit" [colours], "tint" [colour, how much of it], "trees" ("palm" or "date palm": what those along it are, where no list says otherwise), "instead" (of the building there), "clear" (of trees), "plain" (rock: unlit at night), "quiet" (no name of its own)
+                  scale), "steep" (only where the ground is), "stand" (on which part of its ground, from 0, the lowest, to 100), "deep" (how far its foot goes down), "along" [[lat, lon], ...] (repeated along a line), "lit" [colours], "tint" [colour, how much of it], "trees" ("palm" or "date palm": what those along it are, where no list says otherwise), "instead" (of the building there), "clear" (of trees), "plain" (rock: unlit at night), "quiet" (no name of its own), "z" (its base is so high above the sea, whatever the ground)
+                  and for a dam "crest" [[lat, lon], ...] (its line, with the water on the left), "back" (so many metres below it the land is as low as it is at its foot), "holds" (how high the water behind it stands, above the sea), "ground" (so many metres about it the ground is the survey's own)
 A model is in metres, x east, y up, z south. The heights of the decks go on to shapes.py, so that trains and buses cross on them.
 Around all of these, where there is a laser survey: fit() bends the height grid to the surveyed roads, overs() sets every other bridge at its surveyed height, or high enough to clear the road beneath
 if it was built since, and meet() brings the streets that join a raised road down from it on a bank, so that no road ends above or below the next."""
 import collections, json, math, os, pickle, re, sys
 import numpy as np, shapely, shapely.ops
-from scipy.ndimage import median_filter
+from scipy.ndimage import map_coordinates, median_filter
 from shapely.geometry import LineString, Point
 from landmarks import MATT, SIGN, glb
 
@@ -313,7 +314,7 @@ def lamps(ways, height, streets, name=''):
 # ------------------------------------------------------------------ all of it
 def surveyed(spec, fwd):
     """Where the ground is to be the survey's own: x, n and how far about it."""
-    return [(*(float(v) for v in fwd(at[1], at[0])), r) for at, r in [(b['at'], b['r'] + 150) for b in spec.get('interchanges', []) if 'look' in b] + [(e, b['ground']) for b in spec.get('bridges', []) if 'ground' in b for e in (b['line'][0], b['line'][-1])]]
+    return [(*(float(v) for v in fwd(at[1], at[0])), r) for at, r in [(b['at'], b['r'] + 150) for b in spec.get('interchanges', []) if 'look' in b] + [(e, b['ground']) for b in spec.get('bridges', []) if 'ground' in b for e in (b['line'][0], b['line'][-1])] + [(b['at'], b['ground']) for b in spec.get('places', []) if 'ground' in b]]
 
 def ground(H, folder, fwd, laser, gx0, gn0, cell):
     """The heights of the terrain (rows from the south) with the ground about every interchange that has a "look", and the ends of every bridge with a "ground", as the survey has it: a freeway lies in a cutting, and a road climbs to a bridge on a bank, that a map of the whole region smooths away."""
@@ -323,6 +324,18 @@ def ground(H, folder, fwd, laser, gx0, gn0, cell):
     for x, n, r in surveyed(json.load(open(f, encoding='utf8')), fwd):
         i, j = np.meshgrid(np.arange(math.ceil((x - r - gx0) / cell), int((x + r - gx0) / cell) + 1), np.arange(math.ceil((n - r - gn0) / cell), int((n + r - gn0) / cell) + 1)); X, N = gx0 + i * cell, gn0 + j * cell
         low = laser.at(X[..., None] + o[:, 0], N[..., None] + o[:, 1])[1]; known = np.isfinite(low).sum(-1) > len(o) / 2; low = np.where(known, np.nanmean(np.where(known[..., None], low, 0), -1), H[j, i]); H[j, i] += (low - H[j, i]) * np.clip((r - np.hypot(X - x, N - n)) / 250, 0, 1)
+    return H
+
+def dams(folder, fwd):
+    """[(crest, how far back, how high the water stands behind it)]"""
+    f = os.path.join(folder, 'infrastructure.json'); return [(LineString([[float(v) for v in fwd(lon, lat)] for lat, lon in b['crest']]), b.get('back', 40.), b.get('holds')) for b in json.load(open(f, encoding='utf8')).get('places', []) if 'crest' in b] if os.path.exists(f) else []
+
+def feet(H, dams, gx0, gn0, cell):
+    """Behind the crest of a dam the land falls away within a few metres. A grid this coarse makes a slope of that, which comes up through the wall: beside the crest, on both sides, the ground is taken as low as it is "back" metres below it. What lies under the water is not seen."""
+    was = H; H = H.copy()
+    for g, back, _ in dams:
+        a, b, c, d = g.buffer(back).bounds; i, j = (v.ravel() for v in np.meshgrid(np.arange(math.ceil((a - gx0) / cell), int((c - gx0) / cell) + 1), np.arange(math.ceil((b - gn0) / cell), int((d - gn0) / cell) + 1))); p = shapely.points(gx0 + i * cell, gn0 + j * cell); s = shapely.line_locate_point(g, p); k = (shapely.distance(g, p) < back - 1) & (s > 0) & (s < g.length); i, j, s = i[k], j[k], s[k]
+        at = lambda s: shapely.get_coordinates(shapely.line_interpolate_point(g, s)); t = at(np.minimum(s + 1, g.length)) - at(np.maximum(s - 1, 0)); t /= np.hypot(*t.T)[:, None]; q = at(s) + np.column_stack([t[:, 1], -t[:, 0]]) * back; H[j, i] = np.minimum(H[j, i], map_coordinates(was, [(q[:, 1] - gn0) / cell, (q[:, 0] - gx0) / cell], order=1))
     return H
 
 def beds(roads, laser, tree, some=None, step=8.):
@@ -474,8 +487,8 @@ class Infrastructure:
         z = lambda q: np.interp(q, w.s, w.deck)
         P, C, _, _ = s.model(b['model']); long, deck = float(np.abs(P[..., 1]).max()), b['deck']; P, C = finer(P, C, 13, (0, 1, 0)); u = (P[..., 1] / long / 2 + .5) * L.length; q = u.clip(0, L.length); j = np.interp(q, w.s, np.arange(len(w.s))); i0 = np.floor(j).astype(int).clip(0, len(w.s) - 2); f = (j - i0)[..., None]
         side = w.side[i0] * (1 - f) + w.side[i0 + 1] * f; side /= np.linalg.norm(side, axis=-1, keepdims=True); mid = shapely.get_coordinates(shapely.line_interpolate_point(L, q.ravel())).reshape(*q.shape, 2); xy = mid + side * P[..., :1] * b.get('wide', 1.)
-        h, top, bed = P[..., 2], z(q), np.minimum(s.height(xy[..., 0], xy[..., 1]), z(q) - 2) - 2.5; under = deck - 1.4; rise = b.get('rise', 1.)
-        up = np.where(h > deck + .05, top + (h - deck) * rise, np.where(h >= under - .01, top + h - deck - .24, bed + h / under * (top - 1.64 - bed))); box = (*xy.min((0, 1)), *xy.max((0, 1)), float(np.median(s.height(w.p[:, 0], w.p[:, 1]))), float(up.max()) if b.get('tall') else float(np.median(w.deck)) + 1.1); s.add(Piece(b['name'], np.concatenate([xy, up[..., None]], -1), C), b['name'], box)  # as high as its deck, or its arches, over the water
+        h, top, bed = P[..., 2], z(q), np.minimum(s.height(xy[..., 0], xy[..., 1]), z(q) - 2) - 2.5; under = b.get('under', deck - 1.4); rise = b.get('rise', 1.)
+        up = np.where(h > deck + .05, top + (h - deck) * rise, np.where(h >= under - .01, top + h - deck - .24, bed + h / under * (top - (deck - under) - .24 - bed))); box = (*xy.min((0, 1)), *xy.max((0, 1)), float(np.median(s.height(w.p[:, 0], w.p[:, 1]))), float(up.max()) if b.get('tall') else float(np.median(w.deck)) + 1.1); s.add(Piece(b['name'], np.concatenate([xy, up[..., None]], -1), C), b['name'], box)  # as high as its deck, or its arches, over the water
         s.clear.append(L.buffer(b['width'] / 2 + 2, cap_style='flat'))
 
     def streets_under(s, ways, least=5.2, gap=5.6):
@@ -674,7 +687,7 @@ class Infrastructure:
             if 'rail' in b:  # its tracks at the height of the real ones
                 h = [float(np.interp(w.g.project(c), w.s, w.deck)) for c in [Point(x, n_)] for w in s.track if w.raised and w.g.distance(c) < 14]; b = {**b, 'levels': [[0, 0], [b['rail'], max(2.5, float(np.mean(h)) - float(s.height(x, n_)))]]} if h else b
             if 'levels' in b: a = np.array(b['levels'], float); P[..., 2] = np.where(P[..., 2] > a[-1, 0], P[..., 2] - a[-1, 0] + a[-1, 1], np.interp(P[..., 2], a[:, 0], a[:, 1]))
-            P = s.turned(b, P); foot = shapely.affinity.translate(shapely.MultiPoint(P[..., :2].reshape(-1, 2)).convex_hull, x, n_); e = shapely.get_coordinates(foot.segmentize(8)); z = float(np.percentile(s.lies(e[:, 0], e[:, 1]), b.get('stand', 60))); P[..., 0] += x; P[..., 1] += n_; P[..., 2] += z + b.get('lift', 0)
+            P = s.turned(b, P); foot = shapely.affinity.translate(shapely.MultiPoint(P[..., :2].reshape(-1, 2)).convex_hull, x, n_); e = shapely.get_coordinates(foot.segmentize(8)); z = b['z'] if 'z' in b else float(np.percentile(s.lies(e[:, 0], e[:, 1]), b.get('stand', 60))); P[..., 0] += x; P[..., 1] += n_; P[..., 2] += z + b.get('lift', 0)
             P[..., 2] = np.where(P[..., 2] < z + b.get('lift', 0) + .06, P[..., 2] - b.get('deep', .6), P[..., 2])
         if 'tint' in b: C = C.copy(); C[:, :3] = np.round(C[:, :3] * (1 - b['tint'][1]) + np.array(ink(b['tint'][0])) * b['tint'][1])
         if 'trees' in b: s.planted.append((s.line(b['along']).buffer(9), {'palm': 3, 'date palm': 11}[b['trees']]))

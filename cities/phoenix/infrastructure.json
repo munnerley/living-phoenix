@@ -7,7 +7,8 @@
     {"name": "Old Mill Avenue Bridge", "model": "historic-mill-avenue", "width": 16, "deck": 11, "line": [[33.431551, -111.940575], [33.431831, -111.940708], [33.432112, -111.940851], [33.432357, -111.940988], [33.43266, -111.941171], [33.432933, -111.941335], [33.433205, -111.941498], [33.433424, -111.941629], [33.433751, -111.941822], [33.434027, -111.94198], [33.434305, -111.942133], [33.434585, -111.942277], [33.43487, -111.942411], [33.435153, -111.942541]]},
     {"name": "New Mill Avenue Bridge", "model": "new-mill-avenue", "width": 18, "deck": 11, "line": [[33.43168, -111.940126], [33.431968, -111.940183], [33.432261, -111.940249], [33.432551, -111.94033], [33.432838, -111.940425], [33.433124, -111.940526], [33.433393, -111.940636], [33.433682, -111.940758], [33.43396, -111.940888], [33.434234, -111.94103], [33.434504, -111.941181], [33.43477, -111.941342], [33.435031, -111.941509], [33.435288, -111.941674]]},
     {"name": "Rural Road Bridge", "model": "rural-road", "width": 32, "deck": 10, "ground": 450, "line": [[33.429845, -111.926287], [33.433596, -111.926276]]},
-    {"name": "McClintock Drive Bridge", "model": "mcclintock-drive", "width": 24, "deck": 9, "ground": 450, "line": [[33.432991, -111.909358], [33.436327, -111.909616]]}
+    {"name": "McClintock Drive Bridge", "model": "mcclintock-drive", "width": 24, "deck": 9, "ground": 450, "line": [[33.432991, -111.909358], [33.436327, -111.909616]]},
+    {"name": "Bush Highway Bridge", "model": "bush-highway-bridge", "width": 21, "wide": 1.7, "deck": 8, "under": 5.8, "line": [[33.554031, -111.576418], [33.55426, -111.574778]]}
   ],
   "interchanges": [
     {"name": "The Stack", "at": [33.46224, -112.108256], "r": 900, "look": ["a67558", "c9aa88", "e6d0b2"]},
@@ -210,6 +211,32 @@
     {"name": "Hayden Butte 'A'", "model": "hayden-butte", "parts": "Gold A", "origin": [-39, -63], "at": [33.427942, -111.93601], "scale": [0.48, 0.48, 1], "lay": true, "flat": 0.9, "lift": 0},
     {"name": "Hayden Butte", "model": "hayden-butte", "parts": "Crags", "origin": [-18, -12], "at": [33.428123, -111.934755], "turn": 37, "scale": [0.5, 0.55, 0.75], "loose": 0.9, "steep": 0.18, "plain": true, "quiet": true, "tint": ["b19b82", 0.85]},
     {"name": "Hayden Butte", "model": "hayden-butte", "parts": "Summit", "origin": [1, 13.7], "at": [33.428429, -111.935203], "scale": [0.8, 0.8, 0.8], "sit": true, "quiet": true},
-    {"name": "Camelback Mountain", "model": "camelback-mountain", "parts": "Crags", "origin": [-98, 0], "at": [33.514732, -111.961704], "turn": 36.6, "scale": [1.095, 1.095, 0.62], "loose": 0.4, "steep": 0.3, "plain": true, "quiet": true, "tint": ["b19b82", 0.88]}
+    {"name": "Camelback Mountain", "model": "camelback-mountain", "parts": "Crags", "origin": [-98, 0], "at": [33.514732, -111.961704], "turn": 36.6, "scale": [1.095, 1.095, 0.62], "loose": 0.4, "steep": 0.3, "plain": true, "quiet": true, "tint": ["b19b82", 0.88]},
+    {"name": "Stewart Mountain Dam", "model": "stewart-mountain-dam", "at": [33.566615, -111.536043], "turn": -26, "scale": [1.03, 1, 1], "z": 399.4, "holds": 460.5, "back": 45, "crest": [[33.565979, -111.536593], [33.566078, -111.53657], [33.566174, -111.536533], [33.566267, -111.536481], [33.566353, -111.536416], [33.566432, -111.536338], [33.566503, -111.536249], [33.566564, -111.53615], [33.566615, -111.536043], [33.566654, -111.53593], [33.566682, -111.535811], [33.566697, -111.53569], [33.5667, -111.535568], [33.56669, -111.535447], [33.566667, -111.535328], [33.566633, -111.535214], [33.566587, -111.535107]], "clear": true},
+    {"name": "Granite Reef Diversion Dam", "model": "granite-reef-diversion-dam", "at": [33.515701, -111.691522], "turn": 83, "z": 390.9, "holds": 399.2, "back": 25, "ground": 420, "crest": [[33.517238, -111.691747], [33.514164, -111.691298]], "clear": true},
+    {"name": "Water Users Recreation Site", "model": "trail-information-board", "at": [33.555047, -111.543883], "turn": 197, "clear": true},
+    {"name": "Water Users Recreation Site", "model": "picnic-ramada", "at": [33.554929, -111.543793], "turn": 197, "clear": true, "quiet": true},
+    {"name": "Water Users Recreation Site", "model": "picnic-ramada", "at": [33.554992, -111.544036], "turn": 197, "clear": true, "quiet": true},
+    {"name": "Blue Point Recreation Site", "model": "trail-information-board", "at": [33.555258, -111.573482], "turn": 267, "clear": true},
+    {"name": "Blue Point Recreation Site", "model": "picnic-ramada", "at": [33.555171, -111.573433], "turn": 267, "clear": true, "quiet": true},
+    {"name": "Blue Point Recreation Site", "model": "picnic-ramada", "at": [33.555463, -111.573844], "turn": 267, "clear": true, "quiet": true},
+    {"name": "Pebble Beach Recreation Site", "model": "trail-information-board", "at": [33.553261, -111.574], "turn": 281, "clear": true},
+    {"name": "Pebble Beach Recreation Site", "model": "picnic-ramada", "at": [33.553237, -111.574108], "turn": 281, "clear": true, "quiet": true},
+    {"name": "Pebble Beach Recreation Site", "model": "picnic-ramada", "at": [33.5534, -111.574102], "turn": 281, "clear": true, "quiet": true},
+    {"name": "Goldfield Recreation Site", "model": "trail-information-board", "at": [33.553906, -111.6222], "turn": 347, "clear": true},
+    {"name": "Goldfield Recreation Site", "model": "picnic-ramada", "at": [33.554054, -111.622268], "turn": 347, "clear": true, "quiet": true},
+    {"name": "Goldfield Recreation Site", "model": "picnic-ramada", "at": [33.554074, -111.622127], "turn": 347, "clear": true, "quiet": true},
+    {"name": "Coon Bluff Recreation Site", "model": "trail-information-board", "at": [33.547126, -111.645241], "turn": 0, "clear": true},
+    {"name": "Coon Bluff Recreation Site", "model": "picnic-ramada", "at": [33.547226, -111.64537], "turn": 0, "clear": true, "quiet": true},
+    {"name": "Coon Bluff Recreation Site", "model": "picnic-ramada", "at": [33.547226, -111.645176], "turn": 0, "clear": true, "quiet": true},
+    {"name": "Phon D. Sutton Recreation Site", "model": "trail-information-board", "at": [33.545759, -111.659975], "turn": 341, "clear": true},
+    {"name": "Phon D. Sutton Recreation Site", "model": "picnic-ramada", "at": [33.545867, -111.660063], "turn": 341, "clear": true, "quiet": true},
+    {"name": "Phon D. Sutton Recreation Site", "model": "picnic-ramada", "at": [33.545943, -111.659862], "turn": 341, "clear": true, "quiet": true},
+    {"name": "Granite Reef Recreation Site", "model": "trail-information-board", "at": [33.514353, -111.681978], "turn": 1, "clear": true},
+    {"name": "Granite Reef Recreation Site", "model": "picnic-ramada", "at": [33.514454, -111.682072], "turn": 1, "clear": true, "quiet": true},
+    {"name": "Granite Reef Recreation Site", "model": "picnic-ramada", "at": [33.51445, -111.681878], "turn": 1, "clear": true, "quiet": true},
+    {"name": "Salt River Tubing", "model": "tubing-shuttle", "at": [33.545071, -111.611684], "turn": 90, "clear": true},
+    {"name": "Salt River Tubing", "model": "tubing-shuttle", "at": [33.545071, -111.611635], "turn": 90, "clear": true, "quiet": true},
+    {"name": "Salt River Tubing", "model": "tubing-shuttle", "at": [33.545071, -111.611585], "turn": 90, "clear": true, "quiet": true}
   ]
 }

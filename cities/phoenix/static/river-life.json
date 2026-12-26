@@ -1,0 +1,54 @@
+{
+  "about": "What the river layer draws on the water and its banks. It is a picture, not a record: nobody is where it shows them, and the horses, herons, rocks, reeds and cobbles stand where they might. Rocks are at the places that river-landmarks.json has for Bulldog Island, Bulldog Rapid and Snaggletooth Rapid, but their number and arrangement are illustrative. Models: Next Lab at ASU. x and n are metres east and north of the city's centre.",
+  "drift": [
+    {"reach": "salt", "every": 190, "from": 2591, "pace": 1.1, "models": ["TUB-01", "TUB-02", "TUB-01", "KAY-01", "KAY-02", "KAY-03", "SUP-01", "SUP-02", "SUP-03"]},
+    {"reach": "below", "every": 420, "to": 4571, "pace": 1.0, "models": ["KAY-01", "KAY-02", "KAY-03", "SUP-01", "SUP-02", "SUP-03"]}
+  ],
+  "fly": [
+    {"reach": "salt", "count": 5, "up": 14, "pace": 9, "model": "BH-02"},
+    {"reach": "below", "count": 2, "up": 12, "pace": 9, "model": "BH-02"}
+  ],
+  "stand": [
+    {"model": "EQ-01", "at": [39568.3, 11067.2], "turn": 212},
+    {"model": "EQ-02", "at": [39562.3, 11062.4], "turn": 63},
+    {"model": "EQ-03", "at": [39701.3, 11088.0], "turn": 167},
+    {"model": "EQ-02", "at": [39591.5, 11075.7], "turn": 219},
+    {"model": "EQ-01", "at": [39696.1, 11083.6], "turn": 109},
+    {"model": "EQ-01", "at": [39573.2, 11058.3], "turn": 253},
+    {"model": "EQ-01", "at": [45452.4, 11890.2], "turn": 28},
+    {"model": "EQ-02", "at": [45416.1, 11887.0], "turn": 96},
+    {"model": "EQ-03", "at": [45422.0, 11877.6], "turn": 358},
+    {"model": "EQ-02", "at": [45464.5, 11896.2], "turn": 334},
+    {"model": "EQ-01", "at": [45468.5, 11887.8], "turn": 9},
+    {"model": "EQ-01", "at": [42265.8, 12166.2], "turn": 346},
+    {"model": "EQ-02", "at": [42226.9, 12154.5], "turn": 191},
+    {"model": "EQ-03", "at": [42313.7, 12180.9], "turn": 266},
+    {"model": "EQ-02", "at": [42212.3, 12152.6], "turn": 61},
+    {"model": "EQ-01", "at": [38912.7, 11146.2], "turn": 308},
+    {"model": "EQ-02", "at": [38781.9, 11097.5], "turn": 325},
+    {"model": "EQ-03", "at": [38872.1, 11143.9], "turn": 51},
+    {"model": "EQ-02", "at": [38861.2, 11129.5], "turn": 142},
+    {"model": "EQ-01", "at": [37439.0, 8873.7], "turn": 356},
+    {"model": "EQ-02", "at": [37451.4, 8871.4], "turn": 252},
+    {"model": "EQ-03", "at": [37452.6, 8916.4], "turn": 124},
+    {"model": "EQ-02", "at": [37426.4, 8801.6], "turn": 189},
+    {"model": "BH-01", "at": [48215.6, 11278.0], "on": "water", "turn": 347},
+    {"model": "BH-01", "at": [46899.2, 11174.3], "on": "water", "turn": 253},
+    {"model": "BH-01", "at": [44294.3, 11135.3], "on": "water", "turn": 210},
+    {"model": "BH-01", "at": [41479.6, 11736.6], "on": "water", "turn": 31},
+    {"model": "BH-01", "at": [40187.7, 11265.1], "on": "water", "turn": 17},
+    {"model": "BH-01", "at": [37465.4, 9846.8], "on": "water", "turn": 232},
+    {"model": "BH-01", "at": [38067.8, 11904.1], "on": "water", "turn": 231},
+    {"model": "LS-02", "at": [46649.8, 10969.0], "on": "water"},
+    {"model": "LS-03", "at": [48590.4, 11399.1], "on": "water"},
+    {"model": "LS-01", "at": [47175.8, 11050.0], "on": "water"}
+  ],
+  "bank": [
+    {"reach": "salt", "every": 26, "out": 2.2, "model": "FL-03"},
+    {"reach": "salt", "every": 70, "out": 5, "model": "FL-06"},
+    {"reach": "verde", "every": 26, "out": 2.2, "model": "FL-03"},
+    {"reach": "verde", "every": 70, "out": 5, "model": "FL-06"},
+    {"reach": "below", "every": 26, "out": 2.2, "model": "FL-03"},
+    {"reach": "below", "every": 70, "out": 5, "model": "FL-06"}
+  ]
+}

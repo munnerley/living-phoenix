@@ -119,12 +119,28 @@ describe('files', () => {
       }
     }
   });
-  it('lists hospitals and schools that have a model and a place inside the city', () => {
-    const file: Record<string, string> = { Hospital: 'hospitals', School: 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', Specialist: 'specialist' };
+  it('lists hospitals, schools, airfields and malls that have a model and a place inside the city', () => {
+    const file: Record<string, string> = { Hospital: 'hospitals', School: 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', Specialist: 'specialist', Aviation: 'airfields', Retail: 'retail' };
     for (const c of readdirSync(join(ROOT, 'cities'))) {
       const dir = join(ROOT, 'cities', c); if (!existsSync(dir + '/campuses.json')) continue; const l = JSON.parse(readFileSync(dir + '/campuses.json', 'utf8')) as any[], b = JSON.parse(readFileSync(dir + '/city.json', 'utf8')).bounds, [w, s, e, n] = Array.isArray(b) ? b : [b.west ?? b.w, b.south ?? b.s, b.east ?? b.e, b.north ?? b.n];
       expect(l.length).toBeGreaterThan(0); expect(new Set(l.map((m) => m.id)).size).toBe(l.length); expect(l.filter((m) => !file[m.kind] || !(m.at[0] > s && m.at[0] < n && m.at[1] > w && m.at[1] < e) || typeof m.name !== 'string' || /[;·]/.test(m.name)).map((m) => m.id)).toEqual([]);
       for (const k of new Set(l.map((m) => m.kind))) expect(existsSync(`${dir}/campuses/${file[k]}.npz`), k).toBe(true);
+    }
+  });
+  it('numbers every runway for the way it lies, and keeps runways and helipads to a believable size', () => {
+    for (const c of readdirSync(join(ROOT, 'cities'))) {
+      const dir = join(ROOT, 'cities', c); if (!existsSync(dir + '/airfields.json')) continue; const f = JSON.parse(readFileSync(dir + '/airfields.json', 'utf8')) as any, b = JSON.parse(readFileSync(dir + '/city.json', 'utf8')).bounds, [w, s, e, n] = Array.isArray(b) ? b : [b.west ?? b.w, b.south ?? b.s, b.east ?? b.e, b.north ?? b.n];
+      const inside = (p: number[]) => p[0] > s && p[0] < n && p[1] > w && p[1] < e; expect(f.runways.length).toBeGreaterThan(0); expect(f.pads.filter((p: any) => !inside(p.at) || !(p.r > 2 && p.r < 40))).toEqual([]);
+      for (const r of f.runways) {
+        expect(r.line.length).toBeGreaterThan(1); expect(r.line.every(inside), r.ref).toBe(true); if (r.width) { expect(r.width).toBeGreaterThan(2); expect(r.width).toBeLessThan(65); } if (!r.ref) continue;
+        const [x, y] = r.ref.split('/').map((q: string) => parseInt(q, 10)), [p, q] = [r.line[0], r.line.at(-1)], way = Math.atan2((q[1] - p[1]) * Math.cos(p[0] * Math.PI / 180), q[0] - p[0]) * 180 / Math.PI;
+        expect(Math.abs(x - y), r.ref).toBe(18); expect(Math.abs(((way - x * 10) % 180 + 270) % 180 - 90), `${r.ref} lies at ${way.toFixed()}`).toBeLessThan(25);  // the numbers go by the compass, up to twenty degrees from true north
+      }
+    }
+  });
+  it('holds the water behind a dam above its foot, and below the top of its crest', () => {
+    for (const c of readdirSync(join(ROOT, 'cities'))) {
+      const f = join(ROOT, 'cities', c, 'infrastructure.json'); if (!existsSync(f)) continue; for (const d of (JSON.parse(readFileSync(f, 'utf8')).places ?? []).filter((p: any) => p.crest)) { expect(d.crest.length, d.name).toBeGreaterThan(1); expect(d.holds, d.name).toBeGreaterThan(d.z); expect(d.holds - d.z, d.name).toBeLessThan(70); expect(d.back, d.name).toBeGreaterThan(0); }
     }
   });
   it('lists bridges, stations and rocks that have a model and a place inside the city', () => {

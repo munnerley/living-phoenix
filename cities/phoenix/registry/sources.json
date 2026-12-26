@@ -420,6 +420,75 @@
   "limitations": "Windows, trims and colours are illustrative. Names are as the maps have them and are not checked against a list of licensed hospitals or accredited schools. Models known only by a point were used only where the building has no other name, tenant or use. Buildings newer than the 2020 survey have estimated heights, and six campuses come from outlines newer than the building maps. Field lines are drawn at standard sizes. Up close only: from afar the buildings keep the shape the map gave them."
  },
  {
+  "id": "airfields-malls-models",
+  "name": "Models of airfields and malls",
+  "provider": "Next Lab at Arizona State University (Airfields and Malls), supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/AIRFIELDS-AND-MALLS.md",
+  "endpoint": "cities/phoenix/campuses",
+  "dataType": "3D models of airfields, malls and shopping centers, with runway numbers and stripes, stand lines and helipads",
+  "coverage": "623 places, 8,665 buildings, 34 numbered runways, 136 helipads",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "ODbL 1.0, as the pack states: made from OpenStreetMap and Overture Maps outlines, with USGS laser heights and roof colors from USDA aerial photographs",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "623 places drawn on the outlines the map already had; 523 unnamed groups of shops and 7 other places left out"
+  },
+  "limitations": "Not for navigation or flight planning. Shop fronts, awnings, trims and colors are illustrative and show no real shop. Runway stripes are at the standard size and place, not surveyed, and only on paved, numbered runways over 600 m. Names are as the maps have them, and some may be out of date. Up close only: from afar the buildings keep the shape the map gave them."
+ },
+ {
+  "id": "lower-salt-models",
+  "name": "Models of the Lower Salt River",
+  "provider": "Next Lab at Arizona State University (Lower Salt River), supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#lower-salt-river",
+  "endpoint": "cities/phoenix/infrastructure",
+  "dataType": "3D models of Stewart Mountain Dam, Granite Reef Diversion Dam, the Bush Highway bridge, shelters, signs and tubing shuttles",
+  "coverage": "Saguaro Lake to Granite Reef",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "not stated in the files for the models; their positions come from OpenStreetMap (ODbL 1.0)",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "The crests of both dams lie within 3 m of the mapped edge of the water they hold; the bridge is on the mapped road, at the height the laser survey has at its ends"
+  },
+  "limitations": "Representative models, not engineering drawings. The powerhouse, spillway and gates of Stewart Mountain Dam are not modeled as built. Lake and river levels are fixed at about those of the surveys, and do not follow the real ones. Shelters and signs at the access points are illustrative."
+ },
+ {
+  "id": "river-life",
+  "name": "People, animals and rocks on the river",
+  "provider": "Next Lab at Arizona State University (Lower Salt River), supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/static/river-life.json",
+  "endpoint": "/river-life.json",
+  "dataType": "Moving 3D models of kayaks, paddleboards, tubes, horses and herons, with rocks, reeds and cobbles",
+  "coverage": "The Lower Salt River from Water Users to Granite Reef, and the Verde near its mouth",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "not stated in the files for the models",
+  "class": "simulated",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "18 of the pack's models drawn on the River conditions layer's own water"
+  },
+  "limitations": "A picture, not a record: nobody is where it shows them, and the number of people says nothing about how busy the river is. They drift at one gentle pace, whatever the gauges report, by day only. Rocks are at the places known for Bulldog Island, Bulldog Rapid and Snaggletooth Rapid, but their arrangement is illustrative. Devil's Elbow, Mud Cliffs, The Chute and George are left out, as no published source says where they are."
+ },
+ {
   "id": "infrastructure-models",
   "name": "Models of bridges, stations and rocks",
   "provider": "Next Lab at Arizona State University (Phoenix Infrastructure), supplied for this map by Dan Munnerley",

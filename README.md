@@ -23,6 +23,11 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops.
 - **Hospitals and schools:** 108 hospitals and 1,730 schools, colleges and preschools as models on their real outlines, with their fields and courts,
   listed in [CAMPUSES.md](cities/phoenix/CAMPUSES.md).
+- **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers, listed in
+  [AIRFIELDS-AND-MALLS.md](cities/phoenix/AIRFIELDS-AND-MALLS.md).
+- **Lower Salt River:** Stewart Mountain Dam, Granite Reef Diversion Dam and the Bush Highway bridge, at their surveyed heights.
+- **On the river:** kayaks, paddleboards and tubes drift down the Lower Salt River by day, past horses, herons, reeds and rocks. They are a picture,
+  not a record of who is there. Switch them off under Layers, River life.
 - **Models:** by [Next Lab](https://nextlab.asu.edu) at Arizona State University; every one is listed in [MODELS.md](cities/phoenix/MODELS.md).
 - **Sources:** every one, with its license and limits, is in [DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md).
 

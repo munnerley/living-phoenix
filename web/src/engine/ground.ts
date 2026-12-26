@@ -58,7 +58,10 @@ void main(){
   if(m==7||m==42) alb*=.95+.1*rough;
   ${'' /* a crossing drawn as it is (tools/bake/crossings.py): 255 is asphalt without lines or traffic, 64 the traffic alone, over it */}
   bool bare=m>=30&&m<=32&&vInfo>63.5, cars=bare&&vInfo<250.; float seen=0.;
-  if(m==41&&vInfo>15.5){ ${'' /* the lines of a sports field, on its grass or its court (tools/bake/campuses.py): gone before they are too thin to draw */}
+  if(m==41&&vInfo>63.5){ ${'' /* an airfield's paint (tools/bake/airfields.py): white, yellow, or what covers the line beneath; on a runway, a taxiway or an apron; the large marks are seen from higher up */}
+    float k=mod(vInfo,4.), o=mod(floor(vInfo/4.),4.), vis=mod(vInfo,32.)>15.5?smoothstep(4.5,1.2,px):smoothstep(1.4,.3,px); if(vis<.02) discard;
+    alb=(o>1.5?uPal[19]:o>.5?uPal[34]:uPal[33])*(o>1.5?1.:.94+.1*noise(vW.xz*.021)); if(k<1.5) alb=mix(alb,k>.5?vec3(.8,.62,.15):vec3(.92,.91,.87),vis*.85); road=1.;
+  } else if(m==41&&vInfo>15.5){ ${'' /* the lines of a sports field, on its grass or its court (tools/bake/campuses.py): gone before they are too thin to draw */}
     float vis=smoothstep(1.1,.25,px); if(vis<.02) discard; alb=mix(vInfo>31.5?uPal[42]:uPal[4],vec3(.90,.89,.85),vis*.85);
   } else if(m==41){
     float k=mod(vInfo,4.), on=1., vis=smoothstep(1.5,.3,px); vec3 ink=k>2.5?vec3(.10,.10,.11):k>1.5?vec3(.13,.36,.20):k>.5?vec3(.86,.62,.16):vec3(.90,.89,.85);

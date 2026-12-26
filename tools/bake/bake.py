@@ -22,7 +22,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-import campuses, crossings, crowns, infrastructure, landmarks
+import airfields, campuses, crossings, crowns, infrastructure, landmarks
 from aerial import Photos, roof_code
 from roofs import Heights, measure, surface
 
@@ -80,7 +80,8 @@ for g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit in L['road']
 rd_tree = STRtree([r[0] for r in ROADS])
 RAILS = [(g, k, br, tn, n, s) for g, k, br, tn, ly, n, s, u in L['rail'] if not tn]
 rl_tree = STRtree([r[0] for r in RAILS])
-RUN = [(g, k, (float(w) if w.replace('.', '').isdigit() else (45 if k == 'runway' else 22))) for g, k, r, w in L['runway']]
+FIELD = airfields.Airfields(CITY_DIR, fwd)  # what is painted on its airfields (airfields.json), and how wide their runways are
+RUN = [(g, k, *(FIELD.runway(g, max(w, 30)) if k == 'runway' else (w, 'taxiway'))) for g, k, w in ((g, k, float(w) if w.replace('.', '').isdigit() else 45 if k == 'runway' else 22) for g, k, _, w in L['runway'])]
 rn_tree = STRtree([r[0] for r in RUN])
 log('roads', len(ROADS), 'rails', len(RAILS), 'runways', len(RUN))
 
@@ -118,14 +119,17 @@ def water_level(g):
     p10, p60 = np.percentile(h, [8, 60]); return float(p10), float(p60)
 FRESH = ('Lake', 'Pond', 'Reservoir', 'Lough', 'Loch', 'Lac ', 'Lago') + tuple(BAKE.get('fresh', []))
 def fresh(n): return any(k in (n or '') for k in FRESH)
-W_ITEMS = []
+W_ITEMS = []; DAMS = infrastructure.dams(CITY_DIR, fwd) if LASER else []
 for g, n in inland:
     for p in shapely.get_parts(g):
         lo, hi = water_level(p); tidal = False
         if not big_ocean.is_empty and lo < 2.2 and p.area > 3000 and p.distance(big_ocean) < 15:
             tidal = p.buffer(10).intersection(big_ocean).area > 20
         lvl = None if (hi - lo > 5 and p.area > 60000) else max(0.6, lo - 0.5)
+        lvl = next((v for c, _, v in DAMS if v and p.area > 30000 and p.distance(c) < 15), lvl)  # what a dam holds back is level
         W_ITEMS.append((p, lvl, tidal and not fresh(n), n))
+HELD = {k for k, w in enumerate(W_ITEMS) if any(v and w[1] == v for _, _, v in DAMS)}
+if DAMS: HG = np.round(infrastructure.feet(HG, DAMS, GX0, GN0, CELL) * Q) / Q
 names = [w[3] for w in W_ITEMS if w[2]]; log('tidal inland polys', len(names), [x for x in names if x][:20])
 wt_geo = [w[0] for w in W_ITEMS]
 ocean_parts = [p for g in ocean for p in shapely.get_parts(g)]
@@ -275,10 +279,26 @@ def across(c):
     """To the left of a line at each of its points, and by how much further at a bend, so that a strip along it keeps its width."""
     d = np.diff(c, axis=0); u = d / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]; nrm = np.column_stack([-u[:, 1], u[:, 0]]); a = np.vstack([nrm[:1], nrm]); b = np.vstack([nrm, nrm[-1:]])
     m = a + b; ml = np.hypot(m[:, 0], m[:, 1]); m = np.where(ml[:, None] < 0.3, b, m / np.maximum(ml, 1e-6)[:, None]); return m, np.clip(1 / np.maximum((m * b).sum(1), 0.5), 1, 1.8)[:, None]
-def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0, to=None):
-    """A strip along c. z: its height at each point of c; without, it lies on the ground. cap: whether its ends are round, or that of each of the two. to: the bounds its round ends stop at."""
+def inside(v, at, idx, b):
+    """Those triangles, cut off at the bounds b."""
+    idx = np.asarray(idx).reshape(-1, 3); C = np.column_stack([v, at[:, 1]]); lo = C[idx][..., :2].min(1); hi = C[idx][..., :2].max(1); on = (hi > b[:2]).all(1) & (lo < b[2:]).all(1); full = on & (lo >= b[:2]).all(1) & (hi <= b[2:]).all(1); out, tri, n = [C], [idx[full]], len(C)
+    for t in idx[on & ~full]:
+        p = [C[i] for i in t]
+        for a, sg, m in ((0, 1, b[0]), (0, -1, b[2]), (1, 1, b[1]), (1, -1, b[3])):
+            q = []
+            for i, c in enumerate(p):
+                d = p[i - 1]; u, w = (c[a] - m) * sg, (d[a] - m) * sg
+                if u * w < 0: q.append(d + (c - d) * (w / (w - u)))
+                if u >= 0: q.append(c)
+            p = q
+            if len(p) < 3: break
+        if len(p) > 2: out.append(np.array(p)); tri.append([(n, n + i, n + i + 1) for i in range(1, len(p) - 1)]); n += len(p)
+    C, t = np.concatenate(out), np.concatenate(tri).astype(int); used, back = np.unique(t, return_inverse=True); C = C[used]; A = np.tile(at[0], (len(C), 1)); A[:, 1] = np.round(C[:, 4]); return C[:, :4], A, back.reshape(-1, 3)
+def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0, to=None, within=None):
+    """A strip along c. z: its height at each point of c; without, it lies on the ground. cap: whether its ends are round, or that of each of the two. to: the bounds its round ends stop at. within: the bounds all of it stops at, for a wide one that would leave a wedge out, or in its neighbour, where it crosses a tile's border aslant (c then goes on beyond them, see beyond)."""
     ground, put = z is None, mesh.add
-    if ground: z = np.zeros(len(c)); whole = Mesh(); put = whole.add
+    if ground: z = np.zeros(len(c))
+    if ground or within is not None: whole = Mesh(); put = whole.add
     if len(c) < 2: return
     d = np.diff(c, axis=0); ln = np.hypot(d[:, 0], d[:, 1]); ok = ln > 0.02
     if not ok.all():
@@ -300,7 +320,14 @@ def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0, to=None):
             pts = c[e] + hw * (np.outer(np.cos(th), nv) * -1 + np.outer(np.sin(th), dirv)); pts = pts if to is None else np.clip(pts, to[:2], to[2:]); V = np.column_stack([pts, np.full(5, z[e]), np.full(5, sv[e])])
             ac = np.tile([mat, 128, w8, info], (5, 1)); ac[:, 1] = np.clip(127.5 - 127.5 * np.cos(th) * 1, 0, 255)
             put(V, ac, [0, 1, 2, 0, 2, 3, 0, 3, 4])
-    if ground: lay(mesh, np.concatenate(whole.v), np.concatenate(whole.a), np.concatenate(whole.i))
+    if put == mesh.add: return
+    V, A, I = np.concatenate(whole.v), np.concatenate(whole.a), np.concatenate(whole.i)
+    if within is not None:
+        V, A, I = inside(V, A, I, within)
+        if not len(I): return
+    if ground: lay(mesh, V, A, I)
+    else: mesh.add(V, A, I)
+def beyond(bx, w): return bx.buffer(w / 2 + .1, join_style='mitre')
 def taken(q, z, me, most=1.2, walk=0., decks=False):
     """How high the lanes of another road lie at each of these points, where that is about the height given; NaN elsewhere. walk: so far beyond its lanes as well, on the pavement of a street; decks: on bridges alone."""
     a, b = rd_tree.query(shapely.points(q), predicate='dwithin', distance=14); low = np.full(len(q), np.nan)
@@ -359,7 +386,11 @@ def land_water(bx, simp=0):
     if simp: oc, inl = oc.simplify(simp), inl.simplify(simp); oc = oc if oc.is_valid else oc.buffer(0); inl = inl if inl.is_valid else inl.buffer(0)
     land = bx.difference(oc).difference(inl)
     return land, oc, inl, wt, pr
-def skirt_edges(mesh, g, bx, hf, depth, mat):
+def water_foot(wt):
+    """How far down the shore must go to meet the water: a steep hill can stand much higher than the lake at its foot."""
+    return min((W_ITEMS[k][1] - .5 for q, k in wt if W_ITEMS[k][1] is not None and not q.is_empty), default=np.inf)
+def skirt_edges(mesh, g, bx, hf, depth, mat, foot=np.inf, brim=()):
+    """The walls down from the edges of g, so deep, or as far as foot where that is lower. brim: [(water, its level)]: beside that water they come up as far as its surface, where the ground does not."""
     x0, n0, x1, n1 = bx.bounds
     for p in polys(g):
         for r in [p.exterior] + list(p.interiors):
@@ -369,8 +400,10 @@ def skirt_edges(mesh, g, bx, hf, depth, mat):
             on = (abs(m[:, 0] - x0) < e) | (abs(m[:, 0] - x1) < e) | (abs(m[:, 1] - n0) < e) | (abs(m[:, 1] - n1) < e)
             k = np.where(~on)[0]
             if not len(k): continue
-            a, b = c[k], c[k + 1]; za, zb = hf(a[:, 0], a[:, 1]), hf(b[:, 0], b[:, 1]); n = len(k); V = np.empty((4 * n, 4)); V[:, 3] = 0
-            V[0::4] = np.column_stack([a, za, 0 * za]); V[1::4] = np.column_stack([b, zb, 0 * zb]); V[2::4] = np.column_stack([a, za - depth, 0 * za]); V[3::4] = np.column_stack([b, zb - depth, 0 * zb])
+            a, b = c[k], c[k + 1]; za, zb = hf(a[:, 0], a[:, 1]), hf(b[:, 0], b[:, 1]); n = len(k)
+            for w_, l in brim: by = shapely.distance(w_, shapely.linestrings(np.stack([a, b], 1))) < .05; by &= shapely.distance(w_, shapely.points((a + b) / 2)) < .05; za, zb = np.where(by, np.maximum(za, l + .06), za), np.where(by, np.maximum(zb, l + .06), zb)
+            V = np.empty((4 * n, 4)); V[:, 3] = 0
+            V[0::4] = np.column_stack([a, za, 0 * za]); V[1::4] = np.column_stack([b, zb, 0 * zb]); V[2::4] = np.column_stack([a, np.minimum(za - depth, foot), 0 * za]); V[3::4] = np.column_stack([b, np.minimum(zb - depth, foot), 0 * zb])
             o = np.arange(n) * 4; mesh.add(V, np.tile([mat, 128, 0, 0], (4 * n, 1)), np.column_stack([o, o + 2, o + 1, o + 1, o + 2, o + 3]))
 
 def stretches(s, p, z, most=1000.):
@@ -387,7 +420,7 @@ def ground_tile(tx, ty):
     cells = grid_cells(x0, n0, TILE, 32); ct = STRtree(cells)
     base, ov_, st, wa = Mesh(), Mesh(), Mesh(), Mesh()
     drape(base, land, cells, ct, MAT['land'], drawn)
-    skirt_edges(base, land, bx, drawn, 7, MAT['seawall'])
+    skirt_edges(base, land, bx, drawn, 7, MAT['seawall'], water_foot(wt), [(q, W_ITEMS[k][1]) for q, k in wt if k in HELD])
     po = pr.difference(land).buffer(0)
     pz = lambda x, n: np.maximum(height(x, n), 2.5)
     if not po.is_empty: drape(base, po, cells, ct, MAT['pier'], pz); skirt_edges(base, po, bx, pz, 1.6, MAT['pier'])
@@ -430,13 +463,14 @@ def ground_tile(tx, ty):
         for c, s0, ends in P[k]: ribbon(ov_, c, w, mat, None, info, cap=ends, along0=s0)
     for x_ in meet: crossings.lay(x_.flat, wide, area_, line_)
     for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
-        g, kd, w = RUN[k]
+        g, kd, w, mat = RUN[k]
         if kd == 'taxiway':
-            for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, w, MAT['taxiway'], None)
+            for p in clip_lines(g, beyond(bx, w)): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, w, MAT['taxiway'], None, within=bx.bounds)
     for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
-        g, kd, w = RUN[k]
+        g, kd, w, mat = RUN[k]
         if kd == 'runway':
-            for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, max(w, 30), MAT['runway'], None, 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+            for p in clip_lines(g, beyond(bx, w)): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, w, MAT[mat], None, 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))), within=bx.bounds)
+    for g, m, info in FIELD.under(bx): drape(ov_, shapely.intersection(g, land), cells, ct, MAT[m], drawn, rnd=info)
     for k in rl_tree.query(wide, predicate='intersects'):
         g, kd, br, tn, nm, sv = RAILS[k]
         if br: continue
@@ -470,7 +504,7 @@ def far_tile(tx, ty):
     land, oc, inl, wt, pr = land_water(bx, 6)
     if land.is_empty and inl.is_empty: return None
     cells = grid_cells(x0, n0, SZ, 32); ct = STRtree(cells); base, ov_, wa = Mesh(), Mesh(), Mesh()
-    drape(base, land, cells, ct, MAT['land'], height); skirt_edges(base, land, bx, height, 7, MAT['seawall'])
+    drape(base, land, cells, ct, MAT['land'], height); skirt_edges(base, land, bx, height, 7, MAT['seawall'], water_foot(wt))
     for q, k in wt:
         if q.area < 3000: continue
         lvl = W_ITEMS[k][1]; hf = (lambda x, n, l=lvl: np.full(np.shape(x), l)) if lvl is not None else (lambda x, n: np.maximum(bil(LOWG, x, n) - 0.4, 0.75))
@@ -491,9 +525,9 @@ def far_tile(tx, ty):
     for k in rl_tree.query(bx, predicate='intersects'):
         if RAILS[k][0].length < 40 or RAILS[k][5]: continue
         for p in clip_lines(RAILS[k][0].simplify(4), bx): c = densify(shapely.get_coordinates(p)[:, :2], 125); ribbon(ov_, c, 4, MAT['rail'], height(c[:, 0], c[:, 1]), 0, cap=False)
-    for k in rn_tree.query(bx, predicate='intersects'):
-        g, kd, w = RUN[k]
-        for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 125); ribbon(ov_, c, w, MAT[kd], height(c[:, 0], c[:, 1]), 0, cap=False)
+    for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
+        g, kd, w, mat = RUN[k]
+        for p in clip_lines(g, beyond(bx, w)): c = densify(shapely.get_coordinates(p)[:, :2], 125); ribbon(ov_, c, w, MAT[mat], height(c[:, 0], c[:, 1]), 0, cap=False, within=bx.bounds)
     S_ = {**secs('b', base, x0 + 2000, n0 + 2000), **secs('o', ov_, x0 + 2000, n0 + 2000), **secs('w', wa, x0 + 2000, n0 + 2000)}
     if not S_: return None
     write(f'{OUT}/f/{tx}_{ty}.bin', {}, S_)
@@ -601,6 +635,7 @@ if INFRA.on:
     INFRA.keep(GEO + '/decks.pkl'); log('infrastructure', len(INFRA.pieces), 'pieces,', len(INFRA.decks), 'decks from the survey')
 # Hospitals and schools from models (campuses.json), as the landmarks are, but for those that are landmarks themselves or have a station standing in them
 SITES = campuses.Campuses(CITY_DIR, fwd, height, [getattr(m, 'whole', m.solid) for m in MARKS] + [m.solid for m in (INFRA.cuts if INFRA.on else [])]); COURTS = SITES.courts(AREAS)
+if FIELD.on: FIELD.roofs(SITES)
 if SITES.on: log('campuses', len({m.site for m in SITES.all}), 'with', len(SITES.all), 'buildings,', len(COURTS), 'courts')
 def solid(p, z0, sty, most):
     """A measured building as pieces for BMesh.add: its walls in their own material, and its roof in the photograph's colours."""

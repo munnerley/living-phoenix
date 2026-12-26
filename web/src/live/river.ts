@@ -17,7 +17,7 @@ import type { Live } from './store.ts';
  * It is fetched only in a city that has a feed for the layer.
  */
 interface Reach { id: string; name: string; gauge?: string; /** the reach this one is a side channel of: it leaves it and joins it again. How the flow divides is not measured, so it has no gauge */ branch?: string; color: string; /** where the map's own water begins, and its level: none is laid from there on */ pool?: [number, number, number]; line: number[] }
-interface Built { reach: Reach; water: THREE.Mesh; bits: THREE.Mesh; geo: THREE.InstancedBufferGeometry; u: Record<string, THREE.IUniform>; len: number; phase: number; shown: number; /** the height of the surface at each point of the line, before it is lifted */ level: number[] }
+interface Built { reach: Reach; water: THREE.Mesh; bits: THREE.Mesh; geo: THREE.InstancedBufferGeometry; u: Record<string, THREE.IUniform>; len: number; phase: number; shown: number; /** the height of the surface at each point of the line, before it is lifted */ level: number[]; /** the height it is drawn at, five to each point of the line, from bank to bank */ across: number[]; /** how many points of the line have water laid on them: from there on it is the map's own */ end: number }
 
 /** How far a point is from the edge of a reach's water (less than 0 in it), and the level of the water beside it. */
 export function beside(line: number[], level: number[], x: number, z: number): { d: number; y: number } {
@@ -38,7 +38,7 @@ export function plain(height: (x: number, z: number) => number, x: number, z: nu
 }
 
 /** metres a point stands above the ground beneath it, and how far the end of a side channel lies under the main water; how far streaks drift a second and how far apart they are at the densest, both in pixels */
-const LIFT = 0.6, UNDER = 0.5, DRIFT = 11, GAP = 10;
+export const LIFT = 0.6; const UNDER = 0.5, DRIFT = 11, GAP = 10;
 const ACROSS = [-1, -0.5, 0, 0.5, 1], MOST = SETTINGS.high.drops / 2;
 
 /** Where the ground is drawn plain, a point of the river is tested as if it lay on top of it. Only its depth changes: it stays in its place on the screen. */
@@ -86,7 +86,7 @@ export class River {
     // a side channel has the main channel's level where it leaves it and where it joins it again
     const from = reach.branch ? this.reaches.find((b) => b.reach.id === reach.branch) : undefined, main = (x: number, z: number) => (from ? beside(from.reach.line, from.level, x, z) : null), meet = level.map((_, i) => main(X(i), Z(i)));
     meet.forEach((m, i) => { if (m) level[i] = THREE.MathUtils.lerp(m.y, level[i], THREE.MathUtils.smoothstep(m.d, 0, 80)); }); for (let i = 1; i < n; i++) level[i] = Math.min(level[i], level[i - 1]);
-    const P: number[] = [], O: number[] = [], I: number[] = [], own: number[] = [], up: number[] = [], rise: number[] = []; let len = 0, end = n;
+    const P: number[] = [], O: number[] = [], I: number[] = [], own: number[] = [], up: number[] = [], rise: number[] = [], across: number[] = []; let len = 0, end = n;
     if (reach.pool) { let best = Infinity; for (let i = 0; i < n; i++) { const d = Math.hypot(X(i) - reach.pool[0], -Z(i) - reach.pool[1]); if (d < best) { best = d; end = Math.min(n, i + 3); } } }
     const box = new THREE.Box3(), v = new THREE.Vector3();
     for (let i = 0; i < n; i++) {
@@ -94,7 +94,7 @@ export class River {
       // where the ground stands above the surface, the water is laid over it, or it would vanish into the bank
       const ys = ACROSS.map((t) => { const x = X(i) + nx * h * t, z = Z(i) + nz * h * t, m = main(x, z); return m && m.d < 0 ? m.y + LIFT - UNDER : Math.max(level[i], ground(x, z)) + LIFT; });
       if (reach.pool && i >= end - 1) ys.fill(reach.pool[2]);          // the last row reaches into the pool, down to its surface
-      const y = ys[2], above = ACROSS.map((t, k) => { const x = X(i) + nx * h * t, z = Z(i) + nz * h * t, m = main(x, z); return Math.max(0, plain(ground, x, z) + (m && m.d < 0 ? LIFT - UNDER : LIFT) - ys[k]); });
+      across.push(...ys); const y = ys[2], above = ACROSS.map((t, k) => { const x = X(i) + nx * h * t, z = Z(i) + nz * h * t, m = main(x, z); return Math.max(0, plain(ground, x, z) + (m && m.d < 0 ? LIFT - UNDER : LIFT) - ys[k]); });
       if (streaks) { own.push(X(i), Math.max(...ys.slice(1, 4)), Z(i), W(i)); up.push(Math.max(...above), 0, 0, 0); } box.expandByPoint(v.set(X(i), y, Z(i)));
       if (i >= end) continue;
       ACROSS.forEach((t, k) => { P.push(X(i), y, Z(i), W(i)); O.push(nx * h * t, ys[k] - y, nz * h * t); rise.push(above[k]); });
@@ -113,7 +113,7 @@ export class River {
     const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2, 1, 8); geo.index = q.index; geo.setAttribute('position', q.getAttribute('position')); geo.setAttribute('seed', new THREE.InstancedBufferAttribute(S, 4)); geo.instanceCount = 0; geo.boundingSphere = ball;
     const u: Record<string, THREE.IUniform> = { uLine: { value: line }, uN: { value: own.length / 4 }, uLen: { value: len }, uNear: this.near, uPhase: { value: 0 }, uCount: { value: 0 }, uMeasured: { value: 0 }, uColor: { value: col }, uAlpha: { value: 1 } };
     const bits = new THREE.Mesh(geo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...U, ...u }, vertexShader: BITS_VERT, fragmentShader: BITS_FRAG })); bits.renderOrder = 41; this.group.add(bits);
-    return { reach, water, bits, geo, u, len, phase: 0, shown: 0, level };
+    return { reach, water, bits, geo, u, len, phase: 0, shown: 0, level, across, end };
   }
 
   /** The colour a gauge's water is drawn in. */
