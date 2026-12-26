@@ -6,7 +6,8 @@ landmarks.json lists them: {"name", "model" (the file's name, in small letters),
 negative to mirror}, and, where wanted, "inside" (a pattern for the parts that a roof covers), "signs" (parts lit at night), "squeeze" [from, north, south]
 (everything further than "from" metres from the middle drawn in by those shares), "bend" [[x, north, to x, to north], ...] (points of the model's plan and
 where they really are, with all between them following), "words" [[x, north, up, half its width, depth and height], ...] (boxes around lettering that would
-read backwards in a mirrored model), "cut" [pattern, metres] (parts that end that far north and south), "all": true (all the ground within the model is its own, though parts
+read backwards in a mirrored model), "cut" [pattern, metres] (parts that end that far north and south), "keep" [metres, up] (below that height only what is
+within so many metres of the middle: a tower without its lawn or its hall, brought down to the ground), "all": true (all the ground within the model is its own, though parts
 of it are open or lower than a wall: a swimming pool, a court), "level" (its floor in metres above the sea, where that is
 not the ground beside it; the terrain is dug out to it "within" so many metres of the edge, 12 if not said), "state" {"open", "close"} (what the button says, for a model whose file has parts that move) and "dress" (see dress.py: the real building's shape in the model's clothes). A model is in metres, x east, y up, z south, its base at zero, with a colour on every corner; only what the file itself holds is read."""
 import json, math, os, re, struct, sys
@@ -33,7 +34,7 @@ def glb(path):
         if 'mesh' in node: out.append((node.get('name', ''), goes.get(k), [(read(p['attributes']['POSITION']), read(p['attributes']['NORMAL']), read(p['attributes']['COLOR_0']), read(p['indices']).ravel()) for p in d['meshes'][node['mesh']]['primitives']]))
     return out, secs
 
-def pack(path, inside=None, signs=None, cut=None):
+def pack(path, inside=None, signs=None, cut=None, keep=None):
     """One model as corners that no two are alike: place (1/64 m), normal, colour and what it is made of, and which moving part it belongs to."""
     parts, secs = glb(path); V, I, moves, n = [], [], [], 0
     for name, goes, meshes in parts:
@@ -41,12 +42,14 @@ def pack(path, inside=None, signs=None, cut=None):
         if goes is not None: moves.append(goes); part = len(moves)
         for p, nn, c, i in meshes:
             if cut and re.search(cut[0], name): i = i.reshape(-1, 3); i = i[np.abs(p[:, 2])[i].max(1) <= cut[1]].ravel()
+            if keep: i = i.reshape(-1, 3); i = i[(np.hypot(p[:, 0], p[:, 2])[i].max(1) <= keep[0]) | (p[:, 1][i].max(1) >= keep[1])].ravel()
             c = c[:, :3].astype(int); glass = (c[:, 2] >= c[:, 1]) & (c[:, 1] > c[:, 0]) & (c[:, 2] > 1.35 * c[:, 0]) & (c[:, 2] < 75)
             made = np.where(glass, GLASS, MATT) if not (inside and re.search(inside, name)) else np.full(len(c), INSIDE)
             if signs and re.search(signs, name): made = np.full(len(c), SIGN)
             V.append(np.column_stack([np.round(p[:, 0] * Q), np.round(-p[:, 2] * Q), np.round(p[:, 1] * Q), np.round(nn[:, 0] * 127), np.round(-nn[:, 2] * 127), np.round(nn[:, 1] * 127), c, made, np.full(len(c), part)]).astype('i4')); I.append(i.astype('i8') + n); n += len(p)
     V, I = np.concatenate(V), np.concatenate(I); _, first, back = np.unique(V, axis=0, return_index=True, return_inverse=True); o = np.argsort(first); rank = np.empty(len(o), 'i8'); rank[o] = np.arange(len(o))
     V = V[first[o]]; I = rank[back.ravel()][I].reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
+    if keep: V[V[:, 2] < V[np.unique(I), 2].min() + 16, 2] = 0
     if np.abs(V[:, :3]).max() > 32767: raise SystemExit(f'{path}: wider than a kilometre')
     return dict(p=V[:, :3].astype('i2'), n=V[:, 3:6].astype('i1'), c=V[:, 6:].astype('u1'), i=I.astype('u4'), move=np.array([[m[0], -m[2], m[1]] for m in moves]).reshape(-1, 3), secs=secs)
 
@@ -130,7 +133,7 @@ def sections(marks, tx, ty):
     head, L = [], {'lp': [], 'ln': [], 'lc': [], 'li': []}; v = t = 0
     for m in marks:
         P = layered(np.column_stack([m.p[:, 0], m.p[:, 2], -m.p[:, 1]]) * Q, m.nn[:, [0, 2, 1]] * [1, 1, -1], m.c[:, :4], m.i.astype(int)); N = np.round(m.nn[:, [0, 2, 1]] * [1, 1, -1] * 127 + 128)
-        head.append({'n': m.name, **({'of': m.of} if hasattr(m, 'of') else {}), 'at': [round(m.x - tx * 1000 - 500, 2), round(m.z, 2), round(-(m.n - ty * 1000 - 500), 2)], 'v': [v, len(P)], 'i': [t, m.i.size], 'top': round(m.top, 1), **({'move': [[round(float(a), 2) for a in (q[0], q[2], -q[1])] for q in m.move], 'secs': m.secs} if len(m.move) else {})})
+        head.append({'n': m.name, **({'of': m.of} if hasattr(m, 'of') else {}), **({'site': 1} if getattr(m, 'site', False) else {}), 'at': [round(m.x - tx * 1000 - 500, 2), round(m.z, 2), round(-(m.n - ty * 1000 - 500), 2)], 'v': [v, len(P)], 'i': [t, m.i.size], 'top': round(m.top, 1), **({'move': [[round(float(a), 2) for a in (q[0], q[2], -q[1])] for q in m.move], 'secs': m.secs} if len(m.move) else {})})
         L['lp'].append(np.clip(P, -32767, 32767).astype('i2')); L['ln'].append(np.column_stack([N, m.c[:, 4]]).astype('u1')); L['lc'].append(m.c[:, :4]); L['li'].append(m.i.ravel().astype('u4')); v += len(P); t += m.i.size
     return head, {k: np.concatenate(a) for k, a in L.items()}
 
@@ -140,6 +143,6 @@ if __name__ == '__main__':
     files = {f[:-4].lower(): os.path.join(sys.argv[1], f) for f in os.listdir(sys.argv[1]) if f.lower().endswith('.glb')}; os.makedirs(f'{CITY_DIR}/landmarks', exist_ok=True); total = 0
     for spec in json.load(open(f'{CITY_DIR}/landmarks.json', encoding='utf8')):
         if 'dress' in spec or spec['model'] not in files: continue  # dress.py makes the first; the rest are packed already
-        d = pack(files[spec['model']], spec.get('inside'), spec.get('signs'), spec.get('cut')); out = f"{CITY_DIR}/landmarks/{spec['model']}.npz"; np.savez_compressed(out, **d); total += os.path.getsize(out)
+        d = pack(files[spec['model']], spec.get('inside'), spec.get('signs'), spec.get('cut'), spec.get('keep')); out = f"{CITY_DIR}/landmarks/{spec['model']}.npz"; np.savez_compressed(out, **d); total += os.path.getsize(out)
         print(f"{spec['name']}: {len(d['i'])} triangles, {len(d['p'])} corners, {len(d['move'])} moving parts, {os.path.getsize(out) // 1024} KB")
     print(f'{total / 1e6:.1f} MB in all')

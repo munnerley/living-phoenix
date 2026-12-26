@@ -5,7 +5,8 @@
 The walls follow the mapped outline and rise to every roof the survey measured, while the colours, the rhythm of the windows, the fins and the eaves
 are the model's. Beside what landmarks.py reads, such an entry has: "dress", the kind of front it has (one of FRONTS); "from" [[lat, lon], ...], a point in
 each outline that belongs to it, or "ring" [[lat, lon], ...], its outline where the maps have it wrong; and, where wanted, "part" [[lat, lon], ...], a ring around the share of the outline that is meant; "tall", its height in
-metres where the survey is older than the building; "pool" [[[lat, lon], ...], ...], water beside it. Its "at" is where the middle of its outline comes, as this prints it."""
+metres where the survey is older than the building; "tiers" [[from, to, [[lat, lon], ...]], ...], the same for one that steps back as it rises, each piece with its
+ring, or without one where it is the whole outline; "more", pieces like these beside what the survey knows, for a wing that is newer; "over" [[metres, [[lat, lon], ...]], ...], rings where a road goes under it, with this much room; "mast" [lat, lon, metres], an aerial on the roof that is as high as this above the ground; "pool" [[[lat, lon], ...], ...], water beside it. Its "at" is where the middle of its outline comes, as this prints it."""
 import json, math, os, sys
 import numpy as np, shapely, mapbox_earcut as earcut
 import landmarks
@@ -15,7 +16,8 @@ from roofs import measure
 # storey in metres, what the windows are (a band, or panes so many metres apart), metres between fins and how deep they stand out, a ledge over the windows, posts at the corners
 FRONTS = {'dorm': (3.22, 3.5, 0, 0, False, True), 'heritage': (4.25, 4.6, 0, 0, False, False), 'brick': (4.25, 4.6, 0, 0, False, False), 'field': (4.25, 4.6, 0, 0, False, False), 'plant': (4.25, 4.6, 0, 0, False, False),
           'modern': (4.25, 0, 0, 0, True, False), 'lab': (4.25, 0, 4.6, .25, True, False), 'work': (4.25, 0, 0, 0, True, False), 'art': (4.25, 0, 0, 0, True, False), 'tower': (4.25, 0, 4.6, .25, True, False),
-          'frame': (4.25, 0, 4.6, .25, False, True), 'blades': (4.25, 0, 1.6, .5, False, True), 'copper': (4.25, 0, 1.6, .5, False, False), 'tooker': (4.25, 0, 1.6, .5, False, False), 'deck': (3., 0, 7., .4, False, False)}
+          'frame': (4.25, 0, 4.6, .25, False, True), 'blades': (4.25, 0, 1.6, .5, False, True), 'copper': (4.25, 0, 1.6, .5, False, False), 'tooker': (4.25, 0, 1.6, .5, False, False), 'deck': (3., 0, 7., .4, False, False),
+          'silo': (0, 0, 0, 0, False, False)}
 linear = lambda c: tuple(round(255 * ((int(c[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4) for i in (0, 2, 4))
 CREAM, STONE, PALE, STEEL, TILE, WATER, PANEL, DARK = map(linear, ('e9e0ce', 'd3c8b6', 'b5b7ae', '86918a', 'a76d57', '78b5bb', '51646b', '897e70'))
 
@@ -128,6 +130,11 @@ def garage(M, p, levels, wall, along):
                 for l in shapely.get_parts(e):
                     for u in np.arange(3, l.length, 12): m = np.asarray(l.interpolate(u).coords)[0]; M.block(shapely.box(*(m - .15), *(m + .15)), top - .1, hi - .28, STEEL)
 
+def drums(box):
+    """The plan of a grain elevator: two rows of round bins that touch, for a box."""
+    c, a, b, _ = box; o = c.mean(0); u, v = (c[1] - c[0]) / a, (c[2] - c[1]) / b; n = max(2, round(2 * a / b)); at = lambda x, y: o + u * x + v * y
+    return shapely.union_all([shapely.Point(at(((i + .5) / n - .5) * a, s * b / 4)).buffer(max(a / n / 2, b / 4) * 1.02, quad_segs=5) for i in range(n) for s in (-1, 1)] + [shapely.Polygon([at(x * a * (n - 1) / n / 2, y * b / 4) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])])
+
 def hipped(M, co, z0, z1, hip, col, over=.45):
     """A roof with a ridge along its box, coming down at the ends as well by the share "hip"."""
     c = co + (co - co.mean(0)) / np.abs(co - co.mean(0)).max() * over; m1, m2 = (c[1] + c[2]) / 2, (c[3] + c[0]) / 2; d = m2 - m1; r1, r2 = (*(m1 + d * hip), z1), (*(m2 - d * hip), z1); a, b, e, f = ((*q, z0) for q in c)
@@ -145,9 +152,9 @@ def make(spec, outline, laser, path):
     """The packed model of one building, its outline given in metres around its middle, and "laser" its survey in the same."""
     wall, glass, roof = look(path); kind = spec['dress']; M = Made(); far = 0.
     for p in shapely.get_parts(outline):
-        box = obb(p); along = box[0][1] - box[0][0]; along = along / np.hypot(*along); q = tidy(p); m = ('flat', [(p, 0., spec['tall'])]) if 'tall' in spec else measure(laser, p, box)
+        box = obb(p); along = box[0][1] - box[0][0]; along = along / np.hypot(*along); q = tidy(p); told = 'tall' in spec or '_tiers' in spec; m = ('flat', [(r, lo, hi) for ring, lo, hi in spec['_tiers'] for r in shapely.get_parts(p if ring is None else ring.intersection(p)) if r.area > 20]) if '_tiers' in spec else ('flat', [(p, 0., spec['tall'])]) if 'tall' in spec else measure(laser, p, box)
         if m is None: raise SystemExit(f"{spec['name']}: the survey shows no building here; give its height as \"tall\"")
-        low = 0. if 'tall' in spec else laser.lift(p)  # the survey counts from the lowest ground, a landmark from the higher
+        low = 0. if told else laser.lift(p)  # the survey counts from the lowest ground, a landmark from the higher
         if m[0] == 'pitched':
             round_ = 4 * math.pi * p.area / p.length ** 2 > .97; _, co, eave, ridge, hip = m; eave -= low; ridge -= low
             for a, b in edges(q): front(M, a, b, 0, eave, kind, wall, glass, along)
@@ -158,16 +165,26 @@ def make(spec, outline, laser, path):
                     for u, v in zip(w, w[1:]): M.quad(at(t0, u), at(t0, v), at(t1, v), at(t1, u), roof)
             else: hipped(M, co, eave, ridge, hip, TILE if kind == 'heritage' else roof)
             continue
-        L = [(boxed(tidy(g)) if lo else tidy(g), max(0., lo - low) if lo else 0., hi - low) for g, lo, hi in m[1] if not (lo and is_tree(g, p, laser.green))]
+        L = [(boxed(tidy(g)) if lo else tidy(g), max(0., lo - low) if lo else 0., hi - low) for g, lo, hi in m[1] if not (lo and is_tree(g, p, laser.green))] + [(r, lo, hi) for ring, lo, hi in spec.get('_more', []) for r in shapely.get_parts(ring.intersection(p)) if r.area > 20]
         if kind == 'deck': garage(M, q, L, wall, along); continue
+        if kind == 'silo':
+            for g, lo, hi in L: M.block(g if lo else drums(box), lo, hi, wall, roof)
+            continue
         for k, (g, lo, hi) in enumerate(L):
             if lo > 0 and g.area < 60 and hi - lo > 12: mast(M, np.asarray(g.centroid.coords)[0], lo, hi); print(f"  a mast on {spec['name']}, {hi - lo:.0f} m"); continue
             small = lo > 0 and (g.area < 160 or hi - lo < 2.6)  # plant on the roof, or a parapet
-            for a, b in edges(g):
+            under = [(q, z) for ring, z in spec.get('_over', []) if lo < .1 and hi > z + 1 and (q := ring.intersection(g)).area > 2]; span = lambda a, b: g.boundary.distance(shapely.Point((a + b) / 2)) < .05  # else a side of the way through
+            for q, z in under:
+                for a, b in edges(q):
+                    if span(a, b): front(M, a, b, z, hi, kind, wall, glass, along)
+                M.flat(q, z, STONE); M.t[-1] = M.t[-1][:, ::-1]
+            for a, b in edges(g.difference(shapely.union_all([q for q, _ in under])) if under else g):
+                if under and not span(a, b): M.wall(a, b, 0, max(z for _, z in under), wall); continue
                 if small: M.wall(a, b, lo - .3, hi, STONE)
                 else: front(M, a, b, lo, hi, kind, wall, glass, along)
             M.flat(g, hi, roof if not small else CREAM); eaves(M, g, hi, *((TILE, .15, .6, .5) if kind == 'heritage' and not small else (CREAM if kind in ('modern', 'lab', 'tower') or small else wall,)))
             if not small and (free := g.difference(shapely.union_all([o.buffer(.5) for o, z, _ in L[k + 1:] if z >= hi - .5]))).area > 150: units(M, max(shapely.get_parts(free), key=lambda s: s.area), hi, along)
+    for x, n, top in spec.get('_mast', []): mast(M, np.array([x, n]), max([hi for g, _, hi in L if g.intersects(shapely.Point(x, n))], default=0.), top)
     for ring in spec.get('_pool', []): M.block(ring.buffer(1.2, join_style='mitre'), 0, .3, CREAM); M.flat(ring, .36, WATER)
     return M.pack()
 
@@ -205,6 +222,6 @@ if __name__ == '__main__':
             if not len(k): raise SystemExit(f"{s['name']}: no outline at {la}, {lo}")
             g += [shapely.make_valid(q) for q in G[k]]
         g = shapely.union_all(g); g = g.intersection(ring(s['part'])) if 'part' in s else g; here = lambda q: shapely.affinity.translate(q, -x, -n)
-        d = make({**s, '_pool': [here(ring(r)) for r in s.get('pool', [])]}, here(g), Survey(laser, photos, x, n), files[s['model']]); out = f"{CITY_DIR}/landmarks/{s['model']}.npz"; np.savez_compressed(out, **d); total += len(d['i'])
+        d = make({**s, '_pool': [here(ring(r)) for r in s.get('pool', [])], '_mast': [(float(fwd(s['mast'][1], s['mast'][0])[0]) - x, float(fwd(s['mast'][1], s['mast'][0])[1]) - n, s['mast'][2])] if 'mast' in s else [], '_over': [(here(ring(r)), z) for z, r in s.get('over', [])], '_more': [(here(ring(t[2])), *t[:2]) for t in s.get('more', [])], **({'_tiers': [(here(ring(t[2])) if len(t) > 2 else None, *t[:2]) for t in s['tiers']]} if 'tiers' in s else {})}, here(g), Survey(laser, photos, x, n), files[s['model']]); out = f"{CITY_DIR}/landmarks/{s['model']}.npz"; np.savez_compressed(out, **d); total += len(d['i'])
         print(f"{s['name']}: {len(d['i'])} triangles, {d['p'][:, 2].max() / Q:.1f} m high, {os.path.getsize(out) // 1024} KB")
     print(total, 'triangles in all')

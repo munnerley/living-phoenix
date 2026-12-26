@@ -5,7 +5,7 @@
 Unlike a famous building (landmarks.py), most of these are long, repeated or drawn in general terms, so the model is bent to the place and not the place to the
 model. infrastructure.json holds five lists, each entry with a "name":
   "bridges"       {"model", "line" [[lat, lon], ...] from its south or west end, "width" and "deck" (the model's own, in metres), "level" (the deck, if the survey cannot tell), "tall" (what stands above the deck is part of its height), "fall" (how steeply the road goes down beyond its ends, .04 if not said), "ground" (so many metres about its ends the ground is the survey's own)}
-  "interchanges"  {"at", "r", "look" [band, concrete, wall] (the model's colours), "quiet" (no name of its own)}: every raised highway and ramp there takes its height from the laser survey, and is given piers, walls, banks, lamps and signs in the model's manner
+  "interchanges"  {"at", "r", "look" [band, concrete, wall] (the model's colours), "quiet" (no name of its own), "on" (a freeway that is still on its bank where the circle ends is followed for so many metres more, until it is down), "old" (its street bridges are newer than the survey, which does not count for them)}: every raised highway and ramp there takes its height from the laser survey, and is given piers, walls, banks, lamps and signs in the model's manner
   "crossings"     street crossings, kerb by kerb: see crossings.py
   "guideways"     {"rail" (the name of the tracks), "box" [south, west, north, east]}: the same for a raised railway
   "places"        {"model", "at", "turn", "scale" [east, north, up]} and, where wanted,
@@ -378,6 +378,14 @@ def fit(H, folder, fwd, laser, roads, gx0, gn0, cell, loose=.3):
         held |= new
     H = H.copy(); H.flat[at] = was + d; return H
 
+def within(P, C, reach=511.):
+    """Triangles, and halves of those that reach too far beyond the tile their middle lies in: a place is kept as its offset from the tile's own middle, up to 512 m."""
+    while True:
+        far = (np.abs(P[..., :2] - (np.floor(P[..., :2].mean(1) / 1000) * 1000 + 500)[:, None]) > reach).any((1, 2))
+        if not far.any(): return P, C
+        T, K, r = P[far], C[far], np.arange(far.sum()); i = np.linalg.norm(np.roll(T, -1, axis=1) - T, axis=2).argmax(1); a, b, c = (T[r, (i + j) % 3] for j in range(3)); m = (a + b) / 2  # across the longest side
+        P = np.concatenate([P[~far], np.stack([a, m, c], 1), np.stack([m, b, c], 1)]); C = np.concatenate([C[~far], K, K])
+
 class Infrastructure:
     def __init__(s, folder, fwd, height, laser=None, roads=(), rails=(), roofs=None):
         """roads: (line, class, width, bridge, layer) and rails: (line, bridge, passage under a roof, name, service), as the bake has them; roofs: outlines of large buildings."""
@@ -397,8 +405,8 @@ class Infrastructure:
             c = Crossing(b, fwd, roads, s.rd); s.crossings.append(c); z = float(height(c.x, c.n)); s.add(c.stand(s.lies), c.name, (c.x - 32, c.n - 32, c.x + 32, c.n + 32, z, z + 8)); s.clear.append(c.road.buffer(.8))
         s.tiles = collections.defaultdict(list)
         for p in s.pieces:
-            c = p.P[..., :2].mean(1); t = np.floor(c / 1000).astype(int)
-            for a in np.unique(t, axis=0): k = (t == a).all(1); s.tiles[tuple(int(v) for v in a)].append((p.name, p.P[k], p.C[k]))
+            P, C = within(p.P, p.C); t = np.floor(P[..., :2].mean(1) / 1000).astype(int)
+            for a in np.unique(t, axis=0): k = (t == a).all(1); s.tiles[tuple(int(v) for v in a)].append((p.name, P[k], C[k]))
         s.cuts = [type('Cut', (), {'solid': g}) for g in s.instead]; s.open = shapely.STRtree(s.clear) if s.clear else None
     def line(s, L): return LineString([[float(v) for v in s.fwd(lon, lat)] for lat, lon in L])
     def model(s, name):
@@ -485,10 +493,12 @@ class Infrastructure:
     def interchanges(s, list_):
         """The heights of all of them are found together, since the ramps of one may run on into the next."""
         whose = {}; at = [tuple(float(v) for v in s.fwd(b['at'][1], b['at'][0])) for b in list_]
+        def banked(k, e):  # whether the survey has that end of it well above the land beside it
+            g = s.roads[k][0]; c = np.array([g.interpolate(d if e == 0 else g.length - d).coords[0] for d in (0, 8, 16)]); low = s.laser.at(c[:, 0], c[:, 1])[1]; return bool(np.isfinite(low).any() and np.nanmedian(low - s.height(c[:, 0], c[:, 1])) > 1.2)
         for i, b in enumerate(list_):
             area = Point(*at[i]).buffer(b['r']); got = {int(k) for k in s.rd.query(area, predicate='intersects') if s.roads[k][1] <= 1 and s.roads[k][0].length > 2}; new = set(got)
             while new:  # a viaduct is followed out of the area to where it comes down
-                more = {int(o) for k in new if s.roads[k][3] for e in (0, -1) for o in s.rd.query(Point(s.roads[k][0].coords[e]).buffer(.8), predicate='intersects') if s.roads[o][1] <= 1 and s.roads[o][0].length > 2} - got; new = {o for o in more if s.roads[o][0].distance(area) < 3000}; got |= new
+                more = {int(o) for k in new for e in (0, -1) if s.roads[k][3] or ('on' in b and Point(s.roads[k][0].coords[e]).distance(area) < b['on'] and banked(k, e)) for o in s.rd.query(Point(s.roads[k][0].coords[e]).buffer(.8), predicate='intersects') if s.roads[o][1] <= 1 and s.roads[o][0].length > 2} - got; new = {o for o in more if s.roads[o][0].distance(area) < 3000}; got |= new
             for k in sorted(got): whose.setdefault(k, i)
         ways = [Way(('r', k), r[0], r[2], bool(r[3]), r[4], r[1]) for k in whose for r in [s.roads[k]]]
         read(ways, s.laser, s.height, edges=True); over = []
@@ -523,13 +533,13 @@ class Infrastructure:
         ways, whose, at = s.ways, s.whose, s.at
         for i, b in enumerate(list_):
             own = [w for w in ways if whose[w.key[1]] == i]; look = b.get('look'); s.walled.update({w.key: w.w for w in own if w.br and w.raised and w.g.length >= 6}); s.add(dress(own, '' if b.get('quiet') else b['name'], s.height, ways + s.over_ + s.met, signs=True, look=look, streets=(s.rd, s.roads, s.decks, s.split))); s.add(lamps([w for w in own if w.g.distance(Point(*at[i])) < b['r']], s.height, (s.rd, s.roads, s.decks, s.split)) if look else None)
-            if not b.get('quiet'): x, n = at[i]; s.boxes.append((x - 150, n - 150, x + 150, n + 150, float(s.height(x, n)), float(max(w.deck.max() for w in own if w.br and w.g.distance(Point(x, n)) < 400)), b['name'])); s.clear += [w.g.buffer(w.w / 2 + 1.5, cap_style='flat') for w in own if w.raised]
+            if not b.get('quiet'): x, n = at[i]; s.boxes.append((x - 150, n - 150, x + 150, n + 150, float(s.height(x, n)), float(max([w.deck.max() for w in own + s.over_ if w.br and w.deck is not None and w.g.distance(Point(x, n)) < 400], default=s.height(x, n) + 6)), b['name'])); s.clear += [w.g.buffer(w.w / 2 + 1.5, cap_style='flat') for w in own if w.raised]
         s.report = [(w.key, w.br, round(w.g.length), round(float((w.deck - w.ground).max()), 1), round(float(np.abs(np.diff(w.deck) / np.diff(w.s)).max() * 100), 1)) for w in ways if w.raised]
 
     def overs(s):
         """The other bridges about here, most of them streets over a freeway, as high as the survey has them: the ground they cross is a cutting, into which an arch of the bake's own would sink."""
         zone = [Point(x, n).buffer(r) for x, n, r in surveyed(s.spec, s.fwd)]; got = sorted({int(k) for a in zone for k in s.rd.query(a, predicate='intersects') if s.roads[k][3] and s.roads[k][0].length > 2 and ('r', int(k)) not in s.decks})
-        ends = collections.defaultdict(list); wide = lambda r: r[2] + (2.4 if r[1] in (2, 3, 4, 5) else 0); of, spans, under = {}, [], {}
+        old = [Point(*(float(v) for v in s.fwd(b['at'][1], b['at'][0]))).buffer(b['r']) for b in s.spec.get('interchanges', []) if b.get('old')]; ends = collections.defaultdict(list); wide = lambda r: r[2] + (2.4 if r[1] in (2, 3, 4, 5) else 0); of, spans, under = {}, [], {}
         for k in got:
             c = shapely.get_coordinates(s.roads[k][0])
             for e, a, b in ((0, c[0], c[1]), (1, c[-1], c[-2])): ends[tuple(np.round(a, 1))].append((k, e, (b - a) / np.hypot(*(b - a))))
@@ -554,6 +564,7 @@ class Infrastructure:
                     if k not in under: o = under[k] = Way(('r', k), r[0], r[2], bool(r[3]), r[4], r[1]); d = s.decks.get(('r', k)); o.ground = s.height(o.p[:, 0], o.p[:, 1]); o.deck = np.fmax(o.ground + .05, np.nan if d is None else np.interp(o.s - s.split.get(('r', k), (0,))[0], d[0], d[2], left=np.nan, right=np.nan))
                     w.over += [(w.g.project(p), float(np.interp(r[0].project(p), under[k].s, under[k].deck)), r[1]) for p in shapely.get_parts(w.g.intersection(r[0])) if p.geom_type == 'Point']
             air = z - low; tip = np.where(air < 5, z, low); w.tip = z[0], z[-1]; w.clear = [bool(air[e] >= 5) for e in (0, -1)]; w.foot = [float(tip[e]) if np.isfinite(tip[e]) else float(w.ground[e]) + .05 for e in (0, -1)]
+            if any(w.g.intersects(a) for a in old): say[:] = 0
             say[~np.isfinite(z)] = 0; w.z = np.where(say > 0, z, np.nan); w.deck = None; mid = w.s - w.g.length / 2; ok = np.flatnonzero(say); a, b = np.meshgrid(ok, ok); far = b - a >= max(1, len(w.s) // 5); a, b = a[far], b[far]; slope = (z[b] - z[a]) / (w.s[b] - w.s[a]); keep = np.abs(slope) < .07; a, slope = a[keep], slope[keep]
             if len(a):  # the straight line that most of it lies on, then a gentle curve through that much
                 line = z[a][:, None] + slope[:, None] * (w.s[None] - w.s[a][:, None]); near = (np.abs(line - np.where(say > 0, z, 1e9)) < .9) * say; m = int(near.sum(1).argmax()); on = near[m] > 0; e = [i for i in (0, -1) if abs(w.foot[i] - line[m, i]) < 5]; deck = np.polyval(np.polyfit(np.r_[mid[on], mid[e]], np.r_[z[on], np.array(w.foot)[e]], 2 if on.sum() > 5 and np.ptp(w.s[on]) > .6 * w.g.length else 1, w=np.r_[say[on], np.full(len(e), 2.)]), mid)

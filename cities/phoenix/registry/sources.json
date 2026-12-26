@@ -330,9 +330,9 @@
  {
   "id": "landmark-models",
   "name": "Models of 15 famous buildings",
-  "provider": "Phoenix Valley 15, supplied for this map by Dan Munnerley",
+  "provider": "Next Lab at Arizona State University (Phoenix Valley 15), supplied for this map by Dan Munnerley",
   "category": "geodata",
-  "docs": "https://github.com/munnerley/living-phoenix",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#phoenix-valley-15",
   "endpoint": "cities/phoenix/landmarks",
   "dataType": "3D models: Chase Field, State Farm Stadium, Gammage, Tovrea Castle and eleven more; the two stadium roofs open",
   "coverage": "15 buildings",
@@ -353,9 +353,9 @@
  {
   "id": "campus-models",
   "name": "Models of the ASU Tempe campus",
-  "provider": "ASU Tempe, supplied for this map by Dan Munnerley",
+  "provider": "Next Lab at Arizona State University (ASU Tempe), supplied for this map by Dan Munnerley",
   "category": "geodata",
-  "docs": "https://github.com/munnerley/living-phoenix",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#asu-tempe-campus",
   "endpoint": "cities/phoenix/landmarks",
   "dataType": "3D models of the campus: stadium and arenas, libraries, halls of residence, laboratories, classrooms, plants and parking structures",
   "coverage": "155 buildings",
@@ -374,11 +374,57 @@
   "limitations": "Simplified models with approximate details, turned and sized to the real buildings and drawn up close only. Mullett Arena, its Locker Annex, Mill Avenue Student Housing and the University Gateway Building are newer than the laser survey, so their heights are the models' own. Eight halls that the maps leave out (Best, Irish and Hayden) were traced from the survey, and the outlines of Mill Avenue Student Housing and the University Gateway Building from the aerial photograph. The Nelson Fine Arts Center matches the real roofs only loosely, and the sign on Creativity Commons is illustrative."
  },
  {
+  "id": "atlas-models",
+  "name": "Models of buildings across the Valley",
+  "provider": "Next Lab at Arizona State University (Valley Atlas), supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#valley-atlas",
+  "endpoint": "cities/phoenix/landmarks",
+  "dataType": "3D models of downtown towers, hotels and halls, the Tempe waterfront, Westgate, Scottsdale, Mesa, Chandler, Gilbert, ASU Polytechnic, hospitals and Sky Harbor",
+  "coverage": "119 buildings",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "not stated in the files for the models; their positions come from Overture Maps and OpenStreetMap (ODbL 1.0)",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "118 of 127 new models placed, as 119 buildings: 9 as made, and 110 given the real outline and surveyed roofs in the colours and window pattern of their model"
+  },
+  "limitations": "Approximate visual studies, drawn up close only. Nine were left out: seven design studies that are no real building, and two pavilions that could not be found. Saiya, 100 Mill, Shorehaven, The Link PHX II, both Central Station towers, ISTB 12 and the west wing of Mayo Clinic Hospital are newer than the laser survey, so their heights are estimates or the models' own. Tempe Center for the Arts and Taliesin West match their real outlines only loosely."
+ },
+ {
+  "id": "campuses-models",
+  "name": "Models of hospitals and schools",
+  "provider": "Next Lab at Arizona State University (Valley Campuses), supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/CAMPUSES.md",
+  "endpoint": "cities/phoenix/campuses",
+  "dataType": "3D models of hospitals, schools, colleges and preschools, with the kind and place of their sports fields",
+  "coverage": "1,838 models, 12,367 buildings",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "ODbL 1.0, as the pack states: made from OpenStreetMap and Overture Maps outlines, with USGS laser heights and roof colours from USDA aerial photographs",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "1,838 of 2,034 models placed on the outlines the map already had; 194 left out"
+  },
+  "limitations": "Windows, trims and colours are illustrative. Names are as the maps have them and are not checked against a list of licensed hospitals or accredited schools. Models known only by a point were used only where the building has no other name, tenant or use. Buildings newer than the 2020 survey have estimated heights, and six campuses come from outlines newer than the building maps. Field lines are drawn at standard sizes. Up close only: from afar the buildings keep the shape the map gave them."
+ },
+ {
   "id": "infrastructure-models",
   "name": "Models of bridges, stations and rocks",
-  "provider": "Phoenix Infrastructure, supplied for this map by Dan Munnerley",
+  "provider": "Next Lab at Arizona State University (Phoenix Infrastructure), supplied for this map by Dan Munnerley",
   "category": "geodata",
-  "docs": "https://github.com/munnerley/living-phoenix",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#phoenix-infrastructure",
   "endpoint": "cities/phoenix/infrastructure",
   "dataType": "3D models: seven Tempe Town Lake bridges, light rail and Sky Train stations, the Soleri Bridge, Palm Walk, Roosevelt Row street furniture, Hole-in-the-Rock, crags of Camelback and Hayden Butte",
   "coverage": "15 models, set at about 90 places",
@@ -399,12 +445,12 @@
  {
   "id": "junction-models",
   "name": "Models of interchanges and street crossings",
-  "provider": "Phoenix Junctions, supplied for this map by Dan Munnerley",
+  "provider": "Next Lab at Arizona State University (Phoenix Junctions, and Junctions 19 to 38), supplied for this map by Dan Munnerley",
   "category": "geodata",
-  "docs": "https://github.com/munnerley/living-phoenix",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#phoenix-junctions",
   "endpoint": "cities/phoenix/infrastructure.json",
-  "dataType": "3D models of twelve freeway interchanges, from the Stack to SuperRedTan, and six Tempe street crossings, used for their colours and their kinds of piers, signs, lamps, signals and shelters",
-  "coverage": "18 junctions",
+  "dataType": "3D models of 22 interchanges, from the Stack to I-10 at Loop 303, and 16 street crossings from Phoenix to Gilbert, used for their colours and their kinds of piers, signs, lamps, signals and shelters",
+  "coverage": "38 junctions",
   "auth": "none",
   "pricing": "free",
   "rateLimit": "none",
@@ -414,10 +460,10 @@
   "class": "static",
   "status": "baked",
   "tested": {
-   "at": "2026-12-24",
-   "result": "18 of 18 drawn on the real roads"
+   "at": "2026-12-25",
+   "result": "38 of 38 drawn on the real roads"
   },
-  "limitations": "The models are layout studies, so the ramps, lanes, crosswalks and stops are the real ones from OpenStreetMap and the aerial photographs, dressed in the manner of the models. Ramp heights come from the 2020 laser survey; where a ramp is newer, as at the Broadway Curve, or stands too much hidden, its height is estimated from the clearance it needs. Lamps, signs, signals and the exact lengths of turn lanes are illustrative, and the signals do not change."
+  "limitations": "The models are layout studies, so the ramps, lanes, crosswalks and stops are the real ones from OpenStreetMap and the aerial photographs, dressed in the manner of the models. Ramp heights come from the 2020 laser survey; where a bridge is newer, as at the Broadway Curve and Happy Valley Road, or stands too much hidden, its height is estimated from the clearance it needs. Lamps, signs, signals and the exact lengths of turn lanes are illustrative, and the signals do not change."
  },
  {
   "id": "landfire-vegetation",

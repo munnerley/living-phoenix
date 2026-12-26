@@ -119,6 +119,14 @@ describe('files', () => {
       }
     }
   });
+  it('lists hospitals and schools that have a model and a place inside the city', () => {
+    const file: Record<string, string> = { Hospital: 'hospitals', School: 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', Specialist: 'specialist' };
+    for (const c of readdirSync(join(ROOT, 'cities'))) {
+      const dir = join(ROOT, 'cities', c); if (!existsSync(dir + '/campuses.json')) continue; const l = JSON.parse(readFileSync(dir + '/campuses.json', 'utf8')) as any[], b = JSON.parse(readFileSync(dir + '/city.json', 'utf8')).bounds, [w, s, e, n] = Array.isArray(b) ? b : [b.west ?? b.w, b.south ?? b.s, b.east ?? b.e, b.north ?? b.n];
+      expect(l.length).toBeGreaterThan(0); expect(new Set(l.map((m) => m.id)).size).toBe(l.length); expect(l.filter((m) => !file[m.kind] || !(m.at[0] > s && m.at[0] < n && m.at[1] > w && m.at[1] < e) || typeof m.name !== 'string' || /[;·]/.test(m.name)).map((m) => m.id)).toEqual([]);
+      for (const k of new Set(l.map((m) => m.kind))) expect(existsSync(`${dir}/campuses/${file[k]}.npz`), k).toBe(true);
+    }
+  });
   it('lists bridges, stations and rocks that have a model and a place inside the city', () => {
     for (const c of readdirSync(join(ROOT, 'cities'))) {
       const dir = join(ROOT, 'cities', c); if (!existsSync(dir + '/infrastructure.json')) continue; const l = JSON.parse(readFileSync(dir + '/infrastructure.json', 'utf8')), b = JSON.parse(readFileSync(dir + '/city.json', 'utf8')).bounds, [w, s, e, n] = Array.isArray(b) ? b : [b.west ?? b.w, b.south ?? b.s, b.east ?? b.e, b.north ?? b.n], all = [...l.bridges, ...l.interchanges, ...l.guideways, ...l.places];
@@ -201,9 +209,25 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('ba
   });
   it('holds every bridge, station and rock it lists, with something to click on', () => {
     const list = join(ROOT, 'cities', CITY.id, 'infrastructure.json'); if (!meta.infrastructure || !existsSync(list)) return; const l = JSON.parse(readFileSync(list, 'utf8')), all = [...l.bridges, ...l.interchanges, ...l.guideways, ...l.places].filter((m: any) => !m.quiet), drawn = new Set<string>(), click = new Set<string>();
-    for (const [x, y] of meta.infrastructure) { const z = gunzipSync(readFileSync(`${city}/b/${x}_${y}.bin.gz`)), { head, s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer), k = (head.marks ?? []).filter((m: any) => m.of); expect(k).toHaveLength(1); expect(s.lp.length).toBeGreaterThanOrEqual((k[0].v[0] + k[0].v[1]) * 3); for (const n of k[0].of) drawn.add(n); for (const n of Object.values(head.names ?? {}) as string[]) click.add(n); }
+    for (const [x, y] of meta.infrastructure) { const z = gunzipSync(readFileSync(`${city}/b/${x}_${y}.bin.gz`)), { head, s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer), k = (head.marks ?? []).filter((m: any) => m.of && !m.site); expect(k).toHaveLength(1); expect(s.lp.length).toBeGreaterThanOrEqual((k[0].v[0] + k[0].v[1]) * 3); for (const n of k[0].of) drawn.add(n); for (const n of Object.values(head.names ?? {}) as string[]) click.add(n); }
     const want = [...new Set(all.map((m: any) => m.name))].sort(); expect(want.filter((n) => !drawn.has(n as string))).toEqual([]); expect(want.filter((n) => !click.has(n as string))).toEqual([]);
   });
+  it('stands hospitals and schools where they are, with something to click on', () => {
+    const list = join(ROOT, 'cities', CITY.id, 'campuses.json'); if (!meta.mats.includes('court') || !existsSync(list)) return; const have = new Set(readdirSync(`${city}/b`)), seen = new Map<string, Set<string>>();
+    const names = (x: number, y: number) => {
+      const f = `${x}_${y}.bin.gz`; let s = seen.get(f); if (s || !have.has(f)) return s ?? new Set<string>(); const z = gunzipSync(readFileSync(`${city}/b/${f}`)), { head } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer), click = new Set(Object.values(head.names ?? {}) as string[]);
+      s = new Set<string>((head.marks ?? []).filter((m: any) => m.site).flatMap((m: any) => m.of).filter((n: string) => click.has(n))); seen.set(f, s); return s;
+    };
+    const l = (JSON.parse(readFileSync(list, 'utf8')) as any[]).filter((m, i) => m.name && (m.kind === 'Hospital' || i % 6 === 0)), lost = l.filter((m) => { const x = Math.floor(toX(m.at[1]) / 1000), y = Math.floor(-toZ(m.at[0]) / 1000); for (const [a, b] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) for (const n of names(x + a, y + b)) if (n.includes(m.name) || m.name.includes(n)) return false; return true; });
+    expect(lost.map((m) => m.name)).toEqual([]);
+  }, 60000);
+  it('cuts nothing off where the numbers of a tile end', () => {  // the bake keeps a place as its offset from the tile's middle, in 16 bits: a road or a bridge that reached further was cut off there
+    const cut: string[] = [], at = (v: Int16Array | undefined, step: number) => { for (let i = 0; i < (v?.length ?? 0); i += step) if (Math.abs(v![i]) >= 32767 || Math.abs(v![i + 2]) >= 32767) return true; return false; };
+    const read = (k: string, x: number, y: number) => { const z = gunzipSync(readFileSync(`${city}/${k}/${x}_${y}.bin.gz`)); return decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer).s; };
+    for (const [x, y] of meta.tiles.g) { const s = read('g', x, y); if (at(s.sp, 4) || at(s.op, 4)) cut.push(`g ${x}_${y}`); }
+    for (const [x, y] of meta.infrastructure ?? []) if (at(read('b', x, y).lp, 3)) cut.push(`b ${x}_${y}`);
+    expect(cut).toEqual([]);
+  }, 60000);
   it('decodes tiles into geometry inside their own bounds', () => { const z = gunzipSync(readFileSync(city + '/b/0_0.bin.gz')), { s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer); let far = 0; for (let i = 0; i < s.p.length; i += 4) far = Math.max(far, Math.abs(s.p[i] / 16)); expect(far).toBeGreaterThan(450); expect(far).toBeLessThan(1200); expect(Math.max(...Array.from(s.i.subarray(0, 3000) as Uint16Array))).toBeLessThan(s.p.length / 4); });
 });
 

@@ -5,7 +5,7 @@ import type { Sections } from './codec.ts';
 /** Famous buildings drawn from models of their own (tools/bake/landmarks.py), which come in the near tiles. One may have parts that move, and
  *  so a state: how far it is open, from 0 to 1. The state belongs to the building, not to the tile, and outlives the tile's coming and going. */
 export interface State { name: string; x: number; z: number; /** what the button says */ open: string; close: string; /** now, and where it is going */ at: number; to: number; secs: number; moves: THREE.Vector3[]; far: THREE.Vector3[]; uOpen: { value: number } }
-interface Head { n: string; /** for what is no single building: the names of all that is in it */ of?: string[]; at: [number, number, number]; v: [number, number]; i: [number, number]; top: number; move?: [number, number, number][]; secs?: number }
+interface Head { n: string; /** for what is no single building: the names of all that is in it */ of?: string[]; /** the buildings of a school or a hospital, each itself and not a likeness */ site?: number; at: [number, number, number]; v: [number, number]; i: [number, number]; top: number; move?: [number, number, number][]; secs?: number }
 /** as many moving parts as one model may have */ const PARTS = 8;
 /** normalized int16 -> metres, at 64 steps to a metre */ const SC = 32767 / 64;
 
@@ -27,6 +27,7 @@ void main(){
   else if(made==2){ ${'' /* under the roof: floodlit when it stands open after dark */} emit+=alb*vec3(1.,.98,.93)*uLamps*uOpen*.95; ao=mix(.55,1.,uOpen); }
   else if(made==3) emit+=alb*vec3(1.,.95,.9)*uLamps*1.3;
   else if(made==4){ ${'' /* rock and earth */} ao=1.; alb*=.8+.34*noise(vP.xz*.31+vP.y*.23); }
+  else if(made==5){ ${'' /* the walls of an ordinary building: nothing lights them at night */} }
   else { ${'' /* walls washed from below, as such buildings are */} emit+=alb*vec3(1.,.76,.48)*uLamps*(.035+.24*exp(-max(vP.y,0.)/(4.+uTop*.16)))*(1.-smoothstep(.2,.7,abs(up))); }
   if(uPlain>0.){ alb=mix(alb,up>.32?vec3(.80,.78,.73):vec3(.72,.70,.65),uPlain); spec*=1.-uPlain; }
   float sn=uSnow*smoothstep(.45,.8,up)*.94; alb=mix(alb,vec3(.88,.90,.94),sn); alb*=1.-.2*uWet*(1.-sn);
@@ -44,7 +45,7 @@ export class Landmarks {
   /** The models of one tile, whose middle is at cx, cz. */
   build(head: Head[], s: Sections, cx: number, cz: number): THREE.Mesh[] {
     return head.map((m) => {
-      if (m.of) for (const n of m.of) this.placed.add(n); else this.names.add(m.n);
+      if (m.of) for (const n of m.of) (m.site ? this.names : this.placed).add(n); else this.names.add(m.n);
       const g = new THREE.BufferGeometry(), [v, n] = m.v, part = <T extends Int16Array | Uint8Array | Uint32Array>(a: T, from: number, len: number) => a.slice(from, from + len) as T, free = (a: THREE.BufferAttribute) => { a.onUpload(function (this: any) { this.array = null; }); return a; };
       const p = new Int16Array(n * 4), src = s.lp as Int16Array; for (let k = 0; k < n; k++) for (let c = 0; c < 3; c++) p[k * 4 + c] = src[(v + k) * 3 + c];
       g.setAttribute('lpos', free(new THREE.BufferAttribute(p, 4, true))); g.setAttribute('lnor', free(new THREE.BufferAttribute(part(s.ln as Uint8Array, v * 4, n * 4), 4, true))); g.setAttribute('lcol', free(new THREE.BufferAttribute(part(s.lc as Uint8Array, v * 4, n * 4), 4, true))); g.setIndex(free(new THREE.BufferAttribute(part(s.li as Uint32Array, m.i[0], m.i[1]), 1)));

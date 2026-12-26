@@ -7,7 +7,7 @@ const PAL: [string, string][] = [
   ['land', '#cdc5b3'], ['park', '#a3b57c'], ['wood', '#869b68'], ['grass', '#adbb85'], ['pitch', '#93b070'], ['cemetery', '#a9b68c'], ['golf', '#a6ba7d'], ['beach', '#e6d8b4'], ['wetland', '#a5ad84'], ['rock', '#b3ada2'],
   ['residential', '#c9c4ae'], ['commercial', '#d4cabb'], ['industrial', '#c9c3b8'], ['campus', '#d2cfb4'], ['railyard', '#b8b0a3'], ['construction', '#cdb997'], ['parking', '#b9b4aa'], ['plaza', '#d9cbb3'], ['aerodrome', '#b9bd96'], ['apron', '#bdb9b0'],
   ['pier', '#b39f84'], ['seawall', '#a1988a'], ['track', '#b56a50'], ['playground', '#cdb58b'], ['scrub', '#9ba878'], ['reserve', '#9fb07c'], ['pool', '#6fb7c4'], ['sidewalk', '#c3bbac'], ['footpath', '#d6cbb4'], ['service', '#a19b90'],
-  ['street', '#86837f'], ['avenue', '#7a7774'], ['highway', '#6f6d6b'], ['runway', '#6e6f72'], ['taxiway', '#8a8987'], ['rail', '#8d8274'], ['breakwater', '#9c948a'], ['water', '#4f7f8e'], ['deckside', '#b2aca2'], ['busway', '#a0685a'], ['concourse', '#c8c0b0'], ['paint', '#e9e5da'],
+  ['street', '#86837f'], ['avenue', '#7a7774'], ['highway', '#6f6d6b'], ['runway', '#6e6f72'], ['taxiway', '#8a8987'], ['rail', '#8d8274'], ['breakwater', '#9c948a'], ['water', '#4f7f8e'], ['deckside', '#b2aca2'], ['busway', '#a0685a'], ['concourse', '#c8c0b0'], ['paint', '#e9e5da'], ['court', '#6f9288'],
 ];
 /** open country in a desert: what is not watered is sand and rock */
 const DESERT: Record<string, string> = { scrub: '#bba68c', reserve: '#b19b82', rock: '#a08570', aerodrome: '#c6b598' };
@@ -55,10 +55,12 @@ void main(){
     alb*=.86+.26*rough; if(m==4&&px<2.) alb*=.97+.06*step(.5,fract(dot(vW.xz,vec2(.7,.7))*.1));
   } else if(m==0||m==11||m==12||m==15||m==16) alb*=.93+.13*rough;
   if(m==20){ alb*=.9+.14*step(.5,fract(vW.x*.35+vW.z*.2))*smoothstep(1.5,.2,px); }
-  if(m==7) alb*=.95+.1*rough;
+  if(m==7||m==42) alb*=.95+.1*rough;
   ${'' /* a crossing drawn as it is (tools/bake/crossings.py): 255 is asphalt without lines or traffic, 64 the traffic alone, over it */}
   bool bare=m>=30&&m<=32&&vInfo>63.5, cars=bare&&vInfo<250.; float seen=0.;
-  if(m==41){
+  if(m==41&&vInfo>15.5){ ${'' /* the lines of a sports field, on its grass or its court (tools/bake/campuses.py): gone before they are too thin to draw */}
+    float vis=smoothstep(1.1,.25,px); if(vis<.02) discard; alb=mix(vInfo>31.5?uPal[42]:uPal[4],vec3(.90,.89,.85),vis*.85);
+  } else if(m==41){
     float k=mod(vInfo,4.), on=1., vis=smoothstep(1.5,.3,px); vec3 ink=k>2.5?vec3(.10,.10,.11):k>1.5?vec3(.13,.36,.20):k>.5?vec3(.86,.62,.16):vec3(.90,.89,.85);
     if(vInfo>7.5){ on=mix(step(.5,fract(vAlong/1.2)),.5,smoothstep(.2,.7,px)); vis=smoothstep(3.5,.6,px); } else if(vInfo>3.5) on=step(.6,fract(vAlong/12.));
     alb=mix(uPal[31]*(.94+.1*noise(vW.xz*.021)),ink,on*vis*.85); road=1.;
