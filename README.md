@@ -21,6 +21,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   Hole-in-the-Rock, as representative models on their real spots at the height the survey measured, with the trains and buses running on them.
 - **Interchanges and crossings:** 22 interchanges, from the Stack and Mini-Stack to I-10 at Loop 303, with every ramp at its surveyed height,
   and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops.
+- **Hospitals and schools:** 108 hospitals and 1,730 schools, colleges and preschools as models on their real outlines, with their fields and courts,
+  listed in [CAMPUSES.md](cities/phoenix/CAMPUSES.md).
 - **Models:** by [Next Lab](https://nextlab.asu.edu) at Arizona State University; every one is listed in [MODELS.md](cities/phoenix/MODELS.md).
 - **Sources:** every one, with its license and limits, is in [DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md).
 

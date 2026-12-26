@@ -133,7 +133,7 @@ def sections(marks, tx, ty):
     head, L = [], {'lp': [], 'ln': [], 'lc': [], 'li': []}; v = t = 0
     for m in marks:
         P = layered(np.column_stack([m.p[:, 0], m.p[:, 2], -m.p[:, 1]]) * Q, m.nn[:, [0, 2, 1]] * [1, 1, -1], m.c[:, :4], m.i.astype(int)); N = np.round(m.nn[:, [0, 2, 1]] * [1, 1, -1] * 127 + 128)
-        head.append({'n': m.name, **({'of': m.of} if hasattr(m, 'of') else {}), 'at': [round(m.x - tx * 1000 - 500, 2), round(m.z, 2), round(-(m.n - ty * 1000 - 500), 2)], 'v': [v, len(P)], 'i': [t, m.i.size], 'top': round(m.top, 1), **({'move': [[round(float(a), 2) for a in (q[0], q[2], -q[1])] for q in m.move], 'secs': m.secs} if len(m.move) else {})})
+        head.append({'n': m.name, **({'of': m.of} if hasattr(m, 'of') else {}), **({'site': 1} if getattr(m, 'site', False) else {}), 'at': [round(m.x - tx * 1000 - 500, 2), round(m.z, 2), round(-(m.n - ty * 1000 - 500), 2)], 'v': [v, len(P)], 'i': [t, m.i.size], 'top': round(m.top, 1), **({'move': [[round(float(a), 2) for a in (q[0], q[2], -q[1])] for q in m.move], 'secs': m.secs} if len(m.move) else {})})
         L['lp'].append(np.clip(P, -32767, 32767).astype('i2')); L['ln'].append(np.column_stack([N, m.c[:, 4]]).astype('u1')); L['lc'].append(m.c[:, :4]); L['li'].append(m.i.ravel().astype('u4')); v += len(P); t += m.i.size
     return head, {k: np.concatenate(a) for k, a in L.items()}
 

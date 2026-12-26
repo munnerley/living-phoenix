@@ -9,6 +9,7 @@ They are simplified models with approximate details, not surveys. Each was moved
 | [Phoenix Valley 15](#phoenix-valley-15) | 15 famous buildings |
 | [ASU Tempe campus](#asu-tempe-campus) | 155 campus buildings |
 | [Valley Atlas](#valley-atlas) | 119 buildings, from 118 models |
+| [Valley Campuses](#valley-campuses) | 108 hospitals and 1,730 schools, colleges and preschools: 12,367 buildings |
 | [Phoenix Infrastructure](#phoenix-infrastructure) | 7 bridges, 57 light rail and 4 Sky Train stations, the Sky Train track, and 9 other places |
 | [Phoenix Junctions](#phoenix-junctions) | 22 interchanges and 16 street crossings |
 
@@ -349,6 +350,18 @@ Grady Gammage Memorial Auditorium and Old Main, also on the campus, are in the l
 - Terminal 3 garage
 
 **Not on the map.** Nine models of the pack are left out: seven are design studies, not real buildings (numbers 089, 090, 091, 104, 106, 107 and 123), and for the Watermark retail pavilion and the Tempe Beach Park pavilion no such building could be found. Fifteen more were on the map already.
+
+## Valley Campuses
+
+Hospitals, schools, colleges and preschools across the Valley, each on its real outlines and with its surveyed roofs. They are listed by city in [CAMPUSES.md](CAMPUSES.md).
+
+- Hospitals: 108
+- Schools: 1,361
+- Colleges and universities: 147
+- Preschools: 202
+- Music, driving and other schools: 20
+
+The fields and courts of the schools have the lines of their game. 194 of the 2,034 models are left out, for the reasons given there.
 
 ## Phoenix Infrastructure
 

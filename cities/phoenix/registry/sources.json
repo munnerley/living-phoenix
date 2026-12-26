@@ -349,6 +349,29 @@
   "limitations": "Approximate visual studies, drawn up close only. Nine were left out: seven design studies that are no real building, and two pavilions that could not be found. Saiya, 100 Mill, Shorehaven, The Link PHX II, both Central Station towers, ISTB 12 and the west wing of Mayo Clinic Hospital are newer than the laser survey, so their heights are estimates or the models' own. Tempe Center for the Arts and Taliesin West match their real outlines only loosely."
  },
  {
+  "id": "campuses-models",
+  "name": "Models of hospitals and schools",
+  "provider": "Next Lab at Arizona State University (Valley Campuses), supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/CAMPUSES.md",
+  "endpoint": "cities/phoenix/campuses",
+  "dataType": "3D models of hospitals, schools, colleges and preschools, with the kind and place of their sports fields",
+  "coverage": "1,838 models, 12,367 buildings",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "ODbL 1.0, as the pack states: made from OpenStreetMap and Overture Maps outlines, with USGS laser heights and roof colours from USDA aerial photographs",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-25",
+   "result": "1,838 of 2,034 models placed on the outlines the map already had; 194 left out"
+  },
+  "limitations": "Windows, trims and colours are illustrative. Names are as the maps have them and are not checked against a list of licensed hospitals or accredited schools. Models known only by a point were used only where the building has no other name, tenant or use. Buildings newer than the 2020 survey have estimated heights, and six campuses come from outlines newer than the building maps. Field lines are drawn at standard sizes. Up close only: from afar the buildings keep the shape the map gave them."
+ },
+ {
   "id": "infrastructure-models",
   "name": "Models of bridges, stations and rocks",
   "provider": "Next Lab at Arizona State University (Phoenix Infrastructure), supplied for this map by Dan Munnerley",

@@ -22,7 +22,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-import crossings, crowns, infrastructure, landmarks
+import campuses, crossings, crowns, infrastructure, landmarks
 from aerial import Photos, roof_code
 from roofs import Heights, measure, surface
 
@@ -36,7 +36,7 @@ PHOTOS = Photos(GEO + '/aerial') if BAKE.get('aerial') and os.path.isdir(GEO + '
 LASER = Heights(GEO + '/lidar-fine', GEO + '/lidar') if BAKE.get('lidar') and os.path.isdir(GEO + '/lidar') else None  # the finer of the two where there are both
 Q = 16.0
 for d in 'gfbmlt': os.makedirs(f'{OUT}/{d}', exist_ok=True)
-MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse', 'paint'])}
+MAT = {k: i for i, k in enumerate(['land', 'park', 'wood', 'grass', 'pitch', 'cemetery', 'golf', 'beach', 'wetland', 'rock', 'residential', 'commercial', 'industrial', 'campus', 'railyard', 'construction', 'parking', 'plaza', 'aerodrome', 'apron', 'pier', 'seawall', 'track', 'playground', 'scrub', 'reserve', 'pool', 'sidewalk', 'footpath', 'service', 'street', 'avenue', 'highway', 'runway', 'taxiway', 'rail', 'breakwater', 'water', 'deckside', 'busway', 'concourse', 'paint', 'court'])}
 t0 = time.time()
 def log(*a): print(f'[{time.time() - t0:6.1f}]', *a, flush=True)
 
@@ -402,7 +402,9 @@ def ground_tile(tx, ty):
             for g, rgb in fields(k) or [(AREAS[k][0], None)]:
                 q = shapely.intersection(g, bx)
                 if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
-                drape(ov_, q, cells, ct, MAT[c], drawn, rnd=k % 256, rgb=rgb)
+                drape(ov_, q, cells, ct, MAT['court' if k in COURTS else c], drawn, rnd=k % 256, rgb=rgb)
+    for g, w, hard in SITES.paint(bx):  # the lines of the fields and courts of a school: 16 is paint on grass, 32 on a court, 48 white on white where they meet
+        for p in clip_lines(g, bx): ribbon(ov_, densify(shapely.get_coordinates(p)[:, :2], 8), w, MAT['paint'], None, 32 if hard else 16, cap=False)
     rk = [k for k in rd_tree.query(bx.buffer(20), predicate='intersects')]
     surf = sorted([k for k in rk if not ROADS[k][4]], key=lambda k: (-ROADS[k][1], k))
     def pieces(k, over=0.2):  # a street runs a little into the next tile, or its own sidewalk shows as a hairline across it there: corners are kept to 1/16 m
@@ -597,6 +599,9 @@ if INFRA.on:
         A_[k] = (*r[:j], r[j] or 2, *r[j + 1:])  # 2: raised on a bank, not a bridge
     rd_tree, rl_tree = STRtree([r[0] for r in ROADS]), STRtree([r[0] for r in RAILS])
     INFRA.keep(GEO + '/decks.pkl'); log('infrastructure', len(INFRA.pieces), 'pieces,', len(INFRA.decks), 'decks from the survey')
+# Hospitals and schools from models (campuses.json), as the landmarks are, but for those that are landmarks themselves or have a station standing in them
+SITES = campuses.Campuses(CITY_DIR, fwd, height, [getattr(m, 'whole', m.solid) for m in MARKS] + [m.solid for m in (INFRA.cuts if INFRA.on else [])]); COURTS = SITES.courts(AREAS)
+if SITES.on: log('campuses', len({m.site for m in SITES.all}), 'with', len(SITES.all), 'buildings,', len(COURTS), 'courts')
 def solid(p, z0, sty, most):
     """A measured building as pieces for BMesh.add: its walls in their own material, and its roof in the photograph's colours."""
     got = (o := obb(p)) and surface(LASER, p, o, most, colour=PHOTOS.at if PHOTOS else None, ground=height)
@@ -756,7 +761,7 @@ def steep(x, n): return np.hypot(height(x + 30, n) - height(x - 30, n), height(x
 def building_tile(tx, ty):
     x0, n0 = tx * TILE, ty * TILE; ox, on = x0 + 500, n0 + 500; bx = box(x0, n0, x0 + TILE, n0 + TILE)
     B, M = BMesh(), BMesh(); names = {}; info = []; tall = []
-    bld_geoms = []; near_, mid_ = B, True; mine = [m for m in MARKS + (INFRA.cuts if INFRA.on else []) if m.solid.intersects(bx)]; own = [m for m in MARKS if m.tile == (tx, ty)]
+    bld_geoms = []; near_, mid_ = B, True; mine = [m for m in MARKS + (INFRA.cuts if INFRA.on else []) if m.solid.intersects(bx)] + SITES.near(bx); own = [m for m in MARKS if m.tile == (tx, ty)]
     def emit_mid(foot, z0, top, sty, r, tint=0):
         o = obb(foot)
         if o is None or not mid_: return
@@ -806,6 +811,7 @@ def building_tile(tx, ty):
             else: h = 8.0
         h = float(np.clip(h, 2.6, 120)); r = rnd01(x, n); whole = shell(nm, g) if SHELLS else None; nm = whole or nm
         lm = landmark(nm); left = landmarks.without(g, mine) if mine else g
+        if left is None and not (hgt and hgt > 2) and not osm_h: h = max((m.top for m in mine if isinstance(m, campuses.Building) and m.whole.intersects(g) and m.whole.intersection(g).area > .5 * g.area), default=h)  # as tall from afar as the model is
         for p, near_, mid_ in [(p, B, True) for p in polys(g)] if left is g else [(p, BMesh(), True) for p in polys(g)] + [(p, B, False) for p in polys(left)]:
             c = shapely.get_coordinates(p); z0 = float(height(c[:, 0], c[:, 1]).min()); area = p.area; roof = None
             if whole:
@@ -851,10 +857,14 @@ def building_tile(tx, ty):
             emit_mid(p, z0, z0 + (h if sty else h * .9), sty, r, tint)
     near_ = B; bld_geoms += [getattr(m, 'whole', m.solid) for m in mine]  # a goalpost is not a tree
     for m in own: rec(*m.box())
+    own = own + SITES.marks(tx, ty)
+    for b_ in SITES.named(tx, ty): rec(*b_)
+    for m in SITES.tiles.get((tx, ty), ()):
+        for p in polys(m.solid) if m.new else []: emit_mid(p, m.z, m.z + m.top, STY['civic'], rnd01(m.x, m.n))  # the maps have no building there yet
     if INFRA.on:
         bld_geoms += [INFRA.clear[k] for k in INFRA.open.query(bx, predicate='intersects')]; own = own + INFRA.marks(tx, ty)
         for b_ in INFRA.named(tx, ty): rec(*b_)
-        if own and not B.n: v = np.array([[ox, on, -99.]] * 3); B.add(v, -99., 0, 0., np.array([[0, 1, 2]]), -98., ox, on, 0); rec(ox, on, ox, on, -99., -99., '')  # a tile must have a building: this one is a point, underground
+    if own and not B.n: v = np.array([[ox, on, -99.]] * 3); B.add(v, -99., 0, 0., np.array([[0, 1, 2]]), -98., ox, on, 0); rec(ox, on, ox, on, -99., -99., '')  # a tile must have a building: this one is a point, underground
 
     out = None
     if B.n:
