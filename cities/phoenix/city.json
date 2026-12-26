@@ -117,6 +117,11 @@
       { "x": -44257, "z": -13487, "dist": 10000, "az": 290, "tilt": 24 }
     ],
     [
+      "Lower Salt River",
+      { "x": 42600, "z": -10000, "dist": 30000, "az": 0, "tilt": 42 },
+      { "x": 41500, "z": -10400, "dist": 35000, "az": 70, "tilt": 46 }
+    ],
+    [
       "Whole valley",
       { "x": 1302, "z": -6721, "dist": 245000, "az": 0, "tilt": 52 }
     ]
@@ -154,6 +159,7 @@
       " at Arizona State University."
     ]
   },
+  "labels": { "water": [["Salt River", 44600, -11950, 40], ["Verde River", 37300, -13300, 40]] },
   "seasons": "evergreen",
   "ground": "desert",
   "coast": false,
