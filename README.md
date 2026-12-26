@@ -9,7 +9,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 ![Downtown Phoenix as a 3D miniature in late afternoon light, with the mountains behind](cities/phoenix/static/media/social.jpg)
 
-- **Live:** Valley Metro buses and light rail, aircraft, weather and weather warnings, the Salt River gauge, earthquakes, wildlife
+- **Live:** Valley Metro buses and light rail, aircraft, weather and weather warnings, Salt and Verde River flow, earthquakes, wildlife
   sightings and satellites.
 - **The valley:** 1.7 million building footprints, nearly all with heights and roofs measured by laser, desert mountains, and 10 million trees where they
   stood in 2020: the surveyed ones by kind, the rest given a kind that fits the place.

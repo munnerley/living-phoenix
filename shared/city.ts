@@ -61,7 +61,8 @@ export interface City {
   units?: 'us' | 'metric';
   view: { open: Pose; openPhone?: Pose };
   /** saved views offered under Places */
-  places?: [string, Partial<Pose>][];
+  /** the name, the view, and if the place is long, another view for a phone held upright */
+  places?: [string, Partial<Pose>, Partial<Pose>?][];
   labels?: {
     /** names drawn on water and other open ground: [name, x, z, most kilometres of camera distance it shows at] */
     water?: [string, number, number, number][];
