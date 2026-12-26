@@ -1,0 +1,366 @@
+{
+ "about": "Named places on the Lower Salt River, and where its access points meet the water. Shore positions were read from USDA NAIP aerial photographs of 2025; parking lots are from OpenStreetMap contributors (ODbL). Nothing here was taken from a GPS track.",
+ "landmarks": [
+  {
+   "id": "snaggletooth",
+   "name": "Snaggletooth Rapid",
+   "aliases": [],
+   "kind": "rapid",
+   "status": "probable",
+   "nameFound": true,
+   "lat": 33.551633,
+   "lon": -111.551351,
+   "accuracyM": 60,
+   "description": "A small rapid beside an island, about half a mile below Water Users.",
+   "photos": [],
+   "sources": [
+    {
+     "name": "RiverBrain",
+     "url": "https://www.riverbrain.com/rapids/980",
+     "says": "Coordinates and name"
+    },
+    {
+     "name": "Kayaking the Salt River",
+     "url": "https://www.kayakingthesaltriver.com/more/salt-river-rapids/",
+     "says": "Half a mile below Water Users, beside a small island"
+    }
+   ],
+   "verified": "2026-12-25",
+   "model": null
+  },
+  {
+   "id": "bulldog-island",
+   "name": "Bulldog Island",
+   "aliases": [
+    "Pirate's Island"
+   ],
+   "kind": "island",
+   "status": "verified",
+   "nameFound": false,
+   "lat": 33.548028,
+   "lon": -111.569577,
+   "accuracyM": 120,
+   "description": "The island between the two channels of the river at the mouth of Bulldog Canyon. The island is confirmed; neither name was found in a published source.",
+   "photos": [],
+   "sources": [
+    {
+     "name": "OpenStreetMap contributors (ODbL)",
+     "url": "https://www.openstreetmap.org/copyright",
+     "says": "A second river channel, way 957948759"
+    },
+    {
+     "name": "Ground elevation model used by the map",
+     "says": "Two low beds with higher ground between them"
+    },
+    {
+     "name": "RiverBrain",
+     "url": "https://www.riverbrain.com/rapids/979",
+     "says": "The rapid is on the left side of an island"
+    }
+   ],
+   "verified": "2026-12-25",
+   "model": null
+  },
+  {
+   "id": "bulldog-rapid",
+   "name": "Pinball Rapid",
+   "aliases": [
+    "Bulldog Rapid",
+    "Bull Dog",
+    "Pinball Alley",
+    "Rocky Road",
+    "Rattlesnake"
+   ],
+   "kind": "rapid",
+   "status": "verified",
+   "nameFound": true,
+   "lat": 33.54735,
+   "lon": -111.572321,
+   "accuracyM": 40,
+   "description": "A rocky rapid in the left channel, beside Bulldog Island.",
+   "photos": [],
+   "sources": [
+    {
+     "name": "RiverBrain",
+     "url": "https://www.riverbrain.com/rapids/979",
+     "says": "Coordinates and names"
+    },
+    {
+     "name": "Kayaking the Salt River",
+     "url": "https://www.kayakingthesaltriver.com/more/salt-river-rapids/",
+     "says": "Left channel, at the outflow of Bulldog Canyon; names"
+    },
+    {
+     "name": "OpenStreetMap contributors (ODbL)",
+     "url": "https://www.openstreetmap.org/copyright",
+     "says": "The coordinates fall on the second channel, way 957948759"
+    }
+   ],
+   "verified": "2026-12-25",
+   "history": "Guides describe a low branch on river left at the bottom, three channels at low water, and boulders removed by the Forest Service in 2018 and 2019. None of this has been checked on the river now.",
+   "model": null
+  },
+  {
+   "id": "devils-elbow",
+   "name": "Devil's Elbow",
+   "aliases": [],
+   "kind": "bend",
+   "status": "unverified",
+   "nameFound": true,
+   "lat": null,
+   "lon": null,
+   "accuracyM": null,
+   "description": "No published source found gives its position.",
+   "photos": [],
+   "sources": [
+    {
+     "name": "Redline Mesa",
+     "url": "https://redlinemesa.com/lower-salt-river/",
+     "says": "Starting at Sheep's Crossing avoids it, so it is probably upstream of there"
+    }
+   ],
+   "verified": null,
+   "model": null
+  },
+  {
+   "id": "sheeps-crossing",
+   "name": "Sheep's Crossing",
+   "aliases": [
+    "Sheeps Crossing",
+    "Sheep Crossing"
+   ],
+   "kind": "access",
+   "status": "verified",
+   "nameFound": true,
+   "lat": 33.554763,
+   "lon": -111.575794,
+   "accuracyM": 30,
+   "description": "Day use area on the left bank just below the Bush Highway bridge. The position is where people reach the water, not the parking lot.",
+   "photos": [],
+   "sources": [
+    {
+     "name": "OpenStreetMap contributors (ODbL)",
+     "url": "https://www.openstreetmap.org/copyright",
+     "says": "Picnic site and parking lot"
+    },
+    {
+     "name": "USDA NAIP aerial photographs, 2025",
+     "says": "People at the water below the bridge"
+    },
+    {
+     "name": "Tonto National Forest",
+     "url": "https://www.fs.usda.gov/r03/tonto/recreation/sheep-crossing-day-use-area",
+     "says": "Day use area of this name"
+    }
+   ],
+   "verified": "2026-12-25",
+   "model": null
+  },
+  {
+   "id": "foxtail",
+   "name": "Foxtail",
+   "aliases": [],
+   "kind": "access",
+   "status": "probable",
+   "nameFound": true,
+   "lat": 33.548416,
+   "lon": -111.604134,
+   "accuracyM": 40,
+   "description": "A gated, private ramp used by outfitters. It is not open to the public.",
+   "photos": [],
+   "sources": [
+    {
+     "name": "USDA NAIP aerial photographs, 2025",
+     "says": "A road running down to the water"
+    },
+    {
+     "name": "OpenStreetMap contributors (ODbL)",
+     "url": "https://www.openstreetmap.org/copyright",
+     "says": "Service road, way 37346813"
+    },
+    {
+     "name": "RiverBrain",
+     "url": "https://www.riverbrain.com/runs/314",
+     "says": "Private, gated, the only concrete ramp on this run"
+    },
+    {
+     "name": "Simply Wander",
+     "url": "https://justsimplywander.com/salt-river-tubing/",
+     "says": "About halfway from the bridge to Goldfield"
+    }
+   ],
+   "verified": "2026-12-25",
+   "model": null
+  },
+  {
+   "id": "mud-cliffs",
+   "name": "Mud Cliffs",
+   "aliases": [],
+   "kind": "cliff",
+   "status": "unverified",
+   "nameFound": false,
+   "lat": null,
+   "lon": null,
+   "accuracyM": null,
+   "description": "No published source found gives its position.",
+   "photos": [],
+   "sources": [],
+   "verified": null,
+   "model": null
+  },
+  {
+   "id": "the-chute",
+   "name": "The Chute",
+   "aliases": [],
+   "kind": "rapid",
+   "status": "unverified",
+   "nameFound": false,
+   "lat": null,
+   "lon": null,
+   "accuracyM": null,
+   "description": "No published source found gives its position.",
+   "photos": [],
+   "sources": [],
+   "verified": null,
+   "model": null
+  },
+  {
+   "id": "george",
+   "name": "George",
+   "aliases": [],
+   "kind": "tree",
+   "status": "unverified",
+   "nameFound": false,
+   "lat": null,
+   "lon": null,
+   "accuracyM": null,
+   "description": "A landmark tree with a local name. No published source found gives its position.",
+   "photos": [],
+   "sources": [],
+   "verified": null,
+   "model": null
+  },
+  {
+   "id": "confluence",
+   "name": "Salt and Verde confluence",
+   "aliases": [],
+   "kind": "confluence",
+   "status": "verified",
+   "nameFound": true,
+   "lat": 33.547235,
+   "lon": -111.660642,
+   "accuracyM": 25,
+   "description": "Where the Verde River joins the Salt, beside Phon D. Sutton.",
+   "photos": [],
+   "sources": [
+    {
+     "name": "OpenStreetMap contributors (ODbL)",
+     "url": "https://www.openstreetmap.org/copyright",
+     "says": "Both rivers meet here"
+    },
+    {
+     "name": "USDA NAIP aerial photographs, 2025",
+     "says": "The two rivers meet at a rock outcrop"
+    }
+   ],
+   "verified": "2026-12-25",
+   "model": null
+  }
+ ],
+ "access": [
+  {
+   "id": "water-users",
+   "parking": {
+    "lat": 33.555556,
+    "lon": -111.543698
+   },
+   "shore": {
+    "lat": 33.553672,
+    "lon": -111.544378,
+    "accuracyM": 15
+   },
+   "verified": "2026-12-25",
+   "note": "Two paths lead from the lot to small beaches; this is the one downstream."
+  },
+  {
+   "id": "blue-point",
+   "parking": {
+    "lat": 33.555259,
+    "lon": -111.573487
+   },
+   "shore": {
+    "lat": 33.555205,
+    "lon": -111.574697,
+    "accuracyM": 25
+   },
+   "verified": "2026-12-25",
+   "note": "An open beach on the right bank below the bridge."
+  },
+  {
+   "id": "pebble-beach",
+   "parking": {
+    "lat": 33.55327,
+    "lon": -111.57377
+   },
+   "shore": {
+    "lat": 33.553546,
+    "lon": -111.575428,
+    "accuracyM": 25
+   },
+   "verified": "2026-12-25",
+   "note": "An open beach on the right bank above the bridge."
+  },
+  {
+   "id": "goldfield",
+   "parking": {
+    "lat": 33.553508,
+    "lon": -111.6221
+   },
+   "shore": {
+    "lat": 33.555584,
+    "lon": -111.622644,
+    "accuracyM": 30
+   },
+   "verified": "2026-12-25",
+   "note": "An open bank reached by a dirt road from the lot."
+  },
+  {
+   "id": "coon-bluff",
+   "parking": {
+    "lat": 33.546985,
+    "lon": -111.645337
+   },
+   "shore": null,
+   "verified": "2026-12-25",
+   "note": "The spot where boats reach the water is not confirmed. A guide describes steep banks here."
+  },
+  {
+   "id": "phon-d-sutton",
+   "parking": {
+    "lat": 33.545774,
+    "lon": -111.659922
+   },
+   "shore": {
+    "lat": 33.546712,
+    "lon": -111.660309,
+    "accuracyM": 20
+   },
+   "verified": "2026-12-25",
+   "note": "A small beach just upstream of the rock outcrop."
+  },
+  {
+   "id": "granite-reef",
+   "parking": {
+    "lat": 33.514219,
+    "lon": -111.681983
+   },
+   "shore": {
+    "lat": 33.514596,
+    "lon": -111.68197,
+    "accuracyM": 25
+   },
+   "verified": "2026-12-25",
+   "note": "A small landing beside the lot."
+  }
+ ]
+}
