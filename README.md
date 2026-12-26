@@ -13,14 +13,15 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   sightings and satellites.
 - **The valley:** 1.7 million building footprints, nearly all with heights and roofs measured by laser, desert mountains, and 10 million trees where they
   stood in 2020: the surveyed ones by kind, the rest given a kind that fits the place.
-- **Famous buildings:** landmarks as models of their own, from Tovrea Castle to Terminal 4, fitted to the laser survey. Click Chase Field or
-  State Farm Stadium and open the roof.
+- **Famous buildings:** 134 landmarks as models of their own, from Tovrea Castle and the Westward Ho to Tempe's waterfront, Mayo Clinic and the
+  Sky Harbor control tower, fitted to the laser survey. Click Chase Field or State Farm Stadium and open the roof.
 - **ASU Tempe campus:** 157 buildings as models, from Mountain America Stadium, Gammage Auditorium and Old Main to the halls, laboratories and
   parking structures around them, with their real outlines and surveyed roofs and Palm Walk between them.
 - **Bridges, stations and rocks:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and
   Hole-in-the-Rock, as representative models on their real spots at the height the survey measured, with the trains and buses running on them.
-- **Interchanges and crossings:** twelve freeway interchanges, from the Stack and Mini-Stack to SuperRedTan, with every ramp at its surveyed
-  height, and six Tempe street crossings with their real lanes, islands, crosswalks and bus stops.
+- **Interchanges and crossings:** 22 interchanges, from the Stack and Mini-Stack to I-10 at Loop 303, with every ramp at its surveyed height,
+  and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops.
+- **Models:** by [Next Lab](https://nextlab.asu.edu) at Arizona State University; every one is listed in [MODELS.md](cities/phoenix/MODELS.md).
 - **Sources:** every one, with its license and limits, is in [DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md).
 
 Everything about Phoenix is in [`cities/phoenix/`](cities/phoenix). To run it yourself (needs Node 22.12 or newer and [uv](https://docs.astral.sh/uv/)):

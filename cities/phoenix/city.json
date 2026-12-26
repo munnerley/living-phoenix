@@ -149,7 +149,11 @@
       ["Open-Meteo", "https://open-meteo.com/"],
       " (CC BY 4.0). Science: ",
       ["iNaturalist", "https://www.inaturalist.org/"],
-      ", CelesTrak, USGS. Hosted by ",
+      ", CelesTrak, USGS. 3D models of buildings, bridges, stations and interchanges: ",
+      ["Next Lab", "https://nextlab.asu.edu/"],
+      " (",
+      ["full list", "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md"],
+      "). Hosted by ",
       ["Next Lab", "https://nextlab.asu.edu/"],
       " at Arizona State University."
     ]

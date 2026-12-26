@@ -4,6 +4,7 @@ and each arm is
   "line": [[lat, lon], ...]      its middle, from the crossing outwards
   "kerbs": [in, out]             metres from that line, the side of the traffic coming in positive
   "median": [from, to] or d      a raised island, or where the painted line runs
+  "edge": -9                     where the lanes going out begin, if that is not at the median
   "in": "left|left|||right"      the lanes coming in, from the middle outwards, as OpenStreetMap writes turn:lanes
   "out": 3, "bikes": [1, 0]      lanes going out; a bike lane in, out
   "walk": [[lat, lon], [lat, lon]]  its crosswalk; "mast": 25  how far out its signals hang; "to": 1  the arm its traffic goes on to; "green": 1  a planted island
@@ -24,7 +25,7 @@ class Arm:
     def __init__(s, a, fwd):
         pts = lambda L: np.array([[float(v) for v in fwd(lon, lat)] for lat, lon in L]); s.line = LineString(pts(a['line'])); s.a = a; s.kin, s.kout = a['kerbs']; m = a['median']; s.isle = isinstance(m, list) and m[1] - m[0] > .9; s.mout, s.min = m if isinstance(m, list) else (m, m); s.thin = isinstance(m, list) and not s.isle
         s.turns = a['in'].split('|') if a['in'] is not None else []; s.nout = a['out']; s.bin, s.bout = a.get('bikes', [0, 0]); s.long = min(FAR, s.line.length - .5); s.near = min(NEAR, s.long - 25); s.end = None
-        s.walk = pts(a['walk']) if 'walk' in a else None; s.stop = max(s.line.project(Point(p)) for p in s.walk) + 3.2 if s.walk is not None else 14.; s.lane = (s.kin - s.min - .4 - 1.6 * s.bin) / max(1, len(s.turns)); s.lout = (s.mout - s.kout - .4 - 1.6 * s.bout) / max(1, s.nout)
+        s.walk = pts(a['walk']) if 'walk' in a else None; s.stop = max(s.line.project(Point(p)) for p in s.walk) + 3.2 if s.walk is not None else 14.; s.lane = (s.kin - s.min - .4 - 1.6 * s.bin) / max(1, len(s.turns)); s.eout = a.get('edge', s.mout); s.lout = (s.eout - s.kout - .4 - 1.6 * s.bout) / max(1, s.nout)
     def at(s, t, d=0.):
         """The place t metres out and d to the side of the traffic coming in."""
         t = np.atleast_1d(np.asarray(t, float)); p, a, b = (shapely.get_coordinates(shapely.line_interpolate_point(s.line, np.clip(v, 0, s.line.length))) for v in (t, t - 1.5, t + 1.5)); u = b - a; u /= np.hypot(*u.T)[:, None]; return p + np.column_stack([-u[:, 1], u[:, 0]]) * np.broadcast_to(np.asarray(d, float), len(t))[:, None]
@@ -42,7 +43,10 @@ class Crossing:
         s.name = spec['name']; s.x, s.n = (float(v) for v in fwd(spec['at'][1], spec['at'][0])); s.arms = [Arm(a, fwd) for a in spec['arms']]; s.stops = [tuple(float(v) for v in fwd(b, a)) for a, b in spec.get('stops', [])]; s.flat = []; s.phase = [i % 2 for i in range(len(s.arms))]
         for a in s.arms: s.meets(a, roads, tree)
         road = shapely.union_all([a.strip(a.kin, a.kout, 0, a.long, a.end[0], a.end[3]) for a in s.arms]); s.road = road.buffer(8, quad_segs=6).buffer(-8, quad_segs=6)  # the kerbs turn the corners
-        cap = shapely.union_all([LineString(a.at([a.long, a.long], [40, -40])).buffer(4, cap_style='flat') for a in s.arms]); s.paved = s.road.buffer(3.4, quad_segs=6).difference(cap); s.isles, s.cars = [], []; s.lay(); s.inlaid = s.road.difference(shapely.union_all([g.buffer(.35) for g in s.isles]))
+        cap = shapely.union_all([LineString(a.at([a.long, a.long], [40, -40])).buffer(4, cap_style='flat') for a in s.arms]); s.paved = s.road.buffer(3.4, quad_segs=6).difference(cap); s.core = s.paved.intersection(shapely.union_all([a.strip(a.kin + 9, a.kout - 9, 0, min(a.stop + 10, a.long)) for a in s.arms])); s.isles, s.cars = [], []; s.lay(); s.inlaid = s.road.difference(shapely.union_all([g.buffer(.35) for g in s.isles]))
+    def dry(s, raised):
+        """What of its middle has to be ground where water runs under it: all but the arms that go over that water as bridges, given as (line, width)."""
+        return s.core.difference(shapely.union_all([g.buffer(w / 2 + 4, cap_style='flat') for g, w in raised] or [Polygon()])).buffer(-1).buffer(1)
     def meets(s, a, roads, tree):
         """How wide the road is where the crossing ends: the outer and inner edge on the way in, then the inner and outer edge on the way out."""
         got = []; probe = LineString(a.at([a.long, a.long], [24, -24])); p, u = a.at(a.long)[0], a.away(a.long); v = np.array([-u[1], u[0]])
@@ -69,14 +73,14 @@ class Crossing:
                 for q in (-.15, .15): line(a.run(a.min + q, a0, L, e[1] + q), Y, YELLOW)
             if a.isle or a.thin:
                 line(a.run(a.min + .35, a0, L, e[1] + .35), Y, YELLOW)
-                if a.nout: line(a.run(a.mout - .35, a0, L, e[2] - .35), Y, YELLOW)
+                if a.nout: line(a.run(a.eout - .35, a0, L, e[2] - .35), Y, YELLOW)
             n = len(a.turns); x = lambda i: a.min + .4 + a.lane * i; f = (e[0] - e[1]) / max(.1, a.kin - a.min); far = lambda d: e[1] + (d - a.min) * f
             line(LineString(a.at([a.stop, a.stop], [a.min + .3, a.kin - .2])), .5, V)
             for i in range(1, n):
                 turn = a.turns[i - 1] != a.turns[i]; d = x(i); solid = a.stop + (50 if turn else 22); line(a.run(d, a.stop, solid), W, V)
                 if solid < a.near: line(a.run(d, solid, a.near), W, V | DASHED)
             if a.bin: line(a.run(a.kin - 1.6, a.stop, a.near), W, V); line(a.run(a.kin - .85, a.stop, a.stop + 14), 1.35, BIKE)
-            y = lambda i: a.mout - .4 - a.lout * i; first = a.stop - 1.5
+            y = lambda i: a.eout - .4 - a.lout * i; first = a.stop - 1.5
             for i in range(1, a.nout): line(a.run(y(i), first, a.near), W, V | DASHED)
             if a.bout: line(a.run(a.kout + 1.6, first, a.near), W, V)
             for i, t in enumerate(a.turns):
@@ -87,7 +91,7 @@ class Crossing:
             groups = [(thru[0], thru[-1] + 1, True)] if thru else []; turn = [i for i in range(n) if i not in thru]; left = [i for i in turn if not thru or i < thru[0]]; right = [i for i in turn if thru and i > thru[-1]]; groups += [(g[0], g[-1] + 1, False) for g in (left, right) if g]
             for lo, hi, on in groups:
                 p = shapely.get_coordinates(a.run((x(lo) + x(hi)) / 2, a.long, a.stop + (0 if on else .8), a.end[1] + ((x(lo) + x(hi)) / 2 - a.min) * (a.end[0] - a.end[1]) / max(.1, a.kin - a.min)))
-                if on and to is not None and s.arms[to].nout: b = s.arms[to]; q = shapely.get_coordinates(b.run(b.mout - .4 - b.lout * b.nout / 2, b.stop - 1.5, b.long, (b.end[2] + b.end[3]) / 2)); h = s.bend(p[-1], p[-1] - p[-2], q[0], q[1] - q[0]); p = np.vstack([p, h, q])
+                if on and to is not None and s.arms[to].nout: b = s.arms[to]; q = shapely.get_coordinates(b.run(b.eout - .4 - b.lout * b.nout / 2, b.stop - 1.5, b.long, (b.end[2] + b.end[3]) / 2)); h = s.bend(p[-1], p[-1] - p[-2], q[0], q[1] - q[0]); p = np.vstack([p, h, q])
                 s.cars.append(('line', LineString(p), a.lane * (hi - lo), 'avenue', min(hi - lo, 6) | 16 | CARS))
     def bend(s, a, u, b, v):
         """From one place and heading to another, smoothly."""
@@ -107,7 +111,7 @@ class Crossing:
             u = a.away(min(a.stop, a.long)); go = s.phase[k] == 0
             if a.a.get('mast') and a.nout:  # over the lanes going out, for whoever comes from across
                 t = a.a['mast']; foot = a.at(t, a.kout - 1.1)[0]; tip = a.at(t, a.min + (1.6 if a.turns and a.turns[0] == 'left' else -.8))[0]; z0 = float(lies(*foot)); face = -a.away(t); B.column(*foot, z0 - .4, z0 + 9., .15, POLE); B.column(*foot, z0 - .4, z0 + .5, .3, POLE); B.beam([*foot, z0 + 5.9], [*tip, z0 + 6.4], .17, .17, POLE)
-                spots = [a.at(t, a.mout - .4 - a.lout * (i + .5))[0] for i in range(a.nout)] + [a.at(t, a.min + 1.7 if a.turns and a.turns[0] == 'left' else a.mout - .4)[0]]; whole = np.hypot(*(tip - foot))
+                spots = [a.at(t, a.eout - .4 - a.lout * (i + .5))[0] for i in range(a.nout)] + [a.at(t, a.min + 1.7 if a.turns and a.turns[0] == 'left' else a.mout - .4)[0]]; whole = np.hypot(*(tip - foot))
                 for p in spots: s.head(B, p + face * .15, z0 + 5.9 + .5 * np.hypot(*(p - foot)) / whole - .35, face, go)
                 l = (tip - foot) / whole; p, q = foot + l * 1.2 + face * .14, foot + l * 3.9 + face * .14; B.beam([*p, z0 + 6.6], [*q, z0 + 6.7], .05, .62, SLAB, SIGN); B.beam([*(p + l * .35 + face * .04), z0 + 6.62], [*(q - l * .35 + face * .04), z0 + 6.68], .03, .2, LINE, SIGN)
                 B.beam([*foot, z0 + 8.9], [*(foot + l * 2.6), z0 + 9.3], .1, .1, POLE); B.beam([*(foot + l * 2.1), z0 + 9.22], [*(foot + l * 3.1), z0 + 9.32], .3, .1, LINE, SIGN)

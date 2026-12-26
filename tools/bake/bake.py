@@ -275,8 +275,8 @@ def across(c):
     """To the left of a line at each of its points, and by how much further at a bend, so that a strip along it keeps its width."""
     d = np.diff(c, axis=0); u = d / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]; nrm = np.column_stack([-u[:, 1], u[:, 0]]); a = np.vstack([nrm[:1], nrm]); b = np.vstack([nrm, nrm[-1:]])
     m = a + b; ml = np.hypot(m[:, 0], m[:, 1]); m = np.where(ml[:, None] < 0.3, b, m / np.maximum(ml, 1e-6)[:, None]); return m, np.clip(1 / np.maximum((m * b).sum(1), 0.5), 1, 1.8)[:, None]
-def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0):
-    """A strip along c. z: its height at each point of c; without, it lies on the ground. cap: whether its ends are round, or that of each of the two."""
+def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0, to=None):
+    """A strip along c. z: its height at each point of c; without, it lies on the ground. cap: whether its ends are round, or that of each of the two. to: the bounds its round ends stop at."""
     ground, put = z is None, mesh.add
     if ground: z = np.zeros(len(c)); whole = Mesh(); put = whole.add
     if len(c) < 2: return
@@ -297,7 +297,7 @@ def ribbon(mesh, c, w, mat, z=None, info=0, cap=True, along0=0.0):
         for e, sg, round_ in zip((0, N - 1), (-1, 1), (True, True) if cap is True else cap):
             if not round_: continue
             dirv = u[0 if e == 0 else -1] * sg; nv = np.array([-dirv[1], dirv[0]]); th = np.linspace(0, math.pi, 5)
-            pts = c[e] + hw * (np.outer(np.cos(th), nv) * -1 + np.outer(np.sin(th), dirv)); V = np.column_stack([pts, np.full(5, z[e]), np.full(5, sv[e])])
+            pts = c[e] + hw * (np.outer(np.cos(th), nv) * -1 + np.outer(np.sin(th), dirv)); pts = pts if to is None else np.clip(pts, to[:2], to[2:]); V = np.column_stack([pts, np.full(5, z[e]), np.full(5, sv[e])])
             ac = np.tile([mat, 128, w8, info], (5, 1)); ac[:, 1] = np.clip(127.5 - 127.5 * np.cos(th) * 1, 0, 255)
             put(V, ac, [0, 1, 2, 0, 2, 3, 0, 3, 4])
     if ground: lay(mesh, np.concatenate(whole.v), np.concatenate(whole.a), np.concatenate(whole.i))
@@ -373,10 +373,15 @@ def skirt_edges(mesh, g, bx, hf, depth, mat):
             V[0::4] = np.column_stack([a, za, 0 * za]); V[1::4] = np.column_stack([b, zb, 0 * zb]); V[2::4] = np.column_stack([a, za - depth, 0 * za]); V[3::4] = np.column_stack([b, zb - depth, 0 * zb])
             o = np.arange(n) * 4; mesh.add(V, np.tile([mat, 128, 0, 0], (4 * n, 1)), np.column_stack([o, o + 2, o + 1, o + 1, o + 2, o + 3]))
 
+def stretches(s, p, z, most=1000.):
+    """A raised road in lengths that each go whole into the tile their middle lies in: a place is kept as its offset from the tile's own middle, and that reaches no further than 2 km."""
+    n = int(np.ceil(s[-1] / most)) if s[-1] > 1.5 * most else 1; c = np.searchsorted(s, np.linspace(0, s[-1], n + 1)); return [(s[a:b + 1], p[a:b + 1], z[a:b + 1]) for a, b in zip(c[:-1], c[1:])]
 def ground_tile(tx, ty):
     x0, n0 = tx * TILE, ty * TILE; bx = box(x0, n0, x0 + TILE, n0 + TILE)
     if not bx.intersects(LIMIT): return None
     land, oc, inl, wt, pr = land_water(bx)
+    for x_ in INFRA.crossings:  # one with a canal beneath a corner of it stands on ground there: the water is painted after the roads
+        if x_.core.intersects(inl): q = x_.dry([(ROADS[k][0], ROADS[k][3]) for k in rd_tree.query(x_.core, predicate='intersects') if ('r', k) in PROF]); land = land.union(q.intersection(bx)); inl = inl.difference(q); wt = [(w_.difference(q), k) for w_, k in wt]
     hasland = not land.is_empty and land.area > 1 or pr.area > 1
     if not hasland and inl.area < 1: return None
     cells = grid_cells(x0, n0, TILE, 32); ct = STRtree(cells)
@@ -408,17 +413,20 @@ def ground_tile(tx, ty):
     for k in surf:
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]
         if cl in (2, 3, 4, 5) and not link:
-            for c, s0, ends in pieces(k, 0.01): ribbon(ov_, c, w + (3.6 if cl < 5 else 2.6), MAT['sidewalk'], None, cap=ends)
+            for c, s0, ends in pieces(k, 0.01): ribbon(ov_, c, w + (3.6 if cl < 5 else 2.6), MAT['sidewalk'], None, cap=ends, to=bx.bounds)  # in the next tile it would lie over the street there
     meet = [c for c in INFRA.crossings if c.paved.intersects(bx)]; under = list(meet)  # crossings drawn as they are: their pavements beneath the streets that end there, the rest over them
-    area_ = lambda g, m, i: drape(ov_, shapely.intersection(g, bx), cells, ct, MAT[m], drawn, rnd=i)
+    wide = bx
+    if meet:  # a street along a tile's border, and the round end of one, lie over the next tile too, which may be painted before this one: so does the crossing drawn over them, with its rails and traffic
+        e = TILE / 32; wide = box(x0 - e, n0 - e, x0 + TILE + e, n0 + TILE + e); more = grid_cells(x0 - e, n0 - e, TILE + 2 * e, 34); mt = STRtree(more)
+    area_ = lambda g, m, i, to=wide: drape(ov_, shapely.intersection(g, to), more, mt, MAT[m], drawn, rnd=i)
     def line_(g, w, m, i):
-        for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 8); ribbon(ov_, c, w, MAT[m], None, i, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+        for p in clip_lines(g, wide): c = densify(shapely.get_coordinates(p)[:, :2], 8); ribbon(ov_, c, w, MAT[m], None, i, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
     for k in surf + [None]:
-        while under and (k is None or ROADS[k][1] <= 5): area_(under.pop().paved, 'sidewalk', 0)
+        while under and (k is None or ROADS[k][1] <= 5): area_(under.pop().paved, 'sidewalk', 0, bx)
         if k is None: break
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]; info = min(nl, 15) | (16 if one else 0) | (32 if link else 0)
         for c, s0, ends in P[k]: ribbon(ov_, c, w, mat, None, info, cap=ends, along0=s0)
-    for x_ in meet: crossings.lay(x_.flat, bx, area_, line_)
+    for x_ in meet: crossings.lay(x_.flat, wide, area_, line_)
     for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
         g, kd, w = RUN[k]
         if kd == 'taxiway':
@@ -427,26 +435,27 @@ def ground_tile(tx, ty):
         g, kd, w = RUN[k]
         if kd == 'runway':
             for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, max(w, 30), MAT['runway'], None, 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
-    for k in rl_tree.query(bx, predicate='intersects'):
+    for k in rl_tree.query(wide, predicate='intersects'):
         g, kd, br, tn, nm, sv = RAILS[k]
         if br: continue
         for x_ in meet if kd in ('light_rail', 'tram') else []:  # rails let into the road
             for o in (-.72, .72): line_(shapely.offset_curve(shapely.line_merge(shapely.intersection(g, x_.inlaid)), o), .11, 'paint', crossings.TRACK)
             g = shapely.difference(g, x_.inlaid)
-        for p in clip_lines(g, bx): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, 3.0, MAT['rail'], None, 1 if kd in ('light_rail', 'tram') else 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
-    for x_ in meet: crossings.lay(x_.cars, bx, area_, line_)
+        for p in clip_lines(g, wide): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, 3.0, MAT['rail'], None, 1 if kd in ('light_rail', 'tram') else 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+    for x_ in meet: crossings.lay(x_.cars, wide, area_, line_)
     for tag, arr, tree in (('r', ROADS, rd_tree), ('t', RAILS, rl_tree)):
         for k in tree.query(bx, predicate='intersects'):
             if (tag, k) not in PROF: continue
-            s, p, z = PROF[(tag, k)]; m = p[len(p) // 2]
-            if not (x0 <= m[0] < x0 + TILE and n0 <= m[1] < n0 + TILE): continue
-            if tag == 'r': w, mat, info = ROADS[k][3], ROADS[k][2], min(ROADS[k][7], 15) | (16 if ROADS[k][6] else 0); cl = ROADS[k][1]
-            else: w, mat, info, cl = 3.6, MAT['rail'], 0, 2
-            sw_ = cl in (2, 3, 4, 5) and tag == 'r'; bank = (ROADS[k][4] if tag == 'r' else RAILS[k][2]) == 2
-            have = INFRA.walled.get((tag, k)) if INFRA.on else None; W = max(w + (2.4 if sw_ else .8), have + .8 if have and tag == 'r' else 0)  # one with a slab and walls of its own, as the survey has them, takes none here
-            for p, z in paths_shown(k, np.asarray(p)[:, :2], z) if tag == 'r' and cl > 7 else [(np.asarray(p)[:, :2], z)]: span(st, (tag, k), p, z, w, W, MAT['sidewalk'] if sw_ else MAT['deckside'], 0. if bank or have is not None else 1.2 if cl < 6 else .5, cl < 6); ribbon(st, p, w, mat, z + .05, info, cap=False)
-            if tag == 'r' and cl <= 7:  # a little on beyond both its ends, a step lower: where the next piece goes on at an angle there was a gap between the two
-                for e, o in ((0, 1), (-1, -2)): d = p[e] - p[o]; d = d / max(np.hypot(*d), 1e-6); ribbon(st, np.array([p[e], p[e] + d * .4]), w, mat, np.full(2, z[e] - 1 / Q + .05), 0, cap=False)
+            for s, p, z in stretches(*PROF[(tag, k)]):
+                m = p[len(p) // 2]
+                if not (x0 <= m[0] < x0 + TILE and n0 <= m[1] < n0 + TILE): continue
+                if tag == 'r': w, mat, info = ROADS[k][3], ROADS[k][2], min(ROADS[k][7], 15) | (16 if ROADS[k][6] else 0); cl = ROADS[k][1]
+                else: w, mat, info, cl = 3.6, MAT['rail'], 0, 2
+                sw_ = cl in (2, 3, 4, 5) and tag == 'r'; bank = (ROADS[k][4] if tag == 'r' else RAILS[k][2]) == 2
+                have = INFRA.walled.get((tag, k)) if INFRA.on else None; W = max(w + (2.4 if sw_ else .8), have + .8 if have and tag == 'r' else 0)  # one with a slab and walls of its own, as the survey has them, takes none here
+                for p, z in paths_shown(k, np.asarray(p)[:, :2], z) if tag == 'r' and cl > 7 else [(np.asarray(p)[:, :2], z)]: span(st, (tag, k), p, z, w, W, MAT['sidewalk'] if sw_ else MAT['deckside'], 0. if bank or have is not None else 1.2 if cl < 6 else .5, cl < 6); ribbon(st, p, w, mat, z + .05, info, cap=False, along0=float(s[0]))
+                if tag == 'r' and cl <= 7:  # a little on beyond both its ends, a step lower: where the next piece goes on at an angle there was a gap between the two
+                    for e, o in ((0, 1), (-1, -2)): d = p[e] - p[o]; d = d / max(np.hypot(*d), 1e-6); ribbon(st, np.array([p[e], p[e] + d * .4]), w, mat, np.full(2, z[e] - 1 / Q + .05), 0, cap=False)
     S_ = {**secs('b', base, x0 + 500, n0 + 500), **secs('o', ov_, x0 + 500, n0 + 500), **secs('s', st, x0 + 500, n0 + 500), **secs('w', wa, x0 + 500, n0 + 500)}
     if not S_: return None
     write(f'{OUT}/g/{tx}_{ty}.bin', {}, S_)
