@@ -1,0 +1,63 @@
+# Data licenses and attribution for Living Phoenix
+
+The [MIT license](../../LICENSE) covers the code in this repository. It does not cover the data or the 3D models. Every source keeps its own terms: this page
+says what they ask for, and [DATA_SOURCES.md](DATA_SOURCES.md) lists every source with its limits.
+
+## The map
+
+The map is made from OpenStreetMap and Overture Maps data, so it falls under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Keep this attribution with any copy:
+
+- © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL): streets, rail, water, land use, runways, place names, and most building outlines
+- © [Overture Maps Foundation](https://overturemaps.org/) (ODbL): building outlines, with some from Microsoft and Esri
+- US Geological Survey, 3D Elevation Program (public domain): building heights, roof shapes and trees from the 2020 laser survey
+- US Department of Agriculture, National Agriculture Imagery Program (public domain, credit asked for): ground and roof colors from the 2025 aerial photographs,
+  read from [AZGeo](https://azgeo.az.gov/), the State of Arizona's map service
+- [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by Mapzen: ground heights, from 3DEP, SRTM and GMTED2010 data courtesy of the US Geological Survey
+- City of Phoenix (CC BY): urban villages. US Census Bureau (public domain): city, town and community limits
+- LANDFIRE, USDA Forest Service and US Department of the Interior (public domain): which desert plants grow where
+
+Kinds of tree come from:
+
+- City of Tempe with West Coast Arborists, Inc. (CC BY 4.0)
+- City of Mesa with West Coast Arborists, Inc. (public, for general reference; the City of Mesa must be cited)
+- Mesa Community College and Arizona State University (no terms stated; shown with credit)
+- a public copy of a Phoenix park and street tree list (no terms or owner stated; see below)
+
+## The 3D models
+
+All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State University, and were supplied for this map by [Dan Munnerley](https://munnerley.com).
+[MODELS.md](MODELS.md) lists them.
+
+| Models | License |
+|---|---|
+| Hospitals and schools (Valley Campuses), airfields and malls (Airfields and Malls) | ODbL 1.0, as the packs state: made from OpenStreetMap and Overture Maps outlines |
+| All the others | None stated in the files. Their positions come from OpenStreetMap and Overture Maps (ODbL) |
+
+## Live feeds
+
+| Source | Terms |
+|---|---|
+| Valley Metro, published by the City of Phoenix (buses, light rail) | Creative Commons Attribution for the live positions, Open Data Commons Attribution for the schedule |
+| [adsb.lol](https://adsb.lol/) (aircraft) | ODbL 1.0. The live site uses this one. Without `AIRCRAFT_PROVIDER=adsb.lol` a copy asks adsb.fi first, which is for personal, non-commercial use and must be cited and linked |
+| [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (airline routes) | CC0 1.0 |
+| [OurAirports](https://ourairports.com/data/) (airports, runway ends) | Public domain |
+| [Open-Meteo](https://open-meteo.com/) (current weather, wind by the rivers) | CC BY 4.0; the free service is for non-commercial use |
+| National Weather Service (warnings), US Geological Survey (river gauges, earthquakes), NASA JPL (asteroids) | US Government work, public domain. River readings are provisional |
+| [iNaturalist](https://www.inaturalist.org/) (wildlife) | Observations carry their observers' licenses. Only facts and links are shown, with photos only where they are free of copyright (CC0) |
+| [CelesTrak](https://celestrak.org/) (satellites) | Free, credit CelesTrak |
+
+The places along the Lower Salt River come from OpenStreetMap (ODbL), USDA aerial photographs, the Tonto National Forest's pages, and facts from the paddling guides
+RiverBrain, Kayaking the Salt River and Simply Wander. Each place names its own sources when you click it. Nothing was taken from a GPS track.
+
+## Sources whose terms are not stated
+
+They are included because they are openly published and this is a small non-commercial experiment. Any of them will be removed if its publisher asks.
+
+- **Phoenix park and street trees (Tree_Keeper):** it reads like a City of Phoenix inventory, but the copy was put online in 2020 by an account outside the City, with no
+  terms. Permission, or the City's own copy, is still needed.
+- **Arboretum lists** of Mesa Community College and Arizona State University.
+- **AZGeo's photograph service:** the photographs are public domain, but the service states no terms of its own.
+
+Living Phoenix is an independent experiment, not affiliated with or endorsed by any data provider. Names and marks belong to their owners.
+Not for navigation, safety or travel decisions.

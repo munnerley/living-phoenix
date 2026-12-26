@@ -1,5 +1,7 @@
 # Data licenses and attribution
 
+This page is about Living Boston. Living Phoenix has its own: [cities/phoenix/DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.md).
+
 The MIT license covers the code in this repository. It does not cover data. Every source keeps its own terms; the full record for each
 is in `cities/boston/registry/*.json` and summarized in [DATA_SOURCES.md](cities/boston/DATA_SOURCES.md).
 
