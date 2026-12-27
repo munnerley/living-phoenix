@@ -803,7 +803,7 @@ class Infrastructure:
             own = [seeds.pop(0)]
             while more := [q for q in seeds if any(q[0].distance(o[0]) < 45 for o in own)]: own += more; seeds = [q for q in seeds if q not in more]
             mine = {k for q in own for k in q[1:]}; reach = shapely.union_all([c for c, *_ in own]).convex_hull.buffer(12); mine |= {k for q, c in level.items() if c.within(reach) and mine & set(q) for k in q}; flat = [both[k] for k in sorted(mine)]
-            if min(mine) >= n or sum(k >= n for k in mine) < 3: continue  # ramps that part or meet, and no street
+            if min(mine) >= n or sum(k >= n for k in mine) < 2: continue  # ramps that part or meet, and no street
             near = shapely.union_all([w.g.buffer(w.w / 2 + 12) for w in flat]); common = lambda P: high_of(flat, P, 2.)
             paths = [w for w in s.over_ if w.cl > 7 and w.br and w.g.intersection(near).length > .9 * w.g.length and w.g.distance(reach) < 16 and abs(np.median(w.deck - common(w.p))) < 3.5]  # along its edge; one that crosses it stands higher
             for _ in range(3):  # one surface for all of them
@@ -815,25 +815,53 @@ class Infrastructure:
                 else: s.decks[w.key] = [w.s, w.p, w.deck]
             s.slabs.append((flat, paths, shapely.union_all([reach, *[w.g for w in paths]]).convex_hull.buffer(3)))
 
+    def walks(s, far=12., most=.8):
+        """A path along a street's bridge is on the same deck, also where the map draws it a little way off: what lies between the two is deck as well. Each street or set of streets with such paths, and what is between."""
+        done = {id(w) for flat, paths, _ in s.slabs for w in flat + paths}; streets = [w for w in s.over_ if w.br and 1 < w.cl <= 7]; walks = [w for w in s.over_ if w.br and w.cl > 7 and id(w) not in done]; own = []
+        if not streets or not walks: return []
+        tree = shapely.STRtree([w.g for w in streets]); level = lambda w, q: np.interp(shapely.line_locate_point(w.g, q), w.s, w.deck)
+        for v in walks:
+            near = [int(k) for k in tree.query(v.g, predicate='dwithin', distance=far + 16)]
+            if not near: continue
+            a = np.linspace(0, v.g.length, max(3, int(v.g.length / 3) + 1)); q = shapely.line_interpolate_point(v.g, a); z = np.interp(a, v.s, v.deck); off = np.array([shapely.distance(streets[k].g, q) - streets[k].w / 2 - v.w / 2 for k in near]); m = off.argmin(0); off = off.min(0)
+            foot = [streets[near[k]].g.interpolate(streets[near[k]].g.project(p)) for k, p in zip(m, q)]; ok = (off < far) & (np.abs(np.array([float(level(streets[near[k]], p)) for k, p in zip(m, q)]) - z) < most)
+            if (ok & (off > .6)).sum() < 2: continue
+            some = [shapely.MultiPoint([q[i], q[i + 1], foot[i], foot[i + 1]]).convex_hull for i in range(len(a) - 1) if ok[i] and ok[i + 1]]
+            if some: own.append(({near[k] for k in m[ok]}, [v], [g.buffer(.05) for g in some]))
+        sets = []
+        for a, b, c in own:  # the paths of one street go together
+            for t in [t for t in sets if t[0] & a]: sets.remove(t); a, b, c = a | t[0], b + t[1], c + t[2]
+            sets.append((a, b, c))
+        out = []; rest = [w for w in [*s.over_, *getattr(s, 'ways', [])] if w.br and w.cl <= 7]
+        for a, b, c in sets:
+            flat = [streets[k] for k in sorted(a)]; mine = {id(w) for w in flat}; area = shapely.union_all(c, grid_size=.01)
+            for w in rest:  # but for the lanes of another road on that deck
+                if id(w) in mine or not w.g.dwithin(area, w.w / 2): continue
+                t = shapely.line_interpolate_point(w.g, w.s); t = t[shapely.distance(t, area) < 6]
+                if not len(t) or np.abs(level(w, t) - high_of(flat + b, shapely.get_coordinates(t), .5)).min() < 1.6: area = area.difference(w.g.buffer(w.w / 2 + .3, cap_style='flat'))
+            if not area.is_empty: out.append((flat, b, area))
+        return out
     def fill(s, gap=7.):
         """Each whole crossing on one deck is one slab: what is left open between its streets and ramps is an island on it, with no wall of theirs along it, and where their lanes cross each other the asphalt is bare."""
         s.joined(); kept = {id(w) for w in [*s.over_, *getattr(s, 'ways', [])]}
-        for flat, paths, reach in s.slabs:
+        before = []
+        for flat, paths, reach, beside_ in [(*v, False) for v in s.slabs] + [(*v, True) for v in s.walks()]:
             flat, paths = ([w for w in v if id(w) in kept] for v in (flat, paths)); on = flat + paths; edge = [w.g.buffer(w.w / 2 + (.45 if w.cl <= 7 else .2), cap_style='flat') for w in on]; lanes = [w.g.buffer(w.w / 2, cap_style='flat') for w in flat]; paved = shapely.union_all(edge, grid_size=.01)
-            solid = paved.buffer(gap, join_style='mitre').buffer(-gap, join_style='mitre'); solid = (solid if reach is None else shapely.union_all([solid.intersection(reach), shapely.union_all([e for e, w in zip(edge, on) if 1 < w.cl <= 7]).buffer(gap, join_style='mitre').buffer(-gap, join_style='mitre')])).union(paved); solid = shapely.union_all([p for p in shapely.get_parts(solid) if p.geom_type == 'Polygon'])
+            solid = reach if beside_ else paved.buffer(gap, join_style='mitre').buffer(-gap, join_style='mitre'); solid = (solid if reach is None or beside_ else shapely.union_all([solid.intersection(reach), shapely.union_all([e for e, w in zip(edge, on) if 1 < w.cl <= 7]).buffer(gap, join_style='mitre').buffer(-gap, join_style='mitre')])).union(paved); solid = shapely.union_all([p for p in shapely.get_parts(solid) if p.geom_type == 'Polygon'])
             tree = shapely.STRtree([w.g for w in on]); half = np.array([w.w / 2 for w in on])
             def high(x, n, on=on, tree=tree, half=half):  # the lanes that run there, the higher if there are two; between them, something between
                 x, n = np.broadcast_arrays(np.asarray(x, float), np.asarray(n, float)); P = shapely.points(x.ravel(), n.ravel()); D = np.array([shapely.distance(w.g, P) for w in on]) - half[:, None]; Z = np.array([np.interp(shapely.line_locate_point(w.g, P), w.s, w.deck) for w in on]); top = np.where(D < .1, Z, -np.inf).max(0); k = 1 / (D.clip(0) + .5) ** 3; return np.where(np.isfinite(top), top, (Z * k).sum(0) / k.sum(0)).reshape(x.shape)
             both = [a.intersection(b) for i, a in enumerate(lanes) for b in lanes[:i] if a.intersects(b)]; bare = shapely.union_all(both, grid_size=.01) if both else Point(0, 0).buffer(0); bare = bare.buffer(-.9).buffer(4.2).buffer(-3.) if both else bare; bare = bare.intersection(shapely.union_all(lanes, grid_size=.01).buffer(.2))
-            for w in on: w.slab = solid.buffer(-.7, join_style='mitre')
-            s.bare.append((bare, high, [k for w in flat if 2 <= w.cl <= 5 for k in w.of])); B = Build(); T = []
+            for w in on: w.slab = shapely.union_all([g for g in (w.slab, solid.buffer(-.7, join_style='mitre')) if g is not None])
+            if not beside_: s.bare.append((bare, high, [k for w in flat if 2 <= w.cl <= 5 for k in w.of]))
+            B = Build(); T = []
             for p in shapely.get_parts(solid.difference(paved.buffer(-.3, join_style='mitre'))):  # the islands, and what closes the corners
                 if p.geom_type != 'Polygon' or p.area < .3 or p.buffer(-.2).difference(paved).area < .3: continue
                 x0, n0, x1, n1 = p.bounds; cells = [q for i in range(int(x0 // 6), int(x1 // 6) + 1) for j in range(int(n0 // 6), int(n1 // 6) + 1) for q in shapely.get_parts(p.intersection(shapely.box(i * 6, j * 6, i * 6 + 6, j * 6 + 6))) if q.geom_type == 'Polygon' and q.area > .02]; T += [shapely.get_coordinates(t)[:3] for q in cells for t in shapely.get_parts(shapely.constrained_delaunay_triangles(q))]
             if T:
                 T = np.array(T); a, b = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; T = np.where((a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0] < 0)[:, None, None], T[:, ::-1], T); z = high(T[..., 0], T[..., 1])[..., None]
                 for P, col in ((np.concatenate([T, z + .1], -1), CAP), (np.concatenate([T, z - 1.3], -1)[:, ::-1], CONCRETE)): B.P.append(P); B.C.append(np.tile(col, (len(P), 1))); B.M.append(np.full(len(P), MATT))
-            away = paved.buffer(.6)
+            away = shapely.union_all([paved.buffer(.6), *[g for g in before if g.intersects(solid)]]); before.append(solid.buffer(.6))
             for ring in [r for p in shapely.get_parts(solid) for r in (p.exterior, *p.interiors)]:  # a wall along those of its edges that are new
                 c = shapely.get_coordinates(ring.segmentize(3.)); m = (c[1:] + c[:-1]) / 2; d = c[1:] - c[:-1]; l = np.hypot(*d.T); d = d / np.maximum(l, 1e-6)[:, None]; u = np.column_stack([d[:, 1], -d[:, 0]]); u = np.where(shapely.contains_xy(solid, *(m + u * .05).T)[:, None], -u, u); free = (l > .05) & ~shapely.contains_xy(away, *m.T) & ~s.topped(())(m + u * .6, high(*m.T))
                 if not free.any(): continue
