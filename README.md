@@ -20,7 +20,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Bridges, stations and rocks:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and
   Hole-in-the-Rock, as representative models on their real spots at the height the survey measured, with the trains and buses running on them.
 - **Interchanges and crossings:** 22 interchanges, from the Stack and Mini-Stack to I-10 at Loop 303, with every ramp at its surveyed height,
-  and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops.
+  and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops. At other intersections
+  the crosswalks, stop lines and turning lanes are drawn where OpenStreetMap has crosswalks, signals and turning lanes.
 - **Hospitals and schools:** 108 hospitals and 1,730 schools, colleges and preschools as models on their real outlines, with their fields and courts,
   listed in [CAMPUSES.md](cities/phoenix/CAMPUSES.md).
 - **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers, listed in

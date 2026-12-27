@@ -47,6 +47,8 @@ tiles). Boston has its own (`cities/boston/bake.sh`), described here, which adds
 3. `bake` emits tiles, 18 processes, 5 minutes:
    - `g` ground 1 km: land cut to the true coast and terrain grid, land use, sidewalks, roads, rail; bridges follow LiDAR deck heights
    - `b` buildings, full meshes with names; `m` simplified; `l` 4 km far; `f` 4 km far ground; `t` trees (LiDAR canopy maxima) and street lamps
+   - where streets meet, in cities whose `bake.json` asks for it, `junctions` ends the lane lines, turns the kerbs round the corners and paints
+     the crosswalks, stop lines and turn arrows that `osm_crossings` found in the OSM extract; `junctions_test` checks it on made-up streets
 4. `shore` (distance to land) and `shapes` (rail and bus lines with tunnels and viaducts).
 5. `codec` rewrites every section as per-component deltas, zigzag and byte planes before gzip. That cuts the city by more than half,
    losslessly, and decodes in a worker in about 0.2 ms a tile.
