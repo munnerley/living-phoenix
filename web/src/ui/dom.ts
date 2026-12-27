@@ -12,6 +12,10 @@ export const fTime = (t: number) => new Date(t).toLocaleTimeString(LOCALE, { tim
 export const fDay = (t: number) => new Date(t).toLocaleDateString(LOCALE, { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' });
 export const dayKey = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: TZ });
 export const fWhen = (t: number, now = Date.now()) => (dayKey(t) === dayKey(now) ? fTime(t) : `${fDay(t)}, ${fTime(t)}`);
+/** the hour in the city, named as such: "4:00 PM MST", with the day when it is not today */
+export const fHere = (t: number, now = Date.now()) => (dayKey(t) === dayKey(now) ? '' : `${fDay(t)}, `) + new Date(t).toLocaleTimeString(LOCALE, { timeZone: TZ, ...HM, timeZoneName: 'short' });
+/** a bearing in words: 270 is "west" */
+export const compass = (deg: number) => ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'][Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 export function ago(ms: number): string { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? `${s}s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 129600 ? `${Math.round(s / 3600)} h` : `${Math.round(s / 86400)} d`; }
 export const hourIn = (t: number) => { const p = new Date(t).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).split(':'); return (+p[0] % 24) + +p[1] / 60; };
 export const safeUrl = (u: unknown) => (typeof u === 'string' && /^https?:\/\//i.test(u) ? u : undefined);
