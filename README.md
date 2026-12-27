@@ -74,6 +74,11 @@ What each one asks for is in **[DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.m
 
 An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.
 
+## What is proposed
+
+A [scope of work](cities/phoenix/SCOPE_OF_WORK.md) from Next Lab proposes one panel for any place you pick, with live answers in five phases: air and heat, storms and
+rain, trips and road closures, fires and river access, and local services. It is a planning draft: none of it is on the map yet.
+
 ## Run it
 
 Phoenix's own data, feeds and models are in [`cities/phoenix/`](cities/phoenix). You need Node 22.12 or newer and [uv](https://docs.astral.sh/uv/):
