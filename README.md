@@ -42,11 +42,14 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops.
 - **Lower Salt River:** Stewart Mountain Dam, Granite Reef Diversion Dam and the Bush Highway bridge. By day, kayaks, paddleboards and tubes drift past
   horses, herons, reeds and rocks. They are a picture, not a record of who is there. Switch them off under Layers, River life.
+- **Conditions near here:** press C, or the weather mast in the toolbar, and pick a place on the map, from the list, or by your own location if you ask for it. The
+  panel shows the newest reading from the National Weather Service station at Sky Harbor, how far away it is, and whether it is current.
 
 ## Sources
 
-40 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
+41 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
 What each one asks for is in **[DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.md)**.
+What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities/phoenix/SOURCE_ACCESS.md)**.
 
 | What you see | Where it comes from |
 |---|---|

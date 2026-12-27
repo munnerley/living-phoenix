@@ -22,12 +22,14 @@ describe('units', () => {
     const u = await units();
     expect([u.temp(10.6), u.speed(5.8), u.height(45.2), u.altitude(1234), u.airSpeed(72), u.boatSpeed(5), u.areaSqFt(12900)])
       .toEqual(['51°', '13 mph', '148 ft', '4,000 ft', '140 kt', '9.7 kt', '12,900 sq ft']);
+    expect([u.distance(40), u.distance(6900), u.distance(15900), u.distance(40300)]).toEqual(['less than 0.1 miles', '4.3 miles', '9.9 miles', '25 miles']);
     expect(at(u, Date.UTC(2026, 11, 10, 18, 31))).toEqual({ time: '6:31 PM', date: 'Thursday, December 10' });
   });
   it('writes metric units and a 24-hour clock with the day first', async () => {
     const u = await units('metric');
     expect([u.temp(10.6), u.temp(-2.4), u.speed(5.8), u.height(45.2), u.altitude(1234), u.airSpeed(72), u.boatSpeed(5), u.areaSqFt(12900)])
       .toEqual(['11°', '-2°', '21 km/h', '45 m', '1,230 m', '259 km/h', '18.0 km/h', '1,198 m²']);
+    expect([u.distance(40), u.distance(6900), u.distance(40300)]).toEqual(['less than 0.1 km', '6.9 km', '40 km']);
     expect(at(u, Date.UTC(2026, 11, 10, 9, 5))).toEqual({ time: '09:05', date: 'Thursday 10 December' });
   });
 });

@@ -69,6 +69,8 @@ export interface City {
     /** squares worth a label, as a regular expression on the name */
     squares?: string;
   };
+  /** areas in areas.geojson that are only parts of a city, listed under its name: the location panel then says "Central City, Phoenix" */
+  parts?: Record<string, string[]>;
   text?: {
     /** what the picture shown with a shared link (static/media/social.jpg, 1200 by 630) is of */
     picture?: string;

@@ -3,7 +3,7 @@ import { CITY } from '../../../shared/city.ts';
 import { asOf, before, dayAgo, isStale, trend, TREND_HOURS, type Flow } from '../../../shared/river.ts';
 import { HM, LOCALE, METRIC, speed, temp } from '../../../shared/units.ts';
 import type { AccessInfo, Landmark } from '../../../shared/landmark.ts';
-import { ago, dayKey, fDay, fTime, h, safeUrl } from './dom.ts';
+import { ago, dayKey, fHere, fTime, h, safeUrl } from './dom.ts';
 
 /** What the card of a river gauge or a river access point needs from the page around it. */
 export interface RiverCard {
@@ -14,8 +14,6 @@ export interface RiverCard {
 
 /** Flow as a gauge reports it: to three figures or so. */
 export const cfs = (q: number) => q.toLocaleString(LOCALE, { maximumFractionDigits: q < 10 ? 2 : q < 100 ? 1 : 0 });
-/** The hour in the city, named as such: "4:00 PM MST", with the day when it is not today. */
-const when = (t: number, now: number) => (dayKey(t) === dayKey(now) ? '' : `${fDay(t)}, `) + new Date(t).toLocaleTimeString(LOCALE, { timeZone: CITY.tz, ...HM, timeZoneName: 'short' });
 const far = (a: Entity, b: Entity) => { const m = Math.hypot((a.lat - b.lat) * 110912, (a.lon - b.lon) * 111320 * Math.cos((a.lat * Math.PI) / 180)); return METRIC ? `${(m / 1000).toFixed(1)} km` : `${(m / 1609.34).toFixed(1)} miles`; };
 const WAY = { rising: '↗ Rising', falling: '↘ Falling', steady: '→ Steady' };
 const NS = 'http://www.w3.org/2000/svg', el = (tag: string, a: Record<string, string>) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
@@ -46,7 +44,7 @@ function reading(e: Entity | undefined, c: RiverCard, color: string): (Node | nu
     h('p', { class: 'score' + (old ? ' old' : '') }, `${cfs(f.cfs)} CFS`, h('em', {}, old ? 'old reading' : way ? WAY[way] : '')),
     old ? h('p', { class: 'warn' }, `This gauge last reported ${ago(c.now - f.t)} ago. The flow may have changed since.`) : null,
     graph(f, color, c.now),
-    h('dl', {}, ...([c.row('Observed', `${when(f.t, c.now)}, ${ago(c.now - f.t)} ago`), way && was !== null ? c.row('Trend', way === 'steady' ? `Steady over ${TREND_HOURS} hours${then === null ? '' : `, ${then < f.cfs ? 'up' : 'down'} from ${cfs(then)} CFS a day ago`}` : `${way === 'rising' ? 'Rising' : 'Falling'}, from ${cfs(was)} CFS ${TREND_HOURS} hours earlier`) : null] as (Node | null)[]).filter((n): n is Node => !!n)),
+    h('dl', {}, ...([c.row('Observed', `${fHere(f.t, c.now)}, ${ago(c.now - f.t)} ago`), way && was !== null ? c.row('Trend', way === 'steady' ? `Steady over ${TREND_HOURS} hours${then === null ? '' : `, ${then < f.cfs ? 'up' : 'down'} from ${cfs(then)} CFS a day ago`}` : `${way === 'rising' ? 'Rising' : 'Falling'}, from ${cfs(was)} CFS ${TREND_HOURS} hours earlier`) : null] as (Node | null)[]).filter((n): n is Node => !!n)),
   ];
 }
 

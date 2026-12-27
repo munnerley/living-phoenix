@@ -48,6 +48,30 @@
   "adapter": "cities/phoenix/adapters/env/alerts.ts"
  },
  {
+  "id": "nws-observations",
+  "name": "Weather station at Sky Harbor",
+  "provider": "National Weather Service",
+  "category": "weather",
+  "docs": "https://www.weather.gov/documentation/services-web-api",
+  "endpoint": "https://api.weather.gov/stations/KPHX/observations/latest",
+  "dataType": "GeoJSON",
+  "coverage": "One station, KPHX, at Phoenix Sky Harbor International Airport",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every 10 min, and the service keeps each answer for 5",
+  "updateFrequency": "a full report every hour, with some five-minute readings between",
+  "observedLatency": "0.3 s; the newest reading was 72 min old when tested",
+  "license": "US Government work, public domain",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-26",
+   "result": "HTTP 200; 19.4 °C, humidity 15%, wind 2.1 m/s and variable at 4:51 PM"
+  },
+  "limitations": "It speaks for the airport, not for the neighborhood of whoever asks: the panel gives the distance. Values the station leaves out, or that the service marks as wrong or questioned, are not shown. A reading is called old after two hours and is dropped after a day.",
+  "adapter": "cities/phoenix/adapters/env/observations.ts"
+ },
+ {
   "id": "salt-river",
   "name": "Salt and Verde River gauges",
   "provider": "USGS Water Data",

@@ -166,6 +166,9 @@
     ]
   },
   "labels": { "water": [["Salt River", 44600, -11950, 40], ["Verde River", 37300, -13300, 40]] },
+  "parts": {
+    "Phoenix": ["Ahwatukee Foothills", "Alhambra", "Camelback East", "Central City", "Deer Valley", "Desert View", "Encanto", "Estrella", "Laveen", "Maryvale", "North Gateway", "North Mountain", "Paradise Valley Village", "Rio Vista", "South Mountain"]
+  },
   "seasons": "evergreen",
   "ground": "desert",
   "coast": false,

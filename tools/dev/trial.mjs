@@ -1,0 +1,16 @@
+// node tools/dev/trial.mjs [folder for pictures] [url]   What one radar picture and one fire outline cost at phone size (?trial), as the median frame with the frame limit off.
+// It runs on this computer's graphics chip, with the processor slowed four times. It says how the overlays compare with the plain map, not what a phone would reach.
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { chromium } from 'playwright';
+const [out = '.', url = 'http://localhost:8805/'] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const b = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : { channel: 'chromium' }), headless: true, args: ['--use-angle=' + (process.platform === 'darwin' ? 'metal' : 'gl'), '--ignore-gpu-blocklist', '--enable-gpu', '--disable-frame-rate-limit', '--disable-gpu-vsync'] });
+const c = await b.newContext({ viewport: { width: 360, height: 740 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }), p = await c.newPage(), errs = [], got = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('response', (r) => { if (/\/trial/.test(r.url())) got.push(`${new URL(r.url()).pathname} ${r.status()}`); });
+await p.addInitScript(() => localStorage.setItem('lb.met', 'true')); await p.goto(url + '?trial#46,-177,6800,20,32'); await p.waitForFunction(() => window.lb?.trial && !document.querySelector('.boot') && document.querySelectorAll('#trial button').length === 2, null, { timeout: 60000 });
+const cdp = await c.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+const still = async () => { await p.waitForTimeout(3500); await p.waitForFunction(() => lb.e.city.pending === 0 && lb.e.city.stats().queue === 0, null, { timeout: 20000 }).catch(() => {}); };
+const ms = () => p.evaluate(() => new Promise((done) => { const t = []; let was = 0; const f = (n) => { if (was) t.push(n - was); was = n; if (t.length < 150) requestAnimationFrame(f); else done(t.sort((a, b) => a - b)[75]); }; requestAnimationFrame(f); }));
+// plain and overlaid by turns, in the same view, so that a drift in the machine falls on both alike
+const pair = async (name) => { const set = (on) => p.evaluate(([k, on]) => { lb.trial.shown[k].visible = on; }, [name, on]), off = [], on = []; for (let i = 0; i < 4; i++) { await set(false); off.push(await ms()); await set(true); on.push(await ms()); } const mid = (a) => (a.sort((x, y) => x - y)[1] + a[2]) / 2, k = await p.evaluate((n) => lb.trial.cost[n], name); console.log(`${name}: plain map ${mid(off).toFixed(2)} ms a frame, with it ${mid(on).toFixed(2)} ms; built in ${k.ms.toFixed(0)} ms at a quarter of the speed, ${k.points} points`); };
+for (const [name, label] of [['radar', 'Rain radar'], ['fire', 'Wildcat Fire']]) { await p.tap(`#trial button:has-text("${label}")`); await p.waitForFunction((n) => lb.trial.shown[n], name); await still(); await p.screenshot({ path: join(out, `trial-${name}.png`) }); await pair(name); await p.tap(`#trial button:has-text("${label}")`); }
+console.log(await p.evaluate(() => `drawn at ${lb.e.r.domElement.width}x${lb.e.r.domElement.height}`), got.join(', '), errs.join('; ') || 'no errors'); await b.close(); process.exit(errs.length ? 1 : 0);
