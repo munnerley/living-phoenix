@@ -39,7 +39,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Bridges, stations and rocks:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and
   Hole-in-the-Rock, with the trains and buses running on them.
 - **Interchanges and crossings:** 22 interchanges, from the Stack and Mini-Stack to I-10 at Loop 303, with every ramp at its own height,
-  and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops.
+  and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops. At other intersections
+  the crosswalks, stop lines and turning lanes are drawn where OpenStreetMap has crosswalks, signals and turning lanes.
 - **Lower Salt River:** Stewart Mountain Dam, Granite Reef Diversion Dam and the Bush Highway bridge. By day, kayaks, paddleboards and tubes drift past
   horses, herons, reeds and rocks. They are a picture, not a record of who is there. Switch them off under Layers, River life.
 

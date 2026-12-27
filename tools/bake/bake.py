@@ -22,7 +22,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-import airfields, campuses, crossings, crowns, infrastructure, landmarks
+import airfields, campuses, crossings, crowns, infrastructure, junctions, landmarks
 from aerial import Photos, roof_code
 from roofs import Heights, measure, surface
 
@@ -31,6 +31,7 @@ GEO, OUT = sys.argv[1], sys.argv[2]
 BAKE = json.load(open(os.path.join(CITY_DIR, 'bake.json'), encoding='utf8')) if os.path.exists(os.path.join(CITY_DIR, 'bake.json')) else {}
 # 'core', or, in a city already baked, what to bake again: boxes of tile numbers "x0,y0,x1,y1;...", widened to whole 4 km squares, or 'infrastructure', the squares that infrastructure.json touches
 ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
+GROUND = len(sys.argv) > 4 and sys.argv[4] == 'ground'  # the ground alone: the buildings, trees and distant ground of a city already baked stand as they are
 # aerial photographs, if bake.json names a service under "aerial" and fetch_aerial.py has been run: roofs and fields take their colours
 PHOTOS = Photos(GEO + '/aerial') if BAKE.get('aerial') and os.path.isdir(GEO + '/aerial') else None
 LASER = Heights(GEO + '/lidar-fine', GEO + '/lidar') if BAKE.get('lidar') and os.path.isdir(GEO + '/lidar') else None  # the finer of the two where there are both
@@ -198,7 +199,8 @@ def drawn(x, n):
     fx = np.clip((np.asarray(x) - GX0) / CELL, 0, GW - 1.001); fn = np.clip((np.asarray(n) - GN0) / CELL, 0, GH - 1.001)
     i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j; p, q, r, s = HG[j, i], HG[j, i + 1], HG[j + 1, i], HG[j + 1, i + 1]
     return np.where(a + b < 1, p + (q - p) * a + (r - p) * b, s + (r - s) * (1 - a) + (q - s) * (1 - b))
-def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None):
+def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None, road=False):
+    """An area on the ground. road: it has to hide what lies under it, so it may dip nowhere beneath the ground, not even by the few centimetres a lawn may."""
     at = [mat, 128, 0, rnd] if rgb is None else [mat, *rgb]
     for p in polys(g):
         hit = ctree.query(p, predicate='intersects')
@@ -206,7 +208,7 @@ def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None):
         shapely.prepare(p)
         full = shapely.covers(p, cells[hit]); part = cells[hit[~full]]  # the cells along a tile's border are whole ones too
         if hf is drawn and len(part):  # what covers part of a cell keeps to the cell's two triangles, or it is not the ground its neighbours and the roads lie on
-            v = shapely.get_coordinates(part).reshape(-1, 5, 2)[:, :4]; z = drawn(v[..., 0], v[..., 1]); bent = np.abs(z[:, 0] - z[:, 1] + z[:, 2] - z[:, 3]) > .08
+            v = shapely.get_coordinates(part).reshape(-1, 5, 2)[:, :4]; z = drawn(v[..., 0], v[..., 1]); bent = np.abs(z[:, 0] - z[:, 1] + z[:, 2] - z[:, 3]) > (.01 if road else .08)
             part = np.concatenate([part[~bent], shapely.polygons(v[bent][:, [0, 1, 2]]), shapely.polygons(v[bent][:, [0, 2, 3]])])
         for c in hit[full]:
             v = shapely.get_coordinates(cells[c])[:4]; z = hf(v[:, 0], v[:, 1])
@@ -218,7 +220,7 @@ def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None):
                 if not len(t): continue
                 A = v[t]; cr = (A[:, 1, 0] - A[:, 0, 0]) * (A[:, 2, 1] - A[:, 0, 1]) - (A[:, 1, 1] - A[:, 0, 1]) * (A[:, 2, 0] - A[:, 0, 0])
                 t = np.where((cr < 0)[:, None], t[:, ::-1], t)
-                mesh.add(np.column_stack([v, hf(v[:, 0], v[:, 1]), np.zeros(len(v))]), np.tile(at, (len(v), 1)), t)
+                z = hf(v[:, 0], v[:, 1]); mesh.add(np.column_stack([v, np.ceil(z * Q - .01) / Q if road else z, np.zeros(len(v))]), np.tile(at, (len(v), 1)), t)
 @functools.lru_cache(None)
 def fields(k):
     """What the photographs show of a piece of farmland or grass: its parts, each with its colour as bytes. Always of the whole area, so that tiles agree along their edges."""
@@ -443,24 +445,32 @@ def ground_tile(tx, ty):
     def pieces(k, over=0.2):  # a street runs a little into the next tile, or its own sidewalk shows as a hairline across it there: corners are kept to 1/16 m
         g = ROADS[k][0]
         for p in clip_lines(g, bx.buffer(over)):
-            c = densify(shapely.get_coordinates(p)[:, :2], 24); s0 = float(shapely.line_locate_point(g, shapely.points(c[0]))); yield c, s0, (s0 < .5, s0 + p.length > g.length - .5)  # round only where the road ends: at a tile's border the round end of the sidewalk lay across the street in the next tile
-    P = {k: list(pieces(k)) for k in surf}
+            c = densify(shapely.get_coordinates(p)[:, :2], 24); s0 = float(shapely.line_locate_point(g, shapely.points(c[0]))); yield c, s0, (s0 < .5 and (k, False) not in flush, s0 + p.length > g.length - .5 and (k, True) not in flush)  # round only where the road ends: at a tile's border the round end of the sidewalk lay across the street in the next tile
+    flush = MEETS.flush if MEETS else (); P = {k: list(pieces(k)) for k in surf}
     for k in surf:
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]
         if cl in (2, 3, 4, 5) and not link:
             for c, s0, ends in pieces(k, 0.01): ribbon(ov_, c, w + (3.6 if cl < 5 else 2.6), MAT['sidewalk'], None, cap=ends, to=bx.bounds)  # in the next tile it would lie over the street there
-    meet = [c for c in INFRA.crossings if c.paved.intersects(bx)]; under = list(meet)  # crossings drawn as they are: their pavements beneath the streets that end there, the rest over them
+    auto = MEETS.near(bx) if MEETS else []; meet = [c for c in INFRA.crossings if c.paved.intersects(bx)]; under = list(meet)  # crossings drawn as they are: their pavements beneath the streets that end there, the rest over them
     wide = bx
-    if meet:  # a street along a tile's border, and the round end of one, lie over the next tile too, which may be painted before this one: so does the crossing drawn over them, with its rails and traffic
+    if meet or auto:  # a street along a tile's border, and the round end of one, lie over the next tile too, which may be painted before this one: so does the crossing drawn over them, with its rails and traffic
         e = TILE / 32; wide = box(x0 - e, n0 - e, x0 + TILE + e, n0 + TILE + e); more = grid_cells(x0 - e, n0 - e, TILE + 2 * e, 34); mt = STRtree(more)
-    area_ = lambda g, m, i, to=wide: drape(ov_, shapely.intersection(g, to), more, mt, MAT[m], drawn, rnd=i)
+    area_ = lambda g, m, i, to=wide: drape(ov_, shapely.intersection(g, to), more, mt, MAT[m], drawn, rnd=i, road=True)
     def line_(g, w, m, i):
         for p in clip_lines(g, wide): c = densify(shapely.get_coordinates(p)[:, :2], 8); ribbon(ov_, c, w, MAT[m], None, i, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+    for x_ in auto:
+        if x_.kind not in ('merge', 'walk'): area_(x_.paved, 'sidewalk', 0, bx)
     for k in surf + [None]:
         while under and (k is None or ROADS[k][1] <= 5): area_(under.pop().paved, 'sidewalk', 0, bx)
         if k is None: break
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]; info = min(nl, 15) | (16 if one else 0) | (32 if link else 0)
         for c, s0, ends in P[k]: ribbon(ov_, c, w, mat, None, info, cap=ends, along0=s0)
+    def over(k, lo, hi, w, m, info):  # a stretch of a road once more, with its lines and cars where they were
+        for p in clip_lines(substring(ROADS[k][0], lo, hi), wide): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, w, m, None, info, cap=False, along0=float(shapely.line_locate_point(ROADS[k][0], shapely.points(c[0]))))
+    kind = lambda k: min(ROADS[k][7], 15) | (16 if ROADS[k][6] else 0) | (32 if ROADS[k][9] else 0)
+    for x_ in sorted(auto, key=lambda x_: ('taper', 'merge').index(x_.kind) if x_.kind in ('taper', 'merge') else 2):
+        for k, lo, hi in x_.again: over(k, lo, hi, ROADS[k][3], ROADS[k][2], kind(k))
+        crossings.lay(x_.flat, wide, area_, line_)
     for x_ in meet: crossings.lay(x_.flat, wide, area_, line_)
     for k in rn_tree.query(bx.buffer(40), predicate='intersects'):
         g, kd, w, mat = RUN[k]
@@ -474,10 +484,12 @@ def ground_tile(tx, ty):
     for k in rl_tree.query(wide, predicate='intersects'):
         g, kd, br, tn, nm, sv = RAILS[k]
         if br: continue
-        for x_ in meet if kd in ('light_rail', 'tram') else []:  # rails let into the road
+        for x_ in [m_ for m_ in [*auto, *meet] if m_.inlaid.intersects(g)] if kd in ('light_rail', 'tram') else []:  # rails let into the road
             for o in (-.72, .72): line_(shapely.offset_curve(shapely.line_merge(shapely.intersection(g, x_.inlaid)), o), .11, 'paint', crossings.TRACK)
             g = shapely.difference(g, x_.inlaid)
         for p in clip_lines(g, wide): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, 3.0, MAT['rail'], None, 1 if kd in ('light_rail', 'tram') else 0, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+    for k, lo, hi in {c for x_ in auto for c in x_.cars}:  # the traffic of the road that goes on, over the bare asphalt
+        m = MEETS.names[ROADS[k][2]]; over(k, lo, hi, junctions.lane(ROADS[k][3], m, ROADS[k][7]) * ROADS[k][7], MAT[m if m in ('street', 'highway') else 'avenue'], kind(k) | crossings.CARS)
     for x_ in meet: crossings.lay(x_.cars, wide, area_, line_)
     for tag, arr, tree in (('r', ROADS, rd_tree), ('t', RAILS, rl_tree)):
         for k in tree.query(bx, predicate='intersects'):
@@ -637,6 +649,9 @@ if INFRA.on:
         A_[k] = (*r[:j], r[j] or 2, *r[j + 1:])  # 2: raised on a bank, not a bridge
     rd_tree, rl_tree = STRtree([r[0] for r in ROADS]), STRtree([r[0] for r in RAILS])
     INFRA.keep(GEO + '/decks.pkl'); log('infrastructure', len(INFRA.pieces), 'pieces,', len(INFRA.decks), 'decks from the survey')
+# What lies where streets meet: bare asphalt, kerbs that turn the corners, crosswalks and stop lines, if osm_crossings.py has been run
+MEETS = junctions.Junctions(GEO + '/osm/crossings.pkl', ROADS, {v: k for k, v in MAT.items()}, {k for t, k in PROF if t == 'r'}, [c.paved for c in INFRA.crossings] if INFRA.on else []) if os.path.exists(GEO + '/osm/crossings.pkl') else None
+if MEETS: log('junctions', len(MEETS.groups), 'crosswalks', len(MEETS.lone), 'tapers', len(MEETS.tapers))
 # Hospitals and schools from models (campuses.json), as the landmarks are, but for those that are landmarks themselves or have a station standing in them
 SITES = campuses.Campuses(CITY_DIR, fwd, height, [getattr(m, 'whole', m.solid) for m in MARKS] + [m.solid for m in (INFRA.cuts if INFRA.on else [])] + [p.buffer(5) for p in BELOW + PLAIN]); COURTS = SITES.courts(AREAS)
 if FIELD.on: FIELD.roofs(SITES)
@@ -1022,11 +1037,11 @@ if __name__ == '__main__':
     part = [tuple(int(v) // 4 for v in b.split(',')) for b in ONLY.split(';')] if ',' in ONLY else [(*t, *t) for t in INFRA.blocks()] if ONLY == 'infrastructure' else []
     if part: rng = [(x, y) for x, y in rng if any(a <= x // 4 <= c and b <= y // 4 <= d for a, b, c, d in part)]
     if ONLY == 'core': rng = [(x, y) for x, y in rng if -14 <= x <= 14 and -12 <= y <= 12]
-    jobs += [('b', *t) for t in rng] + [('g', *t) for t in rng]
-    fr = sorted({(math.floor(x / 4), math.floor(y / 4)) for x, y in rng}); jobs += [('f', *t) for t in fr]
+    jobs += [('b', *t) for t in rng if not GROUND] + [('g', *t) for t in rng]
+    fr = sorted({(math.floor(x / 4), math.floor(y / 4)) for x, y in rng}); jobs += [('f', *t) for t in fr if not GROUND]
     jobs.sort(key=lambda j: (abs(j[1]) + abs(j[2])) * (4 if j[0] == 'f' else 1))
     man = {'g': [], 'f': [], 'b': [], 'm': [], 'l': [], 't': []}; far = collections.defaultdict(list); tot = collections.Counter()
-    ncpu = min(16, max(4, (os.cpu_count() or 8) - 1))
+    ncpu = min(16, max(4, (os.cpu_count() or 8) - 1), len(jobs) // 4 + 1)
     with Pool(ncpu) as p:
         for c, (k, r) in enumerate(p.imap_unordered(run, jobs, chunksize=2)):
             if c % 500 == 0: log(c, '/', len(jobs), dict(tot))
@@ -1039,6 +1054,7 @@ if __name__ == '__main__':
                 if mn: man['m'].append((tx, ty))
                 if tn or ln: man['t'].append((tx, ty))
                 far[(math.floor(tx / 4), math.floor(ty / 4))] += keep
+    if GROUND: log('done, the ground only', dict(tot), len(man['g'])); sys.exit()
     for (tx, ty), items in far.items():
         B = BMesh(); ox, on = tx * 4000 + 2000, ty * 4000 + 2000
         for v, z0, sty, r, i, top, a, tint in items: B.add(v, z0, sty, r, i, top, ox, on, tint)

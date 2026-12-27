@@ -83,6 +83,9 @@ Then check what it guessed:
   and rise to each roof the survey measured, in the model's colours, with its kind of windows, fins and eaves.
 - **`"buildings"` in `bake.json`.** Buildings that the maps leave out: `{"name", "ring": [[lat, lon], ...], "holes", "class", "height"}`.
   With a laser survey the height comes from there.
+- **`"junctions": true` in `bake.json`.** Draws every place where streets meet as one: bare asphalt in the middle, kerbs that turn the
+  corners, crosswalks as OpenStreetMap has them, stop lines, and arrows in the turning lanes
+  ([`junctions.py`](../tools/bake/junctions.py)). For places that drive on the right.
 - **`"below"` and `"plain"` in `bake.json`.** Points `[lat, lon]`, each in an outline: under `"below"`, of a building that lies under the
   ground, which is then not drawn; under `"plain"`, of one whose model in `campuses.json` is wrong, which then stands as the maps and the survey have it.
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
@@ -92,7 +95,8 @@ Then check what it guessed:
   the survey, and the streets that meet a raised road come down from it on a bank, so that all roads join. An interchange with a `"look"`
   also gets its cuttings and banks from the survey. Street crossings, under `"crossings"`, are laid out by
   [`crossings.py`](../tools/bake/crossings.py) from kerbs, lanes and crosswalks you read off an aerial photograph.
-  `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked.
+  `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked; with `ground` after that,
+  only their ground (`all ground` for the whole city, leaving its buildings and trees as they are).
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 
