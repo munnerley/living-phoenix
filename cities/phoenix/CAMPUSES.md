@@ -2,13 +2,13 @@
 
 **All of these models are credited to [Next Lab](https://nextlab.asu.edu/) at Arizona State University** (Valley Campuses pack), and were supplied for this map by [Dan Munnerley](https://munnerley.com). The other models are in [MODELS.md](MODELS.md).
 
-1,838 models, 12,367 buildings. The outlines and names are © OpenStreetMap contributors and © Overture Maps Foundation ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), and the heights come from the 2020 USGS laser survey where it shows the building. Windows, trims, colours and rooftop units are illustrative. The names are as the maps have them: some may be out of date, and this is not a list of licensed hospitals or accredited schools.
+1,818 models, 12,265 buildings. Another 20 of the pack, on the campuses of Arizona State University, gave way to that university’s own list of buildings in [MODELS.md](MODELS.md#asu-campuses-beyond-tempe). The outlines and names are © OpenStreetMap contributors and © Overture Maps Foundation ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), and the heights come from the 2020 USGS laser survey where it shows the building. Windows, trims, colours and rooftop units are illustrative. The names are as the maps have them: some may be out of date, and this is not a list of licensed hospitals or accredited schools.
 
 | Kind | Models | Without a name in the maps |
 |---|---|---|
 | [Hospitals](#hospitals) | 108 | 14 |
 | [Schools](#schools) | 1,361 | 154 |
-| [Colleges and universities](#colleges-and-universities) | 147 | 19 |
+| [Colleges and universities](#colleges-and-universities) | 127 | 12 |
 | [Preschools](#preschools) | 202 | 29 |
 | [Music, driving and other schools](#music-driving-and-other-schools) | 20 | 0 |
 
@@ -268,7 +268,7 @@ South Mountain Community College Guadalupe Center.
 
 ### Mesa
 
-A.T. Still University; ABS Headhouse; Arizona College - Mesa; Arizona School of Dentistry & Oral Health; Arizona State University Polytechnic Campus; ASU's Media and Immersive eXperience Center; AT Still Dental College; Baylor Hall; Baylor Hall Complex; CAE Aviation Training; Chandler Gilbert Community College; Collections Library Reserve Branch; Communications; Eagle Residence Hall; East Valley Institute of Technology - East Campus; East Valley Medical College; ECET Research; Embry-Riddle Aeronautical University; Empire Training Institute; Facilities Management 3; Facilities Services; Falcon Residence Hall; Ironwood Building; Mesa Center For Higher Education; Mesa Community College; Mesa Community College - Red Mountain Campus; Mustang Residence Hall; Phantom Residence Hall; Photovoltaics Testing Lab; Pima Medical Institute; Richmindale College; Talon Residence Hall; Thomas Hall; UEI College - Mesa; University Library Archives; WMS Campus Boy and Girls Club.
+A.T. Still University; Arizona College - Mesa; Arizona School of Dentistry & Oral Health; Arizona State University Polytechnic Campus; ASU's Media and Immersive eXperience Center; AT Still Dental College; Baylor Hall; Baylor Hall Complex; Chandler Gilbert Community College; Eagle Residence Hall; East Valley Institute of Technology - East Campus; East Valley Medical College; Embry-Riddle Aeronautical University; Empire Training Institute; Falcon Residence Hall; Mesa Center For Higher Education; Mesa Community College; Mesa Community College - Red Mountain Campus; Mustang Residence Hall; Phantom Residence Hall; Pima Medical Institute; Richmindale College; Talon Residence Hall; Thomas Hall; UEI College - Mesa.
 
 ### Peoria
 
@@ -276,7 +276,7 @@ Huntington University Arizona Center for Digital Media Arts.
 
 ### Phoenix
 
-Ancora Education; Arizona State University - West Campus (4); Arizona State University at Mayo Clinic; Arizona State University Downtown; Arizona State University Mercado; Brookline College; Carrington College; City of Phoenix Biomedical Campus; Creighton University; GateWay Community College; GateWay Community College - Central City Campus; GateWay Community College at 18th Street; Glendale Community College North; Grand Canyon University (4); Grant Street Studio; Maricopa IT Institute; Motorcycle Mechanics Institute MMI; Nelson American Indian College; Paradise Valley Community College (PVCC); Phoenix College; Phoenix College Center for Excellence in Healthcare; Phoenix College Center for Nursing Excellence; Phoenix College Osborn Location; Phoenix Electrical JATC; Pima Medical Institute; Rio Salado College Northern; South Mountain Community College; UEI College - Phoenix; University of Arizona; University of Arizona Maricopa County Cooperative Extension; Western School Of Science and Technology.
+Ancora Education; Arizona State University - West Campus (4); Arizona State University at Mayo Clinic; Arizona State University Downtown; Brookline College; Carrington College; City of Phoenix Biomedical Campus; Creighton University; GateWay Community College; GateWay Community College - Central City Campus; GateWay Community College at 18th Street; Glendale Community College North; Grand Canyon University (4); Maricopa IT Institute; Motorcycle Mechanics Institute MMI; Nelson American Indian College; Paradise Valley Community College (PVCC); Phoenix College; Phoenix College Center for Excellence in Healthcare; Phoenix College Center for Nursing Excellence; Phoenix College Osborn Location; Phoenix Electrical JATC; Pima Medical Institute; Rio Salado College Northern; South Mountain Community College; UEI College - Phoenix; University of Arizona; University of Arizona Maricopa County Cooperative Extension; Western School Of Science and Technology.
 
 ### Queen Creek
 

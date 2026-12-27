@@ -54,6 +54,12 @@ export interface City {
    * low shrubs in place of trees, and leaves lawns, golf courses and woods green. The shrubs are set when the city is baked.
    */
   ground?: 'desert';
+  /**
+   * How a day's traffic is spread, for a city baked with counts of its roads ("traffic" in bake.json): the part of the day's
+   * vehicles that passes in each hour from midnight, on a weekday and at the weekend, and how those days compare with the
+   * average day of the counts. The map then shows as many cars on each road as its count makes at that hour.
+   */
+  traffic?: { weekday: number[]; weekend: number[]; days: [weekday: number, weekend: number]; note?: string };
   /** false for a place inland: the welcome and About then leave out ferries and the tide */
   coast?: false;
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
@@ -155,6 +161,8 @@ export function check(c: any, id: string): City {
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
   if (c.ground !== undefined && c.ground !== 'desert') bad('"ground" is "desert", or left out');
   if (c.coast !== undefined && c.coast !== false) bad('"coast" is false, or left out');
+  const tr = c.traffic, day = (v: any) => Array.isArray(v) && v.length === 24 && v.every((x: unknown) => num(x, 0, 1)) && Math.abs(v.reduce((s: number, x: number) => s + x, 0) - 1) < 0.01;
+  if (tr !== undefined && !(day(tr?.weekday) && day(tr?.weekend) && Array.isArray(tr.days) && tr.days.length === 2 && tr.days.every((x: unknown) => num(x, 0, 3)))) bad('"traffic" needs "weekday" and "weekend", 24 parts of a day that add up to 1, and "days", two numbers');
   return c as City;
 }
 

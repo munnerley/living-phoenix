@@ -17,12 +17,13 @@ const col = palette().map(([, c]) => { const k = new THREE.Color(c); return new 
 export const MATS = Object.fromEntries(PAL.map(([n], i) => [n, i]));
 
 const VERT = COMMON_VERT + /* glsl */ `
-attribute vec4 pos4; attribute vec4 attr; varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying vec2 vL;
-void main(){ vec4 A=floor(attr*255.+.5); vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; vMat=A.x; vAcross=A.y/127.5-1.; vW8=A.z*.25; vInfo=A.w; vAlong=pos4.w*8191.75; gl_Position=projectionMatrix*viewMatrix*w; }`
+attribute vec4 pos4; attribute vec4 attr; varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying vec2 vL; varying float vVol;
+${'' /* a road whose traffic is counted has its material, 30 to 32, written from 64 on, three to a step: step v is 8 v² vehicles a day in each lane (tools/bake/traffic.py) */}
+void main(){ vec4 A=floor(attr*255.+.5); vVol=0.; if(A.x>63.5){ float q=A.x-64., v=floor(q/3.+.01); vVol=v+1.; A.x=30.+q-3.*v; } vec4 w=modelMatrix*vec4(pos4.xyz,1.); vW=w.xyz; vL=pos4.xz*2047.9375; vMat=A.x; vAcross=A.y/127.5-1.; vW8=A.z*.25; vInfo=A.w; vAlong=pos4.w*8191.75; gl_Position=projectionMatrix*viewMatrix*w; }`
   ;
 
 const FRAG = COMMON_FRAG + /* glsl */ `
-varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying vec2 vL;
+varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying vec2 vL; varying float vVol;
 uniform vec3 uPal[${PAL.length}]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 float band(float x,float c,float w,float aa){return 1.-smoothstep(w,w+aa,abs(x-c));}
 void main(){
@@ -94,12 +95,12 @@ void main(){
     vec3 lc=m==32?vec3(1.,.70,.40):mix(vec3(1.,.62,.30),vec3(1.,.83,.60),smoothstep(.35,.65,noise(vW.xz*.0006+.37)));
     emit+=lc*lum*k*uLamps*.8*(alb+.12);
   } else if(uLamps>.01&&(m==27||m==16||m==17||m==19||m==20||m==11)) emit+=vec3(1.,.75,.5)*alb*uLamps*(m==19?.22:m==27?.09:.045);
-  ${'' /* representative traffic: simulated, density follows observed/typical conditions */}
+  ${'' /* representative traffic: simulated. Where the road's daily traffic is known (vVol) there are as many cars as pass in this hour, at the pace they go; elsewhere the density follows observed/typical conditions */}
   if(uTrafficOn>.5&&m>=30&&m<=32&&vInfo<250.){
     float n=max(1.,floor(mod(vInfo,16.)+.5)), one=step(15.5,mod(vInfo,32.)), hw=vW8*.5, lw=(hw*2.-(bare?0.:m==32?2.4:m==31?1.6:2.))/n, d=vAcross*hw+lw*n*.5, ln=floor(d/lw);
     if(ln>=0.&&ln<n){
-      float dir=one>.5?1.:(ln>=n*.5?1.:-1.); float spd=(m==32?24.:m==31?10.:7.5)*(.9+.2*h11(ln+3.)); float gap=m==32?42.:m==31?38.:74.;
-      float s=dir*vAlong-uTime*spd; float cell=floor(s/gap); float r=h21(vec2(cell+ln*17.,floor(mod(vInfo,64.))+7.)); float den=uTraffic*(m==32?.95:m==31?.7:.42);
+      float dir=one>.5?1.:(ln>=n*.5?1.:-1.); bool known=vVol>.5; float spd=(known?(m==32?(mod(vInfo,64.)>31.5?15.:29.):m==31?13.4:11.):m==32?24.:m==31?10.:7.5)*(.9+.2*h11(ln+3.)); float gap=known?32.:m==32?42.:m==31?38.:74.;
+      float s=dir*vAlong-uTime*spd; float cell=floor(s/gap); float r=h21(vec2(cell+ln*17.,floor(mod(vInfo,64.))+7.)); float den=known?min(.97,floor(vVol+.5)*floor(vVol+.5)*8.*uShare/3600./spd*gap):uTraffic*(m==32?.95:m==31?.7:.42);
       if(r<den){
         float o=fract(s/gap)*gap-gap*.5+(h11(cell*3.7+ln)-.5)*gap*.4, x=d-(ln+.5)*lw, big=step(.93,h11(cell+9.)); float L=2.2+big*2.4, W=.92+big*.25;
         float vis=smoothstep(2.6,.9,px); float body=(1.-smoothstep(L-.1,L+px*.6,abs(o)))*(1.-smoothstep(W-.1,W+px*.6,abs(x)));

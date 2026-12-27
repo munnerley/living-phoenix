@@ -5,6 +5,9 @@
   ],
   "aerial": "https://enterprise.azgeo.az.gov/image/rest/services/naip/naip2025/ImageServer",
   "junctions": true,
+  "traffic": {
+    "counts": "https://services6.arcgis.com/clPWQMwZfdWn4MQZ/arcgis/rest/services/HPMS_2024_Data/FeatureServer/0", "field": "AADT", "route": "RouteId", "how": "SourceDataset"
+  },
   "lidar": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/AZ_MaricopaPinal_1_2020/",
   "landmarks": [
     [ "^(chase tower|100 west washington|wells fargo plaza)", "concrete", 0 ],

@@ -228,6 +228,15 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('ba
     for (const [x, y] of meta.infrastructure) { const z = gunzipSync(readFileSync(`${city}/b/${x}_${y}.bin.gz`)), { head, s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer), k = (head.marks ?? []).filter((m: any) => m.of && !m.site); expect(k).toHaveLength(1); expect(s.lp.length).toBeGreaterThanOrEqual((k[0].v[0] + k[0].v[1]) * 3); for (const n of k[0].of) drawn.add(n); for (const n of Object.values(head.names ?? {}) as string[]) click.add(n); }
     const want = [...new Set(all.map((m: any) => m.name))].sort(); expect(want.filter((n) => !drawn.has(n as string))).toEqual([]); expect(want.filter((n) => !click.has(n as string))).toEqual([]);
   });
+  it('says of the roads how busy they are, where the city has counts', () => {
+    if (!CITY.traffic) return; const busy: number[] = [], silent: string[] = []; let cars = 0, roads = 0, crossings = 0;
+    for (const [x, y] of meta.tiles.g.filter((_: any, i: number) => i % 200 === 0)) {
+      const z = gunzipSync(readFileSync(`${city}/g/${x}_${y}.bin.gz`)), { s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer); let mute = 0, road = false, bare = false;
+      for (const a of [s.oa, s.sa]) for (let i = 0; i < (a?.length ?? 0); i += 4) { if (a[i] >= 64) { cars++; road = true; busy.push(Math.floor((a[i] - 64) / 3) + 1); } else if (a[i] >= 30 && a[i] <= 32) { if (a[i + 3] === 255) bare = true; else mute++; } }  // 255: the bare middle of a crossing, where no car is drawn
+      if (mute) silent.push(`${x}_${y}: ${mute}`); roads += +road; crossings += +bare;
+    }
+    expect(silent).toEqual([]); if (JSON.parse(readFileSync(join(ROOT, 'cities', CITY.id, 'bake.json'), 'utf8')).junctions) expect(crossings, 'tiles where streets meet as one').toBeGreaterThan(roads / 2); expect(cars).toBeGreaterThan(1000); expect(new Set(busy).size).toBeGreaterThan(10); expect(Math.max(...busy)).toBeLessThanOrEqual(64);
+  });
   it('stands hospitals and schools where they are, with something to click on', () => {
     const list = join(ROOT, 'cities', CITY.id, 'campuses.json'); if (!meta.mats.includes('court') || !existsSync(list)) return; const have = new Set(readdirSync(`${city}/b`)), seen = new Map<string, Set<string>>();
     const names = (x: number, y: number) => {

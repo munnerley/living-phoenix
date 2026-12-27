@@ -8,8 +8,9 @@ They are simplified models with approximate details, not surveys. Each was moved
 |---|---|
 | [Phoenix Valley 15](#phoenix-valley-15) | 15 famous buildings |
 | [ASU Tempe campus](#asu-tempe-campus) | 155 campus buildings, 118 of them revised on December 26, 2026 |
-| [Valley Atlas](#valley-atlas) | 119 buildings, from 118 models |
-| [Valley Campuses](#valley-campuses) | 108 hospitals and 1,730 schools, colleges and preschools: 12,367 buildings |
+| [ASU campuses beyond Tempe](#asu-campuses-beyond-tempe) | 530 buildings: 467 at Polytechnic, 27 downtown, 24 at West Valley and 12 at SkySong |
+| [Valley Atlas](#valley-atlas) | 102 buildings, and 17 that newer models have replaced |
+| [Valley Campuses](#valley-campuses) | 108 hospitals and 1,710 schools, colleges and preschools: 12,265 buildings |
 | [Airfields and Malls](#airfields-and-malls) | 19 airfields and 604 malls and shopping centers: 8,665 buildings, and 136 helipads |
 | [Lower Salt River](#lower-salt-river) | 2 dams, the Bush Highway bridge, and shelters and signs at 7 river access points |
 | [River life](#river-life) | 18 moving and still models on and beside the Lower Salt River |
@@ -202,31 +203,179 @@ Window patterns, canopies, entrances and colors are interpretations. Some roof d
 - Willow Hall, Barrett Honors College
 - Wilson Hall
 
+## ASU campuses beyond Tempe
+
+The ASU Four Campuses pack (December 27, 2026) has the buildings of four campuses, each drawn on its real outline. 513 are new to the map and 17 took the place of an earlier model. Most heights come from the 2020 laser survey.
+
+These are approximate: The MRI Facility (Building 312) downtown and the Fab Outdoor Room at West Valley have assumed heights. The Academic and Office Building and Casa del Valle at West Valley are newer than the survey: their outlines are traced from aerial photographs, the height of the first is inferred, and that of the second follows ASU's record of its floors and height. Gordon Commons and Fusion on First are drawn with the towers and steps as mapped, not measured. The cables and the curve of the SkySong shade structure are illustrative. Buildings that the pack could not place, such as the ASU Health Building and the Polytechnic student union extension, are not on the map as models.
+
+### Downtown Phoenix
+
+- 426 N. 1st Street
+- A. E. England Building
+- Arizona Biomedical Collaborative
+- ASU Beus Center for Law and Society
+- ASU Downtown Post Office
+- ASU Fusion on First
+- ASU Gordon Commons
+- Grant Street Studios
+- ASU Health North
+- Health Sciences Education Building
+- ASU Health South
+- Mercado A
+- Mercado B
+- Mercado C
+- Mercado D
+- Mercado E
+- Mercado F
+- MRI Facility
+- ASU Sun Devil Fitness Complex
+- Taylor Street Parking Structure
+- ASU Thunderbird Global Headquarters
+- UA College of Medicine - Phoenix (Administration)
+- UA College of Medicine - Phoenix (Auditorium)
+- UA College of Medicine - Phoenix (Student Building)
+- ASU University Center
+- ASU Walter Cronkite School and Arizona PBS
+- Wexford Innovation Center
+
+### Polytechnic
+
+397 buildings of the campus housing at Williams, listed by their ASU facility numbers in [landmarks.json](landmarks.json), and:
+
+- Academic Center
+- Administration
+- Agribusiness Center
+- Altitude Chamber
+- Applied Arts Pavilion
+- Aravaipa Auditorium
+- Bee Lab
+- Bell Hall
+- CBBG Laboratory
+- Cedar Hall
+- Century Hall
+- Citrus Dining Pavilion
+- Classroom Building
+- Communications
+- Creativity Hall
+- Creativity Hall Administration
+- Creativity Hall Services
+- Dean Hall
+- ECET Research
+- Engineering Studio
+- Facilities Management 1
+- Facilities Management 10
+- Facilities Management 11
+- Facilities Management 14
+- Facilities Management 15
+- Facilities Management 17
+- Facilities Management 2
+- Facilities Management 3
+- Facilities Management 4
+- Facilities Management 5
+- Facilities Management 9
+- Facility Services
+- Field Lab
+- Gazebo at E633
+- Greenhouse
+- Headhouse
+- Interdisciplinary Science and Technology Building III
+- Ironwood Building
+- ASU ISTB 12
+- ASU Lantana Hall
+- Palo Blanco Hall
+- ASU Peralta Hall
+- Picacho Hall
+- Polytechnic Central Receiving
+- Polytechnic Police Department
+- ASU Prep Poly STEM High School
+- Quad 1
+- Quad 2
+- Quad 3
+- Quad 4
+- Research Greenhouse
+- Restrooms at L813
+- Rincon Building
+- ASU Santa Catalina Hall
+- ASU Santan Hall
+- Simulator Building
+- Student Union
+- Student Union Annex
+- Sun Devil Fitness Complex
+- Sutton Hall
+- Taylor Hall
+- Teaching Greenhouse
+- Technology Center
+- Technology Innovation Labs
+- University Library Archives
+- Wanner Hall
+- Water Tower
+- Water Tower Maintenance Building
+- Water Tower Pump Building
+- Williams Campus Boys & Girls Club
+
+### West Valley
+
+- Academic and Office Building
+- Casa de Oro
+- Casa del Valle
+- Central Plant
+- Central Plant Storage
+- Central Services Complex
+- City of Phoenix Communications Site
+- Classroom/Lab/Computer Classroom
+- Community Park restroom
+- Fab Outdoor Room
+- Faculty Office/Administration
+- Fletcher Library
+- Herberger Young Scholars Academy
+- Las Casas - A Wing (SE)
+- Las Casas - B Wing (NE)
+- Las Casas Community Center
+- Lecture Hall
+- North Services Building
+- Sands Classroom Building and Kiva Lecture Hall
+- South Fields restrooms
+- Storage
+- Sun Devil Fitness Complex
+- University Center
+- Verde Dining Pavilion
+
+### SkySong, Scottsdale
+
+- East parking deck
+- Element Scottsdale at SkySong
+- Residential parking deck
+- Scottsdale Road retail
+- ASU SkySong 1
+- ASU SkySong 2
+- ASU SkySong 3
+- ASU SkySong 4
+- ASU SkySong 5
+- ASU SkySong Apartments
+- ASU SkySong Shade Structure
+- West parking deck
+
 ## Valley Atlas
 
-110 of these have the real outline and surveyed roofs, in the colours and window pattern of their model. The other 9 stand as they were made: Central Station East, Central Station West, Desert Diamond Arena, Gilbert Water Tower Plaza, The Link PHX II, Sky Harbor control tower, St Mary’s Basilica, Taliesin West, Tempe Center for the Arts.
+The pack brought 119 buildings. Seventeen of them, in downtown Phoenix and at the Polytechnic campus, have since been replaced by newer models of the [ASU campuses](#asu-campuses-beyond-tempe) pack and are listed there.
+
+93 of these have the real outline and surveyed roofs, in the colours and window pattern of their model. The other 9 stand as they were made: Central Station East, Central Station West, Desert Diamond Arena, Gilbert Water Tower Plaza, The Link PHX II, Sky Harbor control tower, St Mary’s Basilica, Taliesin West, Tempe Center for the Arts.
 
 ### Downtown Phoenix
 
 - 44 Monroe
 - Arizona Financial Theatre
 - Arizona Science Center
-- ASU Beus Center for Law and Society
 - Calvin C Goode Building
 - Central Station East
 - Central Station West
 - CityScape Office Tower
 - CityScape Residences and Hotel Palomar
 - CityScape West
-- ASU Downtown Post Office
 - Federal Building
 - Freeport-McMoRan Center
-- ASU Fusion on First
-- ASU Gordon Commons
 - Hampton Inn and Suites Downtown
-- ASU Health North
-- Health Sciences Education Building
-- ASU Health South
 - Herberger Theater Center
 - Hilton Garden Inn Phoenix Downtown
 - Historic City Hall
@@ -253,14 +402,9 @@ Window patterns, canopies, entrances and colors are interpretations. Some roof d
 - Sheraton Phoenix Downtown
 - St Mary’s Basilica
 - Summit at Copper Square
-- ASU Sun Devil Fitness Complex
-- ASU Thunderbird Global Headquarters
 - Two Arizona Center
 - Two Renaissance Square
-- ASU University Center
-- ASU Walter Cronkite School and Arizona PBS
 - Westward Ho
-- Wexford Innovation Center
 - X Phoenix
 
 ### Central Avenue
@@ -341,14 +485,6 @@ Window patterns, canopies, entrances and colors are interpretations. Some roof d
 - Mayo Clinic Hospital Phoenix
 - Musical Instrument Museum
 
-### ASU Polytechnic
-
-- ASU ISTB 12
-- ASU Lantana Hall
-- ASU Peralta Hall
-- ASU Santa Catalina Hall
-- ASU Santan Hall
-
 ### Sky Harbor
 
 - Air cargo terminal
@@ -366,7 +502,7 @@ Hospitals, schools, colleges and preschools across the Valley, each on its real 
 
 - Hospitals: 108
 - Schools: 1,361
-- Colleges and universities: 147
+- Colleges and universities: 127
 - Preschools: 202
 - Music, driving and other schools: 20
 

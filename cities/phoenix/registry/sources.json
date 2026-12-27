@@ -398,14 +398,37 @@
   "limitations": "Simplified models with approximate details, drawn up close only. Windows, canopies, entrances, colours and some roof details are interpretations. Mullett Arena, its Locker Annex, Mill Avenue Student Housing and the University Gateway Building are newer than the laser survey, so their heights are the models' own. So is Wilson Hall, whose height is estimated from its shadow on the aerial photograph. Eight halls that the maps leave out (Best, Irish and Hayden) were traced from the survey, and the outlines of Mill Avenue Student Housing and the University Gateway Building from the aerial photograph. Manzanita Hall, the Walton Center and the Nelson Fine Arts Center still differ from the surveyed roofs by a little over 2 m on average."
  },
  {
+  "id": "four-campuses-models",
+  "name": "Models of the ASU campuses beyond Tempe",
+  "provider": "Next Lab at Arizona State University (ASU Four Campuses), supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#asu-campuses-beyond-tempe",
+  "endpoint": "cities/phoenix/landmarks",
+  "dataType": "3D models of the Polytechnic, Downtown Phoenix and West Valley campuses and SkySong: halls, laboratories, libraries, parking decks and campus housing",
+  "coverage": "530 buildings: 467 at Polytechnic, 27 downtown, 24 at West Valley, 12 at SkySong",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "not stated in the files for the models; their outlines come from Overture Maps and OpenStreetMap (ODbL 1.0)",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-27",
+   "result": "530 of 530 placed on their real outlines, 17 of them in place of an earlier model"
+  },
+  "limitations": "Simplified models with approximate details, drawn up close only. Windows, entrances and colours are interpretations. The heights of the MRI Facility downtown and the Fab Outdoor Room at West Valley are assumed. The Academic and Office Building and Casa del Valle at West Valley are newer than the 2020 laser survey and are traced from aerial photographs, with an inferred height for the first and ASU's recorded one for the second. The cables and curve of the SkySong shade structure are illustrative. Buildings the pack could not place, such as the ASU Health Building and the Polytechnic student union extension, are not modelled."
+ },
+ {
   "id": "atlas-models",
   "name": "Models of buildings across the Valley",
   "provider": "Next Lab at Arizona State University (Valley Atlas), supplied for this map by Dan Munnerley",
   "category": "geodata",
   "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#valley-atlas",
   "endpoint": "cities/phoenix/landmarks",
-  "dataType": "3D models of downtown towers, hotels and halls, the Tempe waterfront, Westgate, Scottsdale, Mesa, Chandler, Gilbert, ASU Polytechnic, hospitals and Sky Harbor",
-  "coverage": "119 buildings",
+  "dataType": "3D models of downtown towers, hotels and halls, the Tempe waterfront, Westgate, Scottsdale, Mesa, Chandler, Gilbert, hospitals and Sky Harbor",
+  "coverage": "102 buildings",
   "auth": "none",
   "pricing": "free",
   "rateLimit": "none",
@@ -415,10 +438,10 @@
   "class": "static",
   "status": "baked",
   "tested": {
-   "at": "2026-12-25",
-   "result": "118 of 127 new models placed, as 119 buildings: 9 as made, and 110 given the real outline and surveyed roofs in the colours and window pattern of their model"
+   "at": "2026-12-27",
+   "result": "102 buildings: 9 as made, and 93 given the real outline and surveyed roofs in the colours and window pattern of their model. 17 more were replaced on December 27, 2026 by the models of the ASU campuses beyond Tempe"
   },
-  "limitations": "Approximate visual studies, drawn up close only. Nine were left out: seven design studies that are no real building, and two pavilions that could not be found. Saiya, 100 Mill, Shorehaven, The Link PHX II, both Central Station towers, ISTB 12 and the west wing of Mayo Clinic Hospital are newer than the laser survey, so their heights are estimates or the models' own. Tempe Center for the Arts and Taliesin West match their real outlines only loosely."
+  "limitations": "Approximate visual studies, drawn up close only. Nine were left out: seven design studies that are no real building, and two pavilions that could not be found. Saiya, 100 Mill, Shorehaven, The Link PHX II, both Central Station towers and the west wing of Mayo Clinic Hospital are newer than the laser survey, so their heights are estimates or the models' own. Tempe Center for the Arts and Taliesin West match their real outlines only loosely."
  },
  {
   "id": "campuses-models",
@@ -428,7 +451,7 @@
   "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/CAMPUSES.md",
   "endpoint": "cities/phoenix/campuses",
   "dataType": "3D models of hospitals, schools, colleges and preschools, with the kind and place of their sports fields",
-  "coverage": "1,838 models, 12,367 buildings",
+  "coverage": "1,818 models, 12,265 buildings",
   "auth": "none",
   "pricing": "free",
   "rateLimit": "none",
@@ -439,7 +462,7 @@
   "status": "baked",
   "tested": {
    "at": "2026-12-25",
-   "result": "1,838 of 2,034 models drawn on the outlines the map already had; 194 left out, and 2 whose buildings already belong to another model"
+   "result": "1,818 of 2,034 models drawn on the outlines the map already had; 194 left out, and 22 whose buildings already belong to another model"
   },
   "limitations": "Windows, trims and colours are illustrative. Names are as the maps have them and are not checked against a list of licensed hospitals or accredited schools. Models known only by a point were used only where the building has no other name, tenant or use. Buildings newer than the 2020 survey have estimated heights, and six campuses come from outlines newer than the building maps. Field lines are drawn at standard sizes. Up close only: from afar the buildings keep the shape the map gave them."
  },
@@ -580,6 +603,52 @@
    "result": "14 plant communities used; the palo verde and cactus one holds 80% of 1,961 recorded saguaro sites on a third of the land"
   },
   "limitations": "It says what community grows in a place, not which plant stands where. Trees found in open desert are given a kind from it by chance, in proportions chosen for each community; where nothing was surveyed, the desert plants are scattered."
+ },
+ {
+  "id": "adot-traffic-counts",
+  "name": "Traffic counts on Arizona roads, 2024 (HPMS)",
+  "provider": "Arizona Department of Transportation, Multimodal Planning Division",
+  "category": "geodata",
+  "docs": "https://www.arcgis.com/home/item.html?id=e37ef1a66267449da93400c61c529f8a",
+  "endpoint": "https://services6.arcgis.com/clPWQMwZfdWn4MQZ/arcgis/rest/services/HPMS_2024_Data/FeatureServer",
+  "dataType": "Vehicles on an average day of the year, both directions together, by stretch of road",
+  "coverage": "Arizona; 10,939 stretches on this map, on nearly all freeways and main roads and about one kilometre in twelve of the local streets",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none published",
+  "updateFrequency": "none: one year. A new layer comes out each year",
+  "observedLatency": null,
+  "license": "no license stated; published openly, \"as is\" and without warranty",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-27",
+   "result": "against 1,886 of the City of Phoenix’s own counting places, the middle value is within 3% on streets of every size; on 12 stretches of expressway it is 19% lower"
+  },
+  "limitations": "The number of cars on the map comes from these counts; the cars themselves are simulated, and none is a real vehicle. Averages of 2024, not today: closures, crashes and events do not show. Four fifths of the length rest on counts; the rest is the state’s own estimate, or an earlier year carried forward. A road without a count has that of the same street nearby, or the usual one for its kind; a local street without one is taken to carry 400 vehicles a day, the middle of the range the Federal Highway Administration gives. Ramps are less certain than roads."
+ },
+ {
+  "id": "epa-hourly-traffic",
+  "name": "How traffic spreads over the day and the week",
+  "provider": "US Environmental Protection Agency, Population and Activity of Onroad Vehicles in MOVES3",
+  "category": "geodata",
+  "docs": "https://www.epa.gov/sites/default/files/2020-11/documents/420r20023.pdf",
+  "endpoint": "https://www.epa.gov/sites/default/files/2020-11/documents/420r20023.pdf",
+  "dataType": "Share of a day’s traffic in each hour, for weekdays and weekends on city roads",
+  "coverage": "United States, one pattern for all cities",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "US Government work, public domain",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-27",
+   "result": "both patterns add up to a whole day; the busiest hour is 5 to 6 pm on weekdays"
+  },
+  "limitations": "A national average, not measured in Phoenix. Every road follows the same pattern, and both directions are equally busy, so a rush hour that runs one way does not show."
  },
  {
   "id": "osm-geofabrik",

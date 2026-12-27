@@ -22,7 +22,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-import airfields, campuses, crossings, crowns, infrastructure, junctions, landmarks, mouths
+import airfields, campuses, crossings, crowns, infrastructure, junctions, landmarks, mouths, traffic
 from aerial import Photos, roof_code
 from roofs import Heights, measure, surface
 
@@ -31,7 +31,9 @@ GEO, OUT = sys.argv[1], sys.argv[2]
 BAKE = json.load(open(os.path.join(CITY_DIR, 'bake.json'), encoding='utf8')) if os.path.exists(os.path.join(CITY_DIR, 'bake.json')) else {}
 # 'core', or, in a city already baked, what to bake again: boxes of tile numbers "x0,y0,x1,y1;...", widened to whole 4 km squares, or 'infrastructure', the squares that infrastructure.json touches
 ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
-GROUND = len(sys.argv) > 4 and sys.argv[4] == 'ground'  # the ground alone: the buildings, trees and distant ground of a city already baked stand as they are
+GROUND = len(sys.argv) > 4 and sys.argv[4] == 'ground'  # the ground alone, near and far: the buildings and trees of a city already baked stand as they are
+for k_, f_, by_ in (('junctions', '/osm/crossings.pkl', 'osm_crossings.py'), ('traffic', '/traffic/counts.json', 'fetch_traffic.py')):  # without them the map would lose its crossings, or its traffic, and say nothing
+    if BAKE.get(k_) and not os.path.exists(GEO + f_): sys.exit(f'{GEO}{f_} is missing: bake.json asks for "{k_}", so run {by_} first (tools/bake/world.sh does)')
 # aerial photographs, if bake.json names a service under "aerial" and fetch_aerial.py has been run: roofs and fields take their colours
 PHOTOS = Photos(GEO + '/aerial') if BAKE.get('aerial') and os.path.isdir(GEO + '/aerial') else None
 LASER = Heights(GEO + '/lidar-fine', GEO + '/lidar') if BAKE.get('lidar') and os.path.isdir(GEO + '/lidar') else None  # the finer of the two where there are both
@@ -463,16 +465,17 @@ def ground_tile(tx, ty):
         e = TILE / 32; wide = box(x0 - e, n0 - e, x0 + TILE + e, n0 + TILE + e); more = grid_cells(x0 - e, n0 - e, TILE + 2 * e, 34); mt = STRtree(more)
     area_ = lambda g, m, i, to=wide: drape(ov_, shapely.intersection(g, to), more, mt, MAT[m], drawn, rnd=i, road=True)
     def line_(g, w, m, i):
-        for p in clip_lines(g, wide): c = densify(shapely.get_coordinates(p)[:, :2], 8); ribbon(ov_, c, w, MAT[m], None, i, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
+        m = BUSY.at(g, MAT[m]) if BUSY and i & crossings.CARS and i != crossings.BARE and m in ('street', 'avenue', 'highway') else MAT[m]
+        for p in clip_lines(g, wide): c = densify(shapely.get_coordinates(p)[:, :2], 8); ribbon(ov_, c, w, m, None, i, cap=False, along0=float(shapely.line_locate_point(g, shapely.points(c[0]))))
     for x_ in auto:
         if x_.kind not in ('merge', 'walk'): area_(x_.paved, 'sidewalk', 0, bx)
     for k in surf + [None]:
         while under and (k is None or ROADS[k][1] <= 5): area_(under.pop().paved, 'sidewalk', 0, bx)
         if k is None: break
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]; info = min(nl, 15) | (16 if one else 0) | (32 if link else 0)
-        for c, s0, ends in P[k]: ribbon(ov_, c, w, mat, None, info, cap=ends, along0=s0)
+        for c, s0, ends in P[k]: ribbon(ov_, c, w, paved(k), None, info, cap=ends, along0=s0 + since(k))
     def over(k, lo, hi, w, m, info):  # a stretch of a road once more, with its lines and cars where they were
-        for p in clip_lines(substring(ROADS[k][0], lo, hi), wide): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, w, m, None, info, cap=False, along0=float(shapely.line_locate_point(ROADS[k][0], shapely.points(c[0]))))
+        for p in clip_lines(substring(ROADS[k][0], lo, hi), wide): c = densify(shapely.get_coordinates(p)[:, :2], 24); ribbon(ov_, c, w, paved(k, m), None, info, cap=False, along0=float(shapely.line_locate_point(ROADS[k][0], shapely.points(c[0]))) + since(k))
     kind = lambda k: min(ROADS[k][7], 15) | (16 if ROADS[k][6] else 0) | (32 if ROADS[k][9] else 0)
     for x_ in sorted(auto, key=lambda x_: ('taper', 'merge').index(x_.kind) if x_.kind in ('taper', 'merge') else 2):
         for k, lo, hi in x_.again: over(k, lo, hi, ROADS[k][3], ROADS[k][2], kind(k))
@@ -503,11 +506,11 @@ def ground_tile(tx, ty):
             for s, p, z in stretches(*PROF[(tag, k)]):
                 m = p[len(p) // 2]
                 if not (x0 <= m[0] < x0 + TILE and n0 <= m[1] < n0 + TILE): continue
-                if tag == 'r': w, mat, info = ROADS[k][3], ROADS[k][2], min(ROADS[k][7], 15) | (16 if ROADS[k][6] else 0); cl = ROADS[k][1]
+                if tag == 'r': w, mat, info = ROADS[k][3], paved(k), min(ROADS[k][7], 15) | (16 if ROADS[k][6] else 0) | (32 if BUSY and ROADS[k][9] else 0); cl = ROADS[k][1]
                 else: w, mat, info, cl = 3.6, MAT['rail'], 0, 2
                 sw_ = cl in (2, 3, 4, 5) and tag == 'r'; bank = (ROADS[k][4] if tag == 'r' else RAILS[k][2]) == 2
                 have = INFRA.walled.get((tag, k)) if INFRA.on else None; W = max(w + (2.4 if sw_ else .8), have + .8 if have and tag == 'r' else 0)  # one with a slab and walls of its own, as the survey has them, takes none here
-                for p, z in paths_shown(k, np.asarray(p)[:, :2], z) if tag == 'r' and cl > 7 else [(np.asarray(p)[:, :2], z)]: span(st, (tag, k), p, z, w, W, MAT['sidewalk'] if sw_ else MAT['deckside'], 0. if bank or have is not None else 1.2 if cl < 6 else .5, cl < 6); ribbon(st, p, w, mat, z + .05, info, cap=False, along0=float(s[0]))
+                for p, z in paths_shown(k, np.asarray(p)[:, :2], z) if tag == 'r' and cl > 7 else [(np.asarray(p)[:, :2], z)]: span(st, (tag, k), p, z, w, W, MAT['sidewalk'] if sw_ else MAT['deckside'], 0. if bank or have is not None else 1.2 if cl < 6 else .5, cl < 6); ribbon(st, p, w, mat, z + .05, info, cap=False, along0=float(s[0]) + (since(k) if tag == 'r' else 0))
                 if tag == 'r' and cl <= 7:  # a little on beyond both its ends, a step lower: where the next piece goes on at an angle there was a gap between the two
                     for e, o in ((0, 1), (-1, -2)): d = p[e] - p[o]; d = d / max(np.hypot(*d), 1e-6); ribbon(st, np.array([p[e], p[e] + d * .4]), w, mat, np.full(2, z[e] - 1 / Q + .05), 0, cap=False)
     for g, high, on in INFRA.bare if INFRA.on else []:  # where streets cross on a deck
@@ -516,7 +519,7 @@ def ground_tile(tx, ty):
         a, b, c, d = g.bounds; fine = np.array([box(i * 2, j * 2, i * 2 + 2, j * 2 + 2) for i in range(int(a // 2), int(c // 2) + 1) for j in range(int(b // 2), int(d // 2) + 1)], object); drape(st, g, fine, STRtree(fine), MAT['avenue'], lambda x, n: high(x, n) + .17, rnd=crossings.BARE, road=True)
         for k in on:
             m = MEETS.names[ROADS[k][2]] if MEETS else 'avenue'
-            for p in clip_lines(shapely.intersection(ROADS[k][0], g), bx) if not ROADS[k][9] else (): c = densify(shapely.get_coordinates(p)[:, :2], 4); ribbon(st, c, junctions.lane(ROADS[k][3], m, ROADS[k][7]) * ROADS[k][7], MAT[m if m in ('street', 'highway') else 'avenue'], high(c[:, 0], c[:, 1]) + .27, kind(k) | crossings.CARS, cap=False, along0=float(shapely.line_locate_point(ROADS[k][0], shapely.points(c[0]))))
+            for p in clip_lines(shapely.intersection(ROADS[k][0], g), bx) if not ROADS[k][9] else (): c = densify(shapely.get_coordinates(p)[:, :2], 4); ribbon(st, c, junctions.lane(ROADS[k][3], m, ROADS[k][7]) * ROADS[k][7], paved(k, MAT[m if m in ('street', 'highway') else 'avenue']), high(c[:, 0], c[:, 1]) + .27, kind(k) | crossings.CARS, cap=False, along0=float(shapely.line_locate_point(ROADS[k][0], shapely.points(c[0]))) + since(k))
     S_ = {**secs('b', base, x0 + 500, n0 + 500), **secs('o', ov_, x0 + 500, n0 + 500), **secs('s', st, x0 + 500, n0 + 500), **secs('w', wa, x0 + 500, n0 + 500)}
     if not S_: return None
     write(f'{OUT}/g/{tx}_{ty}.bin', {}, S_)
@@ -546,7 +549,7 @@ def far_tile(tx, ty):
         for p in clip_lines(g.simplify(4), bx):
             c = densify(shapely.get_coordinates(p)[:, :2], 125); z = height(c[:, 0], c[:, 1])
             if ('r', k) in PROF: s, pp, zz = PROF[('r', k)]; z = np.maximum(z, np.interp([shapely.line_locate_point(g, shapely.points(q)) for q in c], s, zz))
-            ribbon(ov_, c, w + (2.5 if cl < 4 else 1.0), mat, z, min(nl, 15) | (16 if one else 0), cap=False)
+            ribbon(ov_, c, w + (2.5 if cl < 4 else 1.0), paved(k), z, min(nl, 15) | (16 if one else 0) | (32 if BUSY and link else 0), cap=False)
     for k in rl_tree.query(bx, predicate='intersects'):
         if RAILS[k][0].length < 40 or RAILS[k][5]: continue
         for p in clip_lines(RAILS[k][0].simplify(4), bx): c = densify(shapely.get_coordinates(p)[:, :2], 125); ribbon(ov_, c, 4, MAT['rail'], height(c[:, 0], c[:, 1]), 0, cap=False)
@@ -662,6 +665,11 @@ if INFRA.on:
         A_[k] = (*r[:j], r[j] or 2, *r[j + 1:])  # 2: raised on a bank, not a bridge
     rd_tree, rl_tree = STRtree([r[0] for r in ROADS]), STRtree([r[0] for r in RAILS])
     INFRA.keep(GEO + '/decks.pkl'); log('infrastructure', len(INFRA.pieces), 'pieces,', len(INFRA.decks), 'decks from the survey')
+# how busy each road is, if bake.json names counts under "traffic" and fetch_traffic.py has been run: its material then carries the number of vehicles, and its measure starts at a place of its own
+BUSY = traffic.Counts(GEO + '/traffic/counts.json', ROADS) if BAKE.get('traffic') and os.path.exists(GEO + '/traffic/counts.json') else None
+paved = lambda k, m=None: BUSY.mat(k, m) if BUSY else ROADS[k][2] if m is None else m
+since = lambda k: BUSY.along(k) if BUSY else 0.
+if BUSY: log('traffic', *(int((BUSY.basis == b).sum()) for b in (1, 2, 3)), 'roads counted, like the same street, as usual')
 # What lies where streets meet: bare asphalt, kerbs that turn the corners, crosswalks and stop lines, if osm_crossings.py has been run
 MEETS = junctions.Junctions(GEO + '/osm/crossings.pkl', ROADS, {v: k for k, v in MAT.items()}, {k for t, k in PROF if t == 'r'}, [c.paved for c in INFRA.crossings] if INFRA.on else []) if os.path.exists(GEO + '/osm/crossings.pkl') else None
 if MEETS: log('junctions', len(MEETS.groups), 'crosswalks', len(MEETS.lone), 'tapers', len(MEETS.tapers))
@@ -1051,7 +1059,7 @@ if __name__ == '__main__':
     if part: rng = [(x, y) for x, y in rng if any(a <= x // 4 <= c and b <= y // 4 <= d for a, b, c, d in part)]
     if ONLY == 'core': rng = [(x, y) for x, y in rng if -14 <= x <= 14 and -12 <= y <= 12]
     jobs += [('b', *t) for t in rng if not GROUND] + [('g', *t) for t in rng]
-    fr = sorted({(math.floor(x / 4), math.floor(y / 4)) for x, y in rng}); jobs += [('f', *t) for t in fr if not GROUND]
+    fr = sorted({(math.floor(x / 4), math.floor(y / 4)) for x, y in rng}); jobs += [('f', *t) for t in fr]
     jobs.sort(key=lambda j: (abs(j[1]) + abs(j[2])) * (4 if j[0] == 'f' else 1))
     man = {'g': [], 'f': [], 'b': [], 'm': [], 'l': [], 't': []}; far = collections.defaultdict(list); tot = collections.Counter()
     ncpu = min(16, max(4, (os.cpu_count() or 8) - 1), len(jobs) // 4 + 1)

@@ -16,6 +16,8 @@ Keep this attribution with any copy:
 - [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by Mapzen: ground heights, from 3DEP, SRTM and GMTED2010 data courtesy of the US Geological Survey
 - City of Phoenix (CC BY): urban villages. US Census Bureau (public domain): city, town and community limits
 - LANDFIRE, USDA Forest Service and US Department of the Interior (public domain): which desert plants grow where
+- Arizona Department of Transportation, 2024 Highway Performance Monitoring System (no license stated, published "as is"): how many vehicles each road carries
+- US Environmental Protection Agency (public domain): how traffic spreads over the hours of a day
 
 Kinds of tree come from:
 
@@ -59,6 +61,7 @@ They are included because they are openly published and this is a small non-comm
 - **Phoenix park and street trees (Tree_Keeper):** it reads like a City of Phoenix inventory, but the copy was put online in 2020 by an account outside the City, with no
   terms. Permission, or the City's own copy, is still needed.
 - **Arboretum lists** of Mesa Community College and Arizona State University.
+- **Arizona DOT's traffic counts:** openly published with a disclaimer of warranty, but no license.
 - **AZGeo's photograph service:** the photographs are public domain, but the service states no terms of its own.
 
 Living Phoenix is an independent experiment, not affiliated with or endorsed by any data provider. Names and marks belong to their owners.

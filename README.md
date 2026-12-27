@@ -28,11 +28,15 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 - **The valley:** 1.7 million building footprints, most with heights and roofs measured by laser, desert mountains, and 10 million trees where they
   stood in 2020: the surveyed ones by kind, the rest given a kind that fits the place.
-- **Famous buildings:** 134 landmarks as models of their own, from Tovrea Castle and the Westward Ho to Tempe's waterfront, Mayo Clinic and the
+- **Famous buildings:** 117 landmarks as models of their own, from Tovrea Castle and the Westward Ho to Tempe's waterfront, Mayo Clinic and the
   Sky Harbor control tower. Click Chase Field or State Farm Stadium and open the roof.
 - **ASU Tempe campus:** 157 buildings, from Mountain America Stadium, Gammage Auditorium and Old Main to the halls, laboratories and
   parking structures around them, with Palm Walk between them.
-- **Hospitals and schools:** 108 hospitals and 1,730 schools, colleges and preschools on their real outlines, with their fields and courts
+- **Other ASU campuses:** 530 buildings at Polytechnic, Downtown Phoenix, West Valley and SkySong, from the Cronkite School and the Beus Center to
+  Fletcher Library and the houses of the Polytechnic campus.
+- **Traffic:** each road carries as many cars as Arizona DOT counted there in 2024, more at rush hour and fewer at night and on weekends. The cars are simulated:
+  it is an average day, not live traffic.
+- **Hospitals and schools:** 108 hospitals and 1,710 schools, colleges and preschools on their real outlines, with their fields and courts
   ([list](cities/phoenix/CAMPUSES.md)).
 - **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers
   ([list](cities/phoenix/AIRFIELDS-AND-MALLS.md)).
@@ -49,7 +53,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 ## Sources
 
-41 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
+44 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
 What each one asks for is in **[DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.md)**.
 What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities/phoenix/SOURCE_ACCESS.md)**.
 
@@ -61,6 +65,7 @@ What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities
 | Ground and roof colors | USDA aerial photographs, 2025, from [AZGeo](https://azgeo.az.gov/) |
 | Mountains and ground | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by Mapzen |
 | Kinds of tree and desert plant | City of Tempe (CC BY 4.0), City of Mesa, Mesa Community College, ASU, a public copy of a Phoenix park tree list, and LANDFIRE |
+| How busy each road is | Arizona Department of Transportation counts for 2024, spread over the day as the US EPA measured it |
 | City and village limits | US Census Bureau and City of Phoenix (CC BY) |
 | Buses and light rail | Valley Metro, published by the [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) |
 | Aircraft | [adsb.lol](https://adsb.lol/) (ODbL), with routes from Virtual Radar Server and airports from OurAirports |
@@ -74,6 +79,7 @@ What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities
 - The laser survey is from 2020 and does not reach Anthem, the far north or some desert edges. Newer buildings have recorded or estimated heights, and most newer trees are missing.
 - The models are simplified. Windows, trims, colors, signs and shop fronts are illustrative, and no real shop's name is used.
 - Outside the surveyed parks, streets and campuses, the kind of each tree is an estimate.
+- Traffic is simulated from average counts, so closures, crashes and events do not show. Most local streets have no count and are taken to carry 400 vehicles a day.
 - River readings are provisional. No gauge measures the Salt between the Verde and Granite Reef Dam, so no flow is shown there, and the streaks on the water show its direction, not its speed.
 - Military, government, police, medical and privacy-flagged aircraft are left out, and so are private ones.
 

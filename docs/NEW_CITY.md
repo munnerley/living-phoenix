@@ -86,6 +86,12 @@ Then check what it guessed:
 - **`"junctions": true` in `bake.json`.** Draws every place where streets meet as one: bare asphalt in the middle, kerbs that turn the
   corners, crosswalks as OpenStreetMap has them, stop lines, and arrows in the turning lanes
   ([`junctions.py`](../tools/bake/junctions.py)). For places that drive on the right.
+- **`"traffic"` in `bake.json` and in `city.json`.** Shows on each road as many cars as it really carries, in place of the same for every street
+  of a kind. In `bake.json` it names an ArcGIS layer of traffic counts, vehicles a day in both directions together: `{ "counts": "https://.../FeatureServer/0",
+  "field": "AADT", "route": "RouteId" }`. States publish one with their yearly HPMS report. In `city.json` it says how a day is spread over its hours:
+  `{ "weekday": [24 parts that add up to 1], "weekend": [...], "days": [1.067, 0.832] }`, the last two being a weekday and a weekend day against the average one.
+  The counts are laid along the roads by [`traffic.py`](../tools/bake/traffic.py), which also says what a road without a count gets. The names of its routes
+  are read as Arizona writes them: `I`, `U` or `S` and a number for a state route, with a letter at the end for a ramp.
 - **`"below"` and `"plain"` in `bake.json`.** Points `[lat, lon]`, each in an outline: under `"below"`, of a building that lies under the
   ground, which is then not drawn; under `"plain"`, of one whose model in `campuses.json` is wrong, which then stands as the maps and the survey have it.
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
