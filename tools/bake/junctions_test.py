@@ -47,6 +47,20 @@ class Junctions(unittest.TestCase):
     def test_signals_belong_to_the_nearest(s):
         R = cross() + [road((90, 0), (120, 0), name='A'), road((30, 0), (30, 90), cl=5, w=9., n=2)]; R[0] = road((-90, 0), (0, 0), (30, 0), (90, 0), name='A')
         J = made(R, signal=[(9, 0)]).near(box(-50, -50, 60, 50)); s.assertEqual(at(J, 0, 0)[0].kind, 'lit'); s.assertNotIn('lit', [j.kind for j in J if j.x > 25])
+    def test_crosswalk_where_a_road_is_two_pieces(s):
+        g = LineString([(0, -9), (0, 9)])
+        for R in ([road((-90, 0), (0, 0)), road((0, 0), (90, 0))], [road((-90, 0), (0, 0)), road((90, 0), (0, 0))], [road((-90, 0), (.6, 0)), road((.6, 0), (90, 0))]):
+            j, = at(made(R, walk=[(g, 'lines')]).near(box(-20, -20, 20, 20)), 0, 0); s.assertEqual(j.kind, 'walk'); s.assertEqual(len(paint(j)), 2, 'once, not once for each piece')
+            s.assertTrue(asphalt(j).buffer(.05).contains(box(-2.5, -6.9, 2.5, 6.9)), 'to either side'); s.assertAlmostEqual(sum(b - a for _, a, b in j.cars), 5.4, 1)
+        s.assertEqual(at(made([road((0, 0), (90, 0))], walk=[(g, 'lines')]).near(box(-20, -20, 20, 20)), 1, 0), [], 'a road that ends there')
+    def test_crosswalk_where_a_road_divides_at_the_junction(s):
+        R = [road((-90, 0), (0, 0), name='A'), road((0, -90), (0, 0), name='B'), road((0, 0), (0, 90), name='B'), road((0, 0), (25, 6), (90, 6), one=True, n=2, w=9., name='A'), road((90, -6), (25, -6), (0, 0), one=True, n=2, w=9., name='A')]
+        w = LineString([(17, -13), (17, 13)]); js = made(R, walk=[(w, 'bars')], signal=[(0, 0)]).near(box(-50, -50, 60, 50)); b = [p for j in js for p in paint(j, BARS)]; s.assertEqual(len(b), 1, 'once'); s.assertLess(abs(b[0].centroid.x - 17), 6); s.assertGreater(b[0].bounds[3] - b[0].bounds[1], 14)
+    def test_bars_from_kerb_to_kerb_where_a_road_bends(s):
+        j, = at(made([road((-90, 0), (0, 0)), road((0, 0), (90, 5))], walk=[(LineString([(0, -9), (0, 9)]), 'bars')]).near(box(-20, -20, 20, 20)), 0, 0); b, = paint(j, BARS); s.assertGreater(b.bounds[3] - b.bounds[1], 13)
+    def test_a_road_does_not_pinch_where_it_divides(s):
+        R = [road((-90, 0), (0, 0), w=20., name='A'), road((0, 0), (20, 7.5), (90, 7.5), one=True, n=2, w=9., name='A'), road((90, -7.5), (20, -7.5), (0, 0), one=True, n=2, w=9., name='A')]
+        j, = at(made(R).near(box(-50, -50, 60, 50)), 0, 0); a = asphalt(j); s.assertTrue(a.contains(Point(8, 8.8)) and a.contains(Point(8, -8.8))); s.assertFalse(a.contains(Point(45, 0)))
     def test_left_alone(s):
         R = cross(); s.assertEqual(at(made(R, air={0, 1}).near(box(-50, -50, 50, 50)), 0, 0), [], 'on a bridge'); s.assertEqual(at(made(R, hand=[Point(0, 0).buffer(20)]).near(box(-50, -50, 50, 50)), 0, 0), [], 'drawn by hand')
         s.assertEqual(at(made(R, rings=[junctions.key(R[0][0])]).near(box(-50, -50, 50, 50)), 0, 0), [], 'a roundabout')

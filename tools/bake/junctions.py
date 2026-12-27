@@ -199,18 +199,20 @@ class Junctions:
         c = s.xy[group].mean(0)
         if s.hand is not None and s.hand.intersects(Point(c).buffer(30)): return None
         arms, inner = s.arms(group)
+        half = lambda a, b: a.ch.a == b.ch.a and a.one and b.one and a.out != b.out and a.name and a.name == b.name and not a.link and not b.link and a.dir @ b.dir > .3  # the two of a road that divides right here
         # a road that leaves beside another, as a ramp or a turning lane does, is not one that crosses it
         aside = set()
         for i, a in enumerate(arms):
             for b in arms[i + 1:]:
-                if a.ch.a == b.ch.a and a.dir @ b.dir > math.cos(ACUTE): aside.add(id(max(a, b, key=lambda v: (v.link, v.cl, -v.w))))
+                if a.ch.a == b.ch.a and a.dir @ b.dir > math.cos(ACUTE) and not half(a, b): aside.add(id(max(a, b, key=lambda v: (v.link, v.cl, -v.w))))
         beside = [a for a in arms if id(a) in aside]; arms = [a for a in arms if id(a) not in aside]
         legs = []
         for a in sorted(arms, key=lambda a: math.atan2(a.dir[1], a.dir[0])):
             for l in legs:
-                if a.dir @ l[0].dir > .9 and a.one and l[0].one and a.ch.a != l[0].ch.a: l.append(a); break
+                if a.dir @ l[0].dir > .9 and a.one and l[0].one and a.ch.a != l[0].ch.a or half(a, l[0]): l.append(a); break
             else: legs.append([a])
-        if len(legs) < 3 or all(a.cl < 2 for a in arms): return None
+        pairs = [(l[0], b) for l in legs for b in l[1:] if half(l[0], b)]
+        if len(legs) < 3 and not any(a.dir @ b.dir < math.cos(ACUTE) for a, b in pairs) or all(a.cl < 2 for a in arms): return None
         for l in legs:  # the way a leg runs, seen from some way out: the halves of a divided road often come together in a point
             u = unit(sum((unit(np.subtract(a.place(min(a.long, 36.))[0], a.place(min(a.long, 12.) if a.long > 16 else 0.)[0])) for a in l), np.zeros(2)))
             for a in l: a.way = u if u @ a.dir > .8 else a.dir
@@ -236,8 +238,16 @@ class Junctions:
         solid = [shapely.union_all([a.strip(0, min(a.long, a.clear + r + 1), R) for a in l]).convex_hull if len(l) > 1 else l[0].strip(0, min(l[0].long, l[0].clear + r + 1), R) for l in legs]
         core = s.whole(shapely.union_all(solid + [mid])); bent = core.buffer(r, quad_segs=5).buffer(-r, quad_segs=5); corner = bent.difference(shapely.union_all([core.buffer(.01)] + [w.convex_hull for w, l in zip(whole, legs) if len(l) > 1]))
         corner = shapely.union_all([p for p in polygons(corner) if max(np.hypot(*np.diff(shapely.get_coordinates(p.minimum_rotated_rectangle)[:3], axis=0).T)) < 3.2 * r]); bent = shapely.union_all([core, corner.buffer(.02)])  # not the long gap between two roads that part slowly
+        fork = []  # where the two halves of a road still lie on one another their lines would cross
+        for a, b in pairs:
+            for g in polygons(a.strip(0, a.long, R).intersection(b.strip(0, b.long, R))):
+                fork.append(g.buffer(1., join_style='mitre'))
+                if len(legs) > 2: continue
+                far = max(max(q.line.project(Point(c)) for c in g.exterior.coords) for q in (a, b)) + 1  # nothing crosses here: the road only divides, and is as wide there as before it does
+                for q in (a, b): q.stop = max(q.stop, min(q.long - .3, far)); q.bare = q.stop
+                fork.append(shapely.union_all([a.strip(0, far, R), b.strip(0, far, R)] + [o.strip(0, 1, R) for o in arms if o is not a and o is not b]).convex_hull)
         nose = [shapely.union_all([a.strip(0, min(a.long, max(a.clear + r / 2, max([t for t, _ in a.walks], default=-9) + WALK / 2 + .8)), R) for a in l]).convex_hull for l in legs if len(l) > 1]
-        road = s.whole(shapely.union_all([a.strip(0, a.bare, R) for a in arms] + nose + [mid, corner]).buffer(.02)); J.inlaid = road
+        road = s.whole(shapely.union_all([a.strip(0, a.bare, R) for a in arms] + nose + fork + [mid, corner]).buffer(.02)); J.inlaid = road
         side = [a for a in arms if not a.link and a.cl >= 2]; J.paved = shapely.union_all([bent, road]).buffer(1.8 if any(a.cl < 5 for a in side) else 1.3, quad_segs=5) if side else road
         J.bounds = J.paved.bounds; add = lambda kind, g, *a: J.flat.append((kind, g, *a))
         # a road that goes on past side streets keeps its lines: only its edge line gives way at their mouths, and its middle line
@@ -245,8 +255,8 @@ class Junctions:
         goes = not lit and lead <= 4 and rest and not any(a.sign for a in main) and not any(a.walks for a in main) and any(a.dir @ b.dir < -.8 for a in main for b in main); J.kind = 'lit' if lit else 'past' if goes else 'even'
         mat = 'avenue' if lit or any(a.walks for a in arms) else min(arms, key=lambda a: (a.cl, -a.w)).mat; mat = 'avenue' if mat == 'busway' else mat
         if goes:
-            on = main + [b for b in inner if rank(b) == lead]; J.again = [q for a in on for q in s.along(a, 0, a.bare if a in main else a.long)] if any(a.cl <= lead and a not in on for a in [*arms, *inner, *beside]) else []; keep = shapely.union_all([a.strip(0, a.long, R, 1.7) for a in on])
-            mouth = shapely.union_all([a.strip(0, a.long, R) for a in [*rest, *beside, *[b for b in inner if b not in on]]] + [corner] + nose); shapely.prepare(mouth)
+            on = main + [b for b in inner if rank(b) == lead]; J.again = [q for a in on for q in s.along(a, 0, a.bare if a in main else a.long)] if any(a.cl <= lead and a not in on for a in [*arms, *inner, *beside]) else []; keep = shapely.union_all([a.strip(0, a.long, R, 1.7) for a in on]).difference(shapely.union_all(fork))
+            mouth = shapely.union_all([a.strip(0, a.long, R) for a in [*rest, *beside, *[b for b in inner if b not in on]]] + [corner] + nose + fork); shapely.prepare(mouth)
             for g in polygons(road.difference(keep)):
                 if mouth.intersects(g): add('area', g, mat, 0, BARE)  # not the edge line across from a side street
             for a in on:
@@ -254,7 +264,7 @@ class Junctions:
         else:
             for g in polygons(road): add('area', g, mat, 0, BARE)
             s.traffic(J, main, inner, lead)
-        s.paint(J, arms, legs, road, lit)
+        s.mapped(J, road, s.paint(J, arms, legs, road, lit), mat)
         return J
     def whole(s, g):
         """Without the small holes between the roads that cross: that is all asphalt."""
@@ -293,17 +303,31 @@ class Junctions:
                 if not l.is_empty: b.walks.append((float(b.line.project(l if l.geom_type == 'Point' else l.centroid)), (kind, at, v)))
     # ------------------------------------------------------------------ paint
     def paint(s, J, arms, legs, road, lit):
+        all_ = []
         for l in legs:
             done = []
             for a in l:
                 for _, (kind, at, v) in a.walks:
                     if any(np.hypot(*(at - o)) < 1 for o in done): continue
-                    done.append(at); s.walk(J, kind, at, v, shapely.union_all([road] + [b.strip(0, b.stop, s.roads) for b in l]))
+                    done.append(at); all_.append(at); s.walk(J, kind, at, v, shapely.union_all([road] + [b.strip(0, b.stop, s.roads) for b in l]))
         for a in arms:
             if not a.comes or not (lit or a.sign and (a.cl <= 4 or a.walks)) or a.long < a.clear + 1.5: continue
             t = a.stop - STOP / 2 - .1; v = a.walks[0][1][2] if a.walks else np.array([-a.way[1], a.way[0]]); w = a.width(t, s.roads); lo, hi = (-w / 2 + .5, w / 2 - .5) if a.one else (s.mid(a) + .25, w / 2 - .5)  # to the left of the way out, which is the right of the way in
             o, u = a.place(t); m = np.array([-u[1], u[0]]); v = m if abs(v @ m) < .85 else v if v @ m > 0 else -v; c = v @ m; p, q = o + v * lo / c, o + v * hi / c; J.flat.append(('line', LineString([p, q]), STOP, 'paint', PLAIN))
             if lit and a.one: s.arrows(J, a)
+        return all_
+    def mapped(s, J, road, done, mat):
+        """The crosswalks that lie on this ground and over none of its arms, as where a road divides within the junction: just as they are mapped."""
+        inside = road.buffer(-WALK / 2 - LINE); shapely.prepare(inside)
+        for i in sorted(map(int, s.wt.query(road, predicate='intersects'))):
+            g, kind = s.walks[i]
+            if not kind or any(g.distance(Point(o)) < 5 for o in done): continue
+            for k, t, p in s.over(g):
+                v = s.along_walk(g, p)
+                if abs(v @ s.course(k, t)) > .5 or not inside.contains(p): continue
+                at = np.array(p.coords[0]); e = (shapely.get_coordinates(g) - at) @ v; done.append(at); band = flat(LineString([at + v * (e.min() - 1), at + v * (e.max() + 1)]), WALK + 2 * LINE + 1).intersection(road)
+                if J.kind == 'past': J.flat += [('area', q, mat, 0, BARE) for q in polygons(band)]
+                s.walk(J, kind, at, v, band); break
     def mid(s, a):
         """Where the middle line of a two-way arm is, to the left of the way out."""
         d = lane(a.w, a.mat, a.n) * (a.n // 2 - a.n / 2); return -d if a.out else d
@@ -352,20 +376,38 @@ class Junctions:
             j = int(j)
             if j not in s.kept: s.kept[j] = s.build(s.groups[j])
             if s.kept[j] is not None and s.kept[j].paved.intersection(g).length > min(3., g.length * .3): return None
-        hit = []
-        for q in s.rt.query(g, predicate='intersects'):
-            k = s.use[int(q)]; r = s.roads[k]; p = r[0].intersection(g)
-            if p.geom_type == 'Point': hit.append((k, r[0].project(p), p))
+        hit = s.over(g)
         if not hit or len(hit) > 4: return None
-        J = Junction(); J.x, J.n = c.x, c.y; J.kind = 'walk'; J.legs = 2; need = WALK / 2 + LINE + .9; strips = []
+        J = Junction(); J.x, J.n = c.x, c.y; J.kind = 'walk'; J.legs = 2; need = WALK / 2 + LINE + .9; strips, parts = [], {}
         for k, t, p in hit:
-            r = s.roads[k]; L = r[0].length
-            if min(t, L - t) < 1: return None
-            strips.append(flat(substring(r[0], max(0, t - need), min(L, t + need)), r[3])); J.cars.append((k, max(0, t - need), min(L, t + need)))
-        road = shapely.union_all(strips); J.inlaid = road; J.paved = road; J.bounds = road.bounds
+            on = s.stretch(k, t, need)
+            if on is None: return None
+            strips.append(shapely.union_all([flat(substring(s.roads[q][0], a, b), s.roads[q][3]) for q, a, b in on]).convex_hull); parts.update({(q, round(a, 1), round(b, 1)): (q, a, b) for q, a, b in on})
+        J.cars = list(parts.values()); road = shapely.union_all(strips); J.inlaid = road; J.paved = road; J.bounds = road.bounds; done = []
         for p in polygons(road): J.flat.append(('area', p, 'avenue', 0, BARE))
-        for k, t, p in hit:
-            r = s.roads[k]; a, b = (np.array(r[0].interpolate(min(max(t + e, 0), r[0].length)).coords[0]) for e in (-1, 1)); u = unit(b - a); m = g.project(p); q0, q1 = (np.array(g.interpolate(min(max(m + e, 0), g.length)).coords[0]) for e in (-3, 3)); v = unit(q1 - q0)
+        for (k, t, p), ground in zip(hit, strips):
+            if any(p.distance(o) < 1 for o in done): continue  # where one piece of a road ends and the next begins
+            u, v = s.course(k, t), s.along_walk(g, p); done.append(p)
             if not .3 < abs(v @ u) < .5: v = np.array([-u[1], u[0]])
-            s.walk(J, kind, np.array(p.coords[0]), v, flat(substring(r[0], max(0, t - need), min(r[0].length, t + need)), r[3]))
+            s.walk(J, kind, np.array(p.coords[0]), v, ground)
         return J
+    def over(s, g):
+        """The roads a crosswalk goes over: (road, how far along it, where)."""
+        out = []
+        for q in sorted(map(int, s.rt.query(g, predicate='intersects'))):
+            k = s.use[q]; p = s.roads[k][0].intersection(g)
+            if p.geom_type == 'Point': out.append((k, s.roads[k][0].project(p), p))
+        return out
+    def course(s, k, t):
+        g = s.roads[k][0]; a, b = (np.array(g.interpolate(min(max(t + e, 0), g.length)).coords[0]) for e in (-1, 1)); return unit(b - a)
+    def along_walk(s, g, p):
+        m = g.project(p); a, b = (np.array(g.interpolate(min(max(m + e, 0), g.length)).coords[0]) for e in (-3, 3)); return unit(b - a)
+    def stretch(s, k, t, need):
+        """The road for some metres either way of t, on into the next piece where it is one road in two: [(road, from, to)], or None where it ends there."""
+        g = s.roads[k][0]; L = g.length; out = [(k, max(0., t - need), min(L, t + need))]
+        for end, left in ((0, t), (-1, L - t)):
+            if left >= need: continue
+            c = Point(g.coords[end]); o = [s.use[int(q)] for q in s.rt.query(c, predicate='dwithin', distance=.02) if s.use[int(q)] != k]; first, last = (Point(s.roads[o[0]][0].coords[e]).distance(c) < .03 if len(o) == 1 else False for e in (0, -1))
+            if first or last: m = s.roads[o[0]][0].length; out.append((o[0], 0., min(m, need - left)) if first else (o[0], max(0., m - need + left), m))
+            elif left < 1: return None
+        return out
