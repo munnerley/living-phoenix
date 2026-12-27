@@ -353,7 +353,7 @@
  {
   "id": "campus-models",
   "name": "Models of the ASU Tempe campus",
-  "provider": "Next Lab at Arizona State University (ASU Tempe), supplied for this map by Dan Munnerley",
+  "provider": "Next Lab at Arizona State University (ASU Tempe, Expanded and Revised), supplied for this map by Dan Munnerley",
   "category": "geodata",
   "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#asu-tempe-campus",
   "endpoint": "cities/phoenix/landmarks",
@@ -368,10 +368,10 @@
   "class": "static",
   "status": "baked",
   "tested": {
-   "at": "2026-12-24",
-   "result": "155 of 155 placed: 41 models moved, turned and sized to the real building, and 114 buildings given the real outline and surveyed roofs in the colours and window pattern of their model"
+   "at": "2026-12-26",
+   "result": "155 of 155 placed: 118 revised models that came drawn on the real outlines and surveyed heights, 31 models moved, turned and sized to the real building, and 6 buildings given the real outline and roofs in the colours and window pattern of their model"
   },
-  "limitations": "Simplified models with approximate details, turned and sized to the real buildings and drawn up close only. Mullett Arena, its Locker Annex, Mill Avenue Student Housing and the University Gateway Building are newer than the laser survey, so their heights are the models' own. Eight halls that the maps leave out (Best, Irish and Hayden) were traced from the survey, and the outlines of Mill Avenue Student Housing and the University Gateway Building from the aerial photograph. The Nelson Fine Arts Center matches the real roofs only loosely, and the sign on Creativity Commons is illustrative."
+  "limitations": "Simplified models with approximate details, drawn up close only. Windows, canopies, entrances, colours and some roof details are interpretations. Mullett Arena, its Locker Annex, Mill Avenue Student Housing and the University Gateway Building are newer than the laser survey, so their heights are the models' own. So is Wilson Hall, whose height is estimated from its shadow on the aerial photograph. Eight halls that the maps leave out (Best, Irish and Hayden) were traced from the survey, and the outlines of Mill Avenue Student Housing and the University Gateway Building from the aerial photograph. Manzanita Hall, the Walton Center and the Nelson Fine Arts Center still differ from the surveyed roofs by a little over 2 m on average."
  },
  {
   "id": "atlas-models",

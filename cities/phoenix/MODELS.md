@@ -2,12 +2,12 @@
 
 Every 3D model added to the map beyond the open map data. **All of them are credited to [Next Lab](https://nextlab.asu.edu/) at Arizona State University**, and were supplied for this map by [Dan Munnerley](https://munnerley.com).
 
-They are simplified models with approximate details, not surveys. Each was moved, turned and sized to the real place, using outlines and roads © OpenStreetMap contributors and © Overture Maps Foundation ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), and heights from the 2020 USGS laser survey. The files state no licence for the models themselves.
+They are simplified models with approximate details, not surveys. Each was moved, turned and sized to the real place, or came already drawn on it, using outlines and roads © OpenStreetMap contributors and © Overture Maps Foundation ([ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)), and heights from the 2020 USGS laser survey. The files state no licence for the models themselves.
 
 | Pack | What it added |
 |---|---|
 | [Phoenix Valley 15](#phoenix-valley-15) | 15 famous buildings |
-| [ASU Tempe campus](#asu-tempe-campus) | 155 campus buildings |
+| [ASU Tempe campus](#asu-tempe-campus) | 155 campus buildings, 118 of them revised on December 26, 2026 |
 | [Valley Atlas](#valley-atlas) | 119 buildings, from 118 models |
 | [Valley Campuses](#valley-campuses) | 108 hospitals and 1,730 schools, colleges and preschools: 12,367 buildings |
 | [Airfields and Malls](#airfields-and-malls) | 19 airfields and 604 malls and shopping centers: 8,665 buildings, and 136 helipads |
@@ -18,7 +18,7 @@ They are simplified models with approximate details, not surveys. Each was moved
 
 ## Phoenix Valley 15
 
-The roofs of Chase Field and State Farm Stadium open: click the building.
+The roofs of Chase Field and State Farm Stadium open: click the building. Grady Gammage Memorial Auditorium and Old Main are the revised models of the [ASU Tempe campus](#asu-tempe-campus) pack.
 
 - Arizona Biltmore
 - Arizona State Capitol
@@ -39,6 +39,12 @@ The roofs of Chase Field and State Farm Stadium open: click the building.
 ## ASU Tempe campus
 
 Grady Gammage Memorial Auditorium and Old Main, also on the campus, are in the list above.
+
+The ASU Tempe Revised pack (December 26, 2026) replaced 121 of the 157 models. Twelve have a new or corrected shape: Manzanita Hall, Lattie F. Coor Hall, the Nelson Fine Arts Center, Creativity Commons, Hayden Library, the Memorial Union, the Student Pavilion, the Walton Center, Biodesign C, Old Main, Gammage and Desert Financial Arena. The other 109 have new roof details in place of repeated placeholder boxes. The pack drew them on the outlines and heights of this map, so they stand as they came: do not make them again from the earlier packs. The remaining 36 did not change.
+
+One of the 121, Wilson Hall, was made again for this map. The laser survey saw the older, smaller building on its site, and so did the model. It now follows the mapped outline, and its height of about 25 m is estimated from its shadow on the 2025 aerial photograph.
+
+Window patterns, canopies, entrances and colors are interpretations. Some roof details are suggested by the laser survey and the aerial photograph, and may be shade or equipment screens.
 
 - 777 Tower at Novus
 - Acacia Hall, Hassayampa Academic Village

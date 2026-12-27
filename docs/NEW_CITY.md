@@ -83,6 +83,8 @@ Then check what it guessed:
   and rise to each roof the survey measured, in the model's colours, with its kind of windows, fins and eaves.
 - **`"buildings"` in `bake.json`.** Buildings that the maps leave out: `{"name", "ring": [[lat, lon], ...], "holes", "class", "height"}`.
   With a laser survey the height comes from there.
+- **`"below"` and `"plain"` in `bake.json`.** Points `[lat, lon]`, each in an outline: under `"below"`, of a building that lies under the
+  ground, which is then not drawn; under `"plain"`, of one whose model in `campuses.json` is wrong, which then stands as the maps and the survey have it.
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
   [`infrastructure.py`](../tools/bake/infrastructure.py) describes; the same command with that file packs them into `infrastructure/`.
   Here the model is bent to the place: decks take their height from the laser survey, and the real roads, tracks, trains and buses
