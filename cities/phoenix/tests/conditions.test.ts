@@ -5,7 +5,7 @@ import type { Entity, SourceHealth } from '../../../shared/model.ts';
 import type { StationObs } from '../../../shared/station.ts';
 import { CITY } from '../../../shared/city.ts';
 import { CITY_DIR } from '../../../server/src/core/load.ts';
-import { cityLine, framed, Returns, spoken, stationTopic, whereabouts, type Spot } from '../../../web/src/live/conditions.ts';
+import { cityLine, framed, headerWeather, Returns, spoken, stationTopic, whereabouts, type Spot } from '../../../web/src/live/conditions.ts';
 
 const T = Date.parse('2026-12-26T23:51:00Z'), MIN = 60e3, H = 60 * MIN, NOW = T + 23 * MIN;
 const OBS: StationObs = { tempC: 19.4, humidity: 15, windMps: 2.1, windDir: 'variable', visibilityM: 16090, sky: 'Clear' };
@@ -68,4 +68,16 @@ describe('which city a place is in', () => {
   it('does not repeat the name of a place that is itself an area', () => { expect(whereabouts({ name: 'Encanto', kind: 'City or neighborhood' }, 'Encanto')).toBe('Part of Phoenix'); expect(whereabouts({ name: 'Mesa', kind: 'City or neighborhood' }, 'Mesa')).toBe('City or neighborhood'); expect(whereabouts({ name: 'Encanto Park', kind: 'Park' }, 'Encanto')).toBe('Encanto, Phoenix'); });
   it('does not guess outside every limit', () => expect(cityLine(null)).toBe('Outside city limits'));
   it('knows every village on the map', () => { const f = JSON.parse(readFileSync(join(CITY_DIR, 'areas.geojson'), 'utf8')).features as { properties: { name: string; source: string } }[]; expect([...CITY.parts!.Phoenix].sort()).toEqual(f.filter((x) => x.properties.source === 'City of Phoenix').map((x) => x.properties.name).sort()); });
+});
+
+describe('the weather in the header', () => {
+  const MODEL = { tempC: 13.3, text: 'Cloudy', wx: 'cloudy', windMps: 7, windDir: 180 };
+  const header = (e: Entity[], h?: SourceHealth, now = NOW) => headerWeather(live(e, h), MODEL, now);
+  it('is what the station measured, the same reading the panel gives', () => expect(header([station()], well())).toEqual({ tempC: 19.4, text: 'Clear', windMps: 2.1, windDir: undefined }));
+  it('is the model when the reading is over two hours old, and not a moment before', () => { expect(header([station()], well(), T + 2 * H)?.tempC).toBe(19.4); expect(header([station()], well(), T + 2 * H + 1)).toBe(MODEL); });
+  it('keeps a reading that is still fresh when the service stops answering', () => expect(header([station()], well('error', 5))?.tempC).toBe(19.4));
+  it('is the model when the station gave no temperature, or there is no station', () => { expect(header([station(T, { sky: 'Clear', windMps: 2 })], well())).toBe(MODEL); expect(header([], well())).toBe(MODEL); expect(header([])).toBe(MODEL); });
+  it('takes from the model only what the station left out', () => expect(header([station(T, { tempC: 19.4 })], well())).toEqual({ tempC: 19.4, text: 'Cloudy', windMps: 7, windDir: 180 }));
+  it('never puts the direction of the model on the wind of the station', () => expect(header([station(T, { tempC: 19.4, windMps: 6 })], well())).toMatchObject({ windMps: 6, windDir: undefined }));
+  it('works before the model has answered', () => { expect(headerWeather(live([station()], well()), undefined, NOW)?.tempC).toBe(19.4); expect(headerWeather(live([], well()), undefined, NOW)).toBeUndefined(); });
 });
