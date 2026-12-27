@@ -1,6 +1,6 @@
 # Source access register for the Living Phoenix scope of work
 
-What it would take to use each of the 40 entries in the scope of work: 28 sources and 12 official links. Every address was tried on
+What it would take to use each of the 40 entries in the [scope of work](SCOPE_OF_WORK.md): 28 sources and 12 official links. Every address was tried on
 26 December 2026 with plain requests under a generic name, without a sign-in, a key or any personal details. Times are Phoenix time.
 
 This is a planning record. Only entry 24 is on the map. [DATA_SOURCES.md](DATA_SOURCES.md) lists what the map uses today, and

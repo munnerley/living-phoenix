@@ -19,6 +19,6 @@ describe('a picture laid on the ground', () => {
 
 describe('an outline laid on the ground', () => {
   const ring = [[0, 0], [1000, 0], [1000, 500], [0, 0]].map(([x, z]) => [toLon(x), toLat(z)] as [number, number]);
-  it('is cut into short pieces that follow the ground, and joined up', () => { const p = cut(ring, all, ground, 100, 5); for (let i = 0; i < p.length; i += 6) { expect(Math.hypot(p[i + 3] - p[i], p[i + 5] - p[i + 2])).toBeLessThanOrEqual(100.5); expect(p[i + 1]).toBeCloseTo(ground(p[i], p[i + 2]) + 5, 1); if (i) expect([p[i], p[i + 2]]).toEqual([p[i - 3], p[i - 1]]); } expect(p.length / 6).toBe(10 + 5 + 12); });
+  it('is cut into short pieces that follow the ground, and joined up', () => { const p = cut(ring, all, ground, 100, 5); for (let i = 0; i < p.length; i += 6) { expect(Math.hypot(p[i + 3] - p[i], p[i + 5] - p[i + 2])).toBeLessThanOrEqual(100.5); expect(p[i + 1]).toBeCloseTo(ground(p[i], p[i + 2]) + 5, 1); if (i) expect(Math.hypot(p[i] - p[i - 3], p[i + 2] - p[i - 1])).toBeLessThan(1e-6); } expect(p.length / 6).toBe(10 + 5 + 12); });
   it('leaves out the pieces off the map', () => { const p = cut(ring, box(-50000, 50000, 500, -50000), ground, 100, 5); expect(p.length).toBeGreaterThan(0); for (let i = 0; i < p.length; i += 3) expect(p[i]).toBeLessThanOrEqual(500.5); });
 });

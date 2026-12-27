@@ -4,6 +4,7 @@
     "https://www.phoenixopendata.com/dataset/3eae9a4a-98b9-40c8-8df7-8c00c1756235/resource/28ccc0a5-49c8-495c-b91f-193de5ce2cb7/download/googletransit.zip"
   ],
   "aerial": "https://enterprise.azgeo.az.gov/image/rest/services/naip/naip2025/ImageServer",
+  "junctions": true,
   "lidar": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/AZ_MaricopaPinal_1_2020/",
   "landmarks": [
     [ "^(chase tower|100 west washington|wells fargo plaza)", "concrete", 0 ],
@@ -28,6 +29,8 @@
     {"name": "Hayden Hall East", "class": "university", "ring": [[33.41503, -111.935063], [33.41503, -111.935212], [33.41516, -111.935212], [33.41516, -111.935682], [33.41527, -111.935682], [33.41527, -111.935212], [33.41527, -111.935171], [33.41541, -111.935171], [33.41541, -111.935063], [33.41527, -111.935063], [33.415221, -111.935063]]},
     {"name": "Hayden Hall", "class": "university", "ring": [[33.415042, -111.935158], [33.414947, -111.935158], [33.414947, -111.936314], [33.415042, -111.936314], [33.415042, -111.935834], [33.415112, -111.935834], [33.415112, -111.935646], [33.415042, -111.935646]]}
   ],
+  "below": [[33.419152, -111.935397]],
+  "plain": [[33.416167, -111.937548]],
   "measured": [
     { "name": "Chase Field", "at": [33.4455, -112.0667] },
     { "name": "Mortgage Matchup Center", "at": [33.4457, -112.0712] },

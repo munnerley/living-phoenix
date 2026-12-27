@@ -39,7 +39,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Bridges, stations and rocks:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and
   Hole-in-the-Rock, with the trains and buses running on them.
 - **Interchanges and crossings:** 22 interchanges, from the Stack and Mini-Stack to I-10 at Loop 303, with every ramp at its own height,
-  and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops.
+  and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops. At other intersections
+  the crosswalks, stop lines and turning lanes are drawn where OpenStreetMap has crosswalks, signals and turning lanes.
 - **Lower Salt River:** Stewart Mountain Dam, Granite Reef Diversion Dam and the Bush Highway bridge. By day, kayaks, paddleboards and tubes drift past
   horses, herons, reeds and rocks. They are a picture, not a record of who is there. Switch them off under Layers, River life.
 - **Conditions near here:** press C, or the weather mast in the toolbar, and pick a place on the map, from the list, or by your own location if you ask for it. The
@@ -76,6 +77,11 @@ What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities
 - Military, government, police, medical and privacy-flagged aircraft are left out, and so are private ones.
 
 An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.
+
+## What is proposed
+
+A [scope of work](cities/phoenix/SCOPE_OF_WORK.md) from Next Lab proposes one panel for any place you pick, with live answers in five phases: air and heat, storms and
+rain, trips and road closures, fires and river access, and local services. It is a planning draft: none of it is on the map yet.
 
 ## Run it
 
