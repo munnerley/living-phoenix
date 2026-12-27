@@ -22,7 +22,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-import airfields, campuses, crossings, crowns, infrastructure, junctions, landmarks
+import airfields, campuses, crossings, crowns, infrastructure, junctions, landmarks, mouths
 from aerial import Photos, roof_code
 from roofs import Heights, measure, surface
 
@@ -60,9 +60,9 @@ DEFL = {0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 1, 7: 2, 8: 1, 9: 1}
 def lanes(s, d):
     try: return max(1, min(6, int(float(s.split(';')[0]))))
     except Exception: return d
-ROADS = []
+ROADS, TUNNELS = [], []
 for g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit in L['road']:
-    if tn: continue
+    if tn: TUNNELS.append((g, c)); continue
     one = ow in ('yes', '1', '-1')
     d = 1 if link else (DEFL[c] if (not one or c in (0,)) else max(1, DEFL[c] - (1 if c > 3 else 0)))
     n = lanes(ln, d); w = n * WIDTH[c]
@@ -78,6 +78,9 @@ for g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit in L['road']
     except Exception: lyr = 0
     if hw == 'footway' and g.length < 4: continue
     ROADS.append((g, c, MAT[mat], w, br, lyr, one, n, name, link, lit))
+MOUTHS = mouths.spots(CITY_DIR, fwd) if LASER else []  # where a freeway goes underground: the roads that do so end at a wall
+_cut, FRONTS = mouths.find(MOUTHS, LASER, [(r[0], r[1], r[3], r[4]) for r in ROADS], TUNNELS)
+for k, g in _cut.items(): ROADS[k] = (g, *ROADS[k][1:])
 rd_tree = STRtree([r[0] for r in ROADS])
 RAILS = [(g, k, br, tn, n, s) for g, k, br, tn, ly, n, s, u in L['rail'] if not tn]
 rl_tree = STRtree([r[0] for r in RAILS])
@@ -110,7 +113,8 @@ def bil(G, x, n):
     fx = np.clip((np.asarray(x) - GX0) / CELL, 0, GW - 1.001); fn = np.clip((np.asarray(n) - GN0) / CELL, 0, GH - 1.001)
     i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j
     return (G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b
-def height(x, n): return bil(HG, x, n)
+FINE = None  # the ground in finer steps, about those mouths
+def height(x, n): z = bil(HG, x, n); return z if FINE is None else FINE.over(z, x, n, False)
 HG = np.round(landmarks.ground(HG, landmarks.load(CITY_DIR, fwd, height, lambda m: 'level' in m), LASER, GX0, GN0, CELL) * Q) / Q; HG = np.round(infrastructure.ground(HG, CITY_DIR, fwd, LASER, GX0, GN0, CELL) * Q) / Q
 HG = np.round(infrastructure.fit(HG, CITY_DIR, fwd, LASER, [(r[0], r[1], r[3], r[4], r[5]) for r in ROADS], GX0, GN0, CELL) * Q) / Q
 
@@ -131,6 +135,7 @@ for g, n in inland:
         W_ITEMS.append((p, lvl, tidal and not fresh(n), n))
 HELD = {k for k, w in enumerate(W_ITEMS) if any(v and w[1] == v for _, _, v in DAMS)}
 if DAMS: HG = np.round(infrastructure.feet(HG, DAMS, GX0, GN0, CELL) * Q) / Q
+if MOUTHS: FINE = mouths.Fine(HG, MOUTHS, LASER, [(r[0], r[1], r[3], r[4], r[5]) for r in ROADS], infrastructure.beds, GX0, GN0, CELL, FRONTS); log('mouths', len(FRONTS), 'fine cells', len(FINE.Z))
 names = [w[3] for w in W_ITEMS if w[2]]; log('tidal inland polys', len(names), [x for x in names if x][:20])
 wt_geo = [w[0] for w in W_ITEMS]
 ocean_parts = [p for g in ocean for p in shapely.get_parts(g)]
@@ -192,13 +197,13 @@ def polys(g):
         if p.geom_type == 'Polygon' and p.area > 0.05: yield p
         elif p.geom_type == 'GeometryCollection': yield from polys(p)
 def grid_cells(x0, n0, size, k):
-    s = size / k; i, j = np.meshgrid(np.arange(k), np.arange(k)); i, j = i.ravel(), j.ravel()
-    return shapely.box(x0 + i * s, n0 + j * s, x0 + (i + 1) * s, n0 + (j + 1) * s)
+    s = size / k; i, j = np.meshgrid(np.arange(k), np.arange(k)); i, j = i.ravel(), j.ravel(); c = shapely.box(x0 + i * s, n0 + j * s, x0 + (i + 1) * s, n0 + (j + 1) * s)
+    return FINE.cells(c) if FINE is not None and abs(s - CELL) < 1e-6 else c
 def drawn(x, n):
     """The ground as it is drawn: a cell is two flat triangles (drape), which is not quite height() where the ground twists."""
     fx = np.clip((np.asarray(x) - GX0) / CELL, 0, GW - 1.001); fn = np.clip((np.asarray(n) - GN0) / CELL, 0, GH - 1.001)
     i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j; p, q, r, s = HG[j, i], HG[j, i + 1], HG[j + 1, i], HG[j + 1, i + 1]
-    return np.where(a + b < 1, p + (q - p) * a + (r - p) * b, s + (r - s) * (1 - a) + (q - s) * (1 - b))
+    z = np.where(a + b < 1, p + (q - p) * a + (r - p) * b, s + (r - s) * (1 - a) + (q - s) * (1 - b)); return z if FINE is None else FINE.over(z, x, n, True)
 def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None, road=False):
     """An area on the ground. road: it has to hide what lies under it, so it may dip nowhere beneath the ground, not even by the few centimetres a lawn may."""
     at = [mat, 128, 0, rnd] if rgb is None else [mat, *rgb]
@@ -234,13 +239,13 @@ def densify(c, step):
     return np.asarray(out)
 FOLDS = (lambda p: (p[0] - GX0) / CELL, lambda p: (p[1] - GN0) / CELL, lambda p: (p[0] - GX0 + p[1] - GN0) / CELL)
 SPOTS = np.array([(i, j, 4 - i - j) for i in range(5) for j in range(5 - i)]) / 4
-def folded(q):
+def folded(q, steps=1):
     """A triangle cut along every fold of the ground that runs across it. Corners are (x, n, along, across)."""
     parts = [q]
     for f in FOLDS:
         out = []
         for p in parts:
-            u = [f(a) for a in p]
+            u = [f(a) * steps for a in p]
             for k in range(math.floor(min(u) + 1e-6) + 1, math.ceil(max(u) - 1e-6)):
                 lo, hi, hu = [], [], []
                 for i, a in enumerate(p):
@@ -257,6 +262,7 @@ def lay(mesh, v, at, idx):
     """A road on the ground: each corner stands on it, and where a fold of the ground would come up through the road, or fall away beneath it, the road folds too. A strip level from edge to edge went under wherever the ground slopes across it."""
     idx = np.asarray(idx).reshape(-1, 3); up = lambda q: np.ceil(drawn(q[:, 0], q[:, 1]) * Q - .01) / Q; v = v.copy(); v[:, 2] = drawn(v[:, 0], v[:, 1])
     P = np.einsum('kc,tcd->tkd', SPOTS, v[idx][..., :3]); bad = np.abs(drawn(P[..., 0], P[..., 1]) - P[..., 2]).max(1) > .04
+    fine = np.zeros(len(idx), bool) if FINE is None else FINE.touches(P[..., 0], P[..., 1]).any(1); bad |= fine
     if bad.any() and not bad.all():  # where a fold crosses an edge, the triangles on both sides are cut, or specks of the ground show between them
         at_ = [tuple(q) for q in np.round(v[:, :2] * Q).astype(int).tolist()]; F = np.column_stack([f(v.T) for f in FOLDS]); by = collections.defaultdict(list)
         cross = lambda i, j: any(math.floor(min(a, b) + 1e-6) + 1 < max(a, b) - 1e-6 for a, b in zip(F[i], F[j]))
@@ -272,8 +278,8 @@ def lay(mesh, v, at, idx):
     if not bad.all(): mesh.add(v, at, idx[~bad])
     if not bad.any(): return
     seen, tri = {}, []
-    for t in idx[bad]:
-        for p in folded([(v[i, 0], v[i, 1], v[i, 3], float(at[i, 1])) for i in t]):
+    for t, f_ in zip(idx[bad], fine[bad]):
+        for p in folded([(v[i, 0], v[i, 1], v[i, 3], float(at[i, 1])) for i in t], mouths.STEPS if f_ else 1):
             n = [seen.setdefault((round(a[0] * Q), round(a[1] * Q), round(a[2]), round(a[3])), (len(seen), a))[0] for a in p]
             tri += [(n[0], n[i], n[i + 1]) for i in range(1, len(n) - 1) if len({n[0], n[i], n[i + 1]}) == 3]
     C = np.array([a for _, a in seen.values()]); V = np.column_stack([C[:, :2], up(C), np.round(C[:, 2])]); A = np.tile(at[0], (len(C), 1)); A[:, 1] = np.round(C[:, 3]); mesh.add(V, A, tri)
@@ -446,7 +452,7 @@ def ground_tile(tx, ty):
         g = ROADS[k][0]
         for p in clip_lines(g, bx.buffer(over)):
             c = densify(shapely.get_coordinates(p)[:, :2], 24); s0 = float(shapely.line_locate_point(g, shapely.points(c[0]))); yield c, s0, (s0 < .5 and (k, False) not in flush, s0 + p.length > g.length - .5 and (k, True) not in flush)  # round only where the road ends: at a tile's border the round end of the sidewalk lay across the street in the next tile
-    flush = MEETS.flush if MEETS else (); P = {k: list(pieces(k)) for k in surf}
+    flush = (MEETS.flush if MEETS else set()) | {(f['road'], f['end']) for f in FRONTS}; P = {k: list(pieces(k)) for k in surf}
     for k in surf:
         _, cl, mat, w, _, _, one, nl, _, link, _ = ROADS[k]
         if cl in (2, 3, 4, 5) and not link:
@@ -504,6 +510,13 @@ def ground_tile(tx, ty):
                 for p, z in paths_shown(k, np.asarray(p)[:, :2], z) if tag == 'r' and cl > 7 else [(np.asarray(p)[:, :2], z)]: span(st, (tag, k), p, z, w, W, MAT['sidewalk'] if sw_ else MAT['deckside'], 0. if bank or have is not None else 1.2 if cl < 6 else .5, cl < 6); ribbon(st, p, w, mat, z + .05, info, cap=False, along0=float(s[0]))
                 if tag == 'r' and cl <= 7:  # a little on beyond both its ends, a step lower: where the next piece goes on at an angle there was a gap between the two
                     for e, o in ((0, 1), (-1, -2)): d = p[e] - p[o]; d = d / max(np.hypot(*d), 1e-6); ribbon(st, np.array([p[e], p[e] + d * .4]), w, mat, np.full(2, z[e] - 1 / Q + .05), 0, cap=False)
+    for g, high, on in INFRA.bare if INFRA.on else []:  # where streets cross on a deck
+        g = shapely.intersection(g, bx)
+        if g.is_empty: continue
+        a, b, c, d = g.bounds; fine = np.array([box(i * 2, j * 2, i * 2 + 2, j * 2 + 2) for i in range(int(a // 2), int(c // 2) + 1) for j in range(int(b // 2), int(d // 2) + 1)], object); drape(st, g, fine, STRtree(fine), MAT['avenue'], lambda x, n: high(x, n) + .17, rnd=crossings.BARE, road=True)
+        for k in on:
+            m = MEETS.names[ROADS[k][2]] if MEETS else 'avenue'
+            for p in clip_lines(shapely.intersection(ROADS[k][0], g), bx) if not ROADS[k][9] else (): c = densify(shapely.get_coordinates(p)[:, :2], 4); ribbon(st, c, junctions.lane(ROADS[k][3], m, ROADS[k][7]) * ROADS[k][7], MAT[m if m in ('street', 'highway') else 'avenue'], high(c[:, 0], c[:, 1]) + .27, kind(k) | crossings.CARS, cap=False, along0=float(shapely.line_locate_point(ROADS[k][0], shapely.points(c[0]))))
     S_ = {**secs('b', base, x0 + 500, n0 + 500), **secs('o', ov_, x0 + 500, n0 + 500), **secs('s', st, x0 + 500, n0 + 500), **secs('w', wa, x0 + 500, n0 + 500)}
     if not S_: return None
     write(f'{OUT}/g/{tx}_{ty}.bin', {}, S_)
@@ -638,7 +651,7 @@ def shell(nm, g):
 MARKS = landmarks.load(CITY_DIR, fwd, height)
 # Bridges, interchanges, raised railways, stations and rocks from models (infrastructure.json). The decks take their heights from the survey, and what runs on them follows
 _big = np.where(BAREA > 900)[0]
-INFRA = infrastructure.Infrastructure(CITY_DIR, fwd, height, LASER, [(r[0], r[1], r[3], r[4], r[5]) for r in ROADS], [(r[0], r[2], False, r[4], r[5]) for r in RAILS] + [(r[0], False, True, r[5], r[6]) for r in L['rail'] if r[3]], STRtree(np.array(bg, object)[_big]) if len(_big) else None)
+INFRA = infrastructure.Infrastructure(CITY_DIR, fwd, height, LASER, [(r[0], r[1], r[3], r[4], r[5]) for r in ROADS], [(r[0], r[2], False, r[4], r[5]) for r in RAILS] + [(r[0], False, True, r[5], r[6]) for r in L['rail'] if r[3]], STRtree(np.array(bg, object)[_big]) if len(_big) else None, FRONTS)
 if INFRA.on:
     known = {'r': len(ROADS), 't': len(RAILS)}
     for (tag, k), v in INFRA.decks.items():
@@ -1068,7 +1081,8 @@ if __name__ == '__main__':
     if part:  # the rest of the city stands as it was; a tile that is new joins the list
         meta = json.load(open(f'{OUT}/meta.json', encoding='utf8')); new = {k: sorted({tuple(t) for t in v} - {tuple(t) for t in meta['tiles'][k]}) for k, v in man.items()}
         for k, v in new.items(): meta['tiles'][k] += [list(t) for t in v]
-        meta['mats'] = list(MAT); meta.pop('infrastructure', None); meta.update({'infrastructure': sorted(INFRA.tiles)} if INFRA.on else {}); json.dump(meta, open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
+        meta['mats'] = list(MAT); meta.pop('infrastructure', None); meta.update({'infrastructure': sorted(set(INFRA.tiles) & {tuple(t) for t in meta['tiles']['b']})} if INFRA.on else {})  # a freeway goes on past the edge of the map
+        json.dump(meta, open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
         log('done, those tiles only', dict(tot), {k: len(v) for k, v in man.items()}, 'new', {k: len(v) for k, v in new.items() if v}); sys.exit()
     places = [dict(n=n, k=k, x=round(x), y=round(y)) for x, y, k, n, pop in L['place'] if k in ('city', 'town', 'suburb', 'neighbourhood', 'village', 'hamlet', 'quarter', 'island', 'islet', 'locality', 'square')]
     poi = [dict(n=n, k=f'{k}={v}', x=round(x), y=round(y), a=round(a), w=1 if wd else 0) for x, y, k, v, n, wd, a, oid in L['poi'] if X0 < x < X1 and N0 < y < N1]
@@ -1078,6 +1092,6 @@ if __name__ == '__main__':
         if name and c <= 5:
             p = g.interpolate(.5, normalized=True); k = (name, round(p.x / 2500), round(p.y / 2500))
             if k not in st or g.length > st[k][2]: st[k] = (round(p.x), round(p.y), g.length)
-    json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID, sea=bool(ocean_parts), **({'infrastructure': sorted(INFRA.tiles)} if INFRA.on else {}), **({'kinds': KINDS} if DESERT or TREES else {}), **({'marks': [{'n': m.name, 'x': round(m.x), 'z': round(-m.n), **m.state} for m in MARKS if m.state and len(m.move)]} if any(m.state for m in MARKS) else {})), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
+    json.dump(dict(lat0=LAT0, lon0=LON0, mLat=M_LAT, mLon=M_LON, tile=TILE, cell=CELL, gx0=GX0, gn0=GN0, gw=GW, gh=GH, mats=list(MAT), styles=list(STY), tiles=man, hoods=hd, built=time.strftime('%Y-%m-%d'), city=CITY_ID, sea=bool(ocean_parts), **({'infrastructure': sorted(set(INFRA.tiles) & {tuple(t) for t in man['b']})} if INFRA.on else {}), **({'kinds': KINDS} if DESERT or TREES else {}), **({'marks': [{'n': m.name, 'x': round(m.x), 'z': round(-m.n), **m.state} for m in MARKS if m.state and len(m.move)]} if any(m.state for m in MARKS) else {})), open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
     json.dump(dict(places=places, poi=poi, streets=[[k[0], v[0], v[1]] for k, v in st.items()]), open(f'{OUT}/places.json', 'w'), separators=(',', ':'))
     log('done', dict(tot), {k: len(v) for k, v in man.items()})

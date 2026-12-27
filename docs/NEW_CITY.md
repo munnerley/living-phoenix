@@ -93,7 +93,9 @@ Then check what it guessed:
   Here the model is bent to the place: decks take their height from the laser survey, and the real roads, tracks, trains and buses
   run on them. The ground around bridges and interchanges is fitted to the surveyed roads, every street bridge there takes its height from
   the survey, and the streets that meet a raised road come down from it on a bank, so that all roads join. An interchange with a `"look"`
-  also gets its cuttings and banks from the survey. Street crossings, under `"crossings"`, are laid out by
+  also gets its cuttings and banks from the survey, and so does all of a freeway that you follow under `"corridors"`, with every bridge
+  over it. Under `"mouths"` go the places where it dives into a tunnel ([`mouths.py`](../tools/bake/mouths.py)): the ground there is
+  drawn in finer steps, and the roads end at a wall with an opening. Street crossings, under `"crossings"`, are laid out by
   [`crossings.py`](../tools/bake/crossings.py) from kerbs, lanes and crosswalks you read off an aerial photograph.
   `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked; with `ground` after that,
   only their ground (`all ground` for the whole city, leaving its buildings and trees as they are).
