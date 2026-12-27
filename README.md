@@ -9,30 +9,80 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 ![Downtown Phoenix as a 3D miniature in late afternoon light, with the mountains behind](cities/phoenix/static/media/social.jpg)
 
-- **Live:** Valley Metro buses and light rail, aircraft, weather and weather warnings, Salt and Verde River flow, earthquakes, wildlife
-  sightings and satellites.
-- **The valley:** 1.7 million building footprints, nearly all with heights and roofs measured by laser, desert mountains, and 10 million trees where they
+**Start here:** [Downtown](https://phoenix.nextlab.bot/#46,-177,3200,20,34) ·
+[ASU Tempe](https://phoenix.nextlab.bot/#12738,2762,2400,340,40) ·
+[Sky Harbor's runways](https://phoenix.nextlab.bot/#4300,2150,900,0,45) ·
+[Arizona Mills](https://phoenix.nextlab.bot/#10180,7170,900,0,45) ·
+[Bush Highway bridge](https://phoenix.nextlab.bot/#46340,-11729,420,20,60) ·
+[Granite Reef Dam](https://phoenix.nextlab.bot/#35565,-7465,700,60,50)
+
+## What is live
+
+- **Getting around:** Valley Metro buses and light rail every few seconds, and airliners about every three minutes.
+- **River conditions:** the flow of the Salt and Verde rivers from four USGS gauges, with the last 24 hours, the wind and temperature by the water, seven places to
+  reach the river and six named places along it.
+- **Weather and sky:** current weather, warnings, the real sun, moon and planets, and satellites overhead.
+- **Nature:** wildlife seen in the last two days, and earthquakes.
+
+## What is on the map
+
+- **The valley:** 1.7 million building footprints, most with heights and roofs measured by laser, desert mountains, and 10 million trees where they
   stood in 2020: the surveyed ones by kind, the rest given a kind that fits the place.
 - **Famous buildings:** 134 landmarks as models of their own, from Tovrea Castle and the Westward Ho to Tempe's waterfront, Mayo Clinic and the
-  Sky Harbor control tower, fitted to the laser survey. Click Chase Field or State Farm Stadium and open the roof.
-- **ASU Tempe campus:** 157 buildings as models, from Mountain America Stadium, Gammage Auditorium and Old Main to the halls, laboratories and
-  parking structures around them, with their real outlines and surveyed roofs and Palm Walk between them.
+  Sky Harbor control tower. Click Chase Field or State Farm Stadium and open the roof.
+- **ASU Tempe campus:** 157 buildings, from Mountain America Stadium, Gammage Auditorium and Old Main to the halls, laboratories and
+  parking structures around them, with Palm Walk between them.
+- **Hospitals and schools:** 108 hospitals and 1,730 schools, colleges and preschools on their real outlines, with their fields and courts
+  ([list](cities/phoenix/CAMPUSES.md)).
+- **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers
+  ([list](cities/phoenix/AIRFIELDS-AND-MALLS.md)).
 - **Bridges, stations and rocks:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and
-  Hole-in-the-Rock, as representative models on their real spots at the height the survey measured, with the trains and buses running on them.
-- **Interchanges and crossings:** 22 interchanges, from the Stack and Mini-Stack to I-10 at Loop 303, with every ramp at its surveyed height,
+  Hole-in-the-Rock, with the trains and buses running on them.
+- **Interchanges and crossings:** 22 interchanges, from the Stack and Mini-Stack to I-10 at Loop 303, with every ramp at its own height,
   and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops. At other intersections
   the crosswalks, stop lines and turning lanes are drawn where OpenStreetMap has crosswalks, signals and turning lanes.
-- **Hospitals and schools:** 108 hospitals and 1,730 schools, colleges and preschools as models on their real outlines, with their fields and courts,
-  listed in [CAMPUSES.md](cities/phoenix/CAMPUSES.md).
-- **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers, listed in
-  [AIRFIELDS-AND-MALLS.md](cities/phoenix/AIRFIELDS-AND-MALLS.md).
-- **Lower Salt River:** Stewart Mountain Dam, Granite Reef Diversion Dam and the Bush Highway bridge, at their surveyed heights.
-- **On the river:** kayaks, paddleboards and tubes drift down the Lower Salt River by day, past horses, herons, reeds and rocks. They are a picture,
-  not a record of who is there. Switch them off under Layers, River life.
-- **Models:** by [Next Lab](https://nextlab.asu.edu) at Arizona State University; every one is listed in [MODELS.md](cities/phoenix/MODELS.md).
-- **Sources:** every one, with its license and limits, is in [DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md).
+- **Lower Salt River:** Stewart Mountain Dam, Granite Reef Diversion Dam and the Bush Highway bridge. By day, kayaks, paddleboards and tubes drift past
+  horses, herons, reeds and rocks. They are a picture, not a record of who is there. Switch them off under Layers, River life.
 
-Everything about Phoenix is in [`cities/phoenix/`](cities/phoenix). To run it yourself (needs Node 22.12 or newer and [uv](https://docs.astral.sh/uv/)):
+## Sources
+
+40 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
+What each one asks for is in **[DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.md)**.
+
+| What you see | Where it comes from |
+|---|---|
+| Streets, rail, water, land use, names | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL) |
+| Building outlines | © [Overture Maps Foundation](https://overturemaps.org/) and OpenStreetMap contributors (ODbL) |
+| Building heights, roofs, trees | US Geological Survey laser survey, 2020 |
+| Ground and roof colors | USDA aerial photographs, 2025, from [AZGeo](https://azgeo.az.gov/) |
+| Mountains and ground | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) by Mapzen |
+| Kinds of tree and desert plant | City of Tempe (CC BY 4.0), City of Mesa, Mesa Community College, ASU, a public copy of a Phoenix park tree list, and LANDFIRE |
+| City and village limits | US Census Bureau and City of Phoenix (CC BY) |
+| Buses and light rail | Valley Metro, published by the [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) |
+| Aircraft | [adsb.lol](https://adsb.lol/) (ODbL), with routes from Virtual Radar Server and airports from OurAirports |
+| Weather and warnings | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and the National Weather Service |
+| Rivers and river places | USGS gauges, OpenStreetMap, USDA photographs, the Tonto National Forest and paddling guides |
+| Wildlife, earthquakes, sky | [iNaturalist](https://www.inaturalist.org/), USGS, [CelesTrak](https://celestrak.org/), NASA JPL |
+| 3D models | [Next Lab](https://nextlab.asu.edu) at Arizona State University: [every one is listed](cities/phoenix/MODELS.md) |
+
+## What is approximate
+
+- The laser survey is from 2020 and does not reach Anthem, the far north or some desert edges. Newer buildings have recorded or estimated heights, and most newer trees are missing.
+- The models are simplified. Windows, trims, colors, signs and shop fronts are illustrative, and no real shop's name is used.
+- Outside the surveyed parks, streets and campuses, the kind of each tree is an estimate.
+- River readings are provisional. No gauge measures the Salt between the Verde and Granite Reef Dam, so no flow is shown there, and the streaks on the water show its direction, not its speed.
+- Military, government, police, medical and privacy-flagged aircraft are left out, and so are private ones.
+
+An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.
+
+## What is proposed
+
+A [scope of work](cities/phoenix/SCOPE_OF_WORK.md) from Next Lab proposes one panel for any place you pick, with live answers in five phases: air and heat, storms and
+rain, trips and road closures, fires and river access, and local services. It is a planning draft: none of it is on the map yet.
+
+## Run it
+
+Phoenix's own data, feeds and models are in [`cities/phoenix/`](cities/phoenix). You need Node 22.12 or newer and [uv](https://docs.astral.sh/uv/):
 
 ```sh
 git clone https://github.com/munnerley/living-phoenix && cd living-phoenix
@@ -41,7 +91,7 @@ CITY=phoenix npm run bake     # builds the map from public data
 CITY=phoenix npm run dev      # http://localhost:5173
 ```
 
-An independent experiment. Not affiliated with or endorsed by any data provider. Not for navigation, safety or travel decisions.
+If you put a copy online, set `AIRCRAFT_PROVIDER=adsb.lol`: the default aircraft feed is for personal, non-commercial use.
 
 ---
 

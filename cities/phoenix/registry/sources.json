@@ -75,7 +75,7 @@
  {
   "id": "river-landmarks",
   "name": "Lower Salt River landmarks",
-  "provider": "OpenStreetMap contributors, USDA and paddling guides",
+  "provider": "OpenStreetMap contributors, USDA, Tonto National Forest and paddling guides",
   "category": "water",
   "docs": "https://www.openstreetmap.org/copyright",
   "endpoint": "cities/phoenix/river-landmarks.json",
@@ -353,7 +353,7 @@
  {
   "id": "campus-models",
   "name": "Models of the ASU Tempe campus",
-  "provider": "Next Lab at Arizona State University (ASU Tempe), supplied for this map by Dan Munnerley",
+  "provider": "Next Lab at Arizona State University (ASU Tempe, Expanded and Revised), supplied for this map by Dan Munnerley",
   "category": "geodata",
   "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/MODELS.md#asu-tempe-campus",
   "endpoint": "cities/phoenix/landmarks",
@@ -368,10 +368,10 @@
   "class": "static",
   "status": "baked",
   "tested": {
-   "at": "2026-12-24",
-   "result": "155 of 155 placed: 41 models moved, turned and sized to the real building, and 114 buildings given the real outline and surveyed roofs in the colours and window pattern of their model"
+   "at": "2026-12-26",
+   "result": "155 of 155 placed: 118 revised models that came drawn on the real outlines and surveyed heights, 31 models moved, turned and sized to the real building, and 6 buildings given the real outline and roofs in the colours and window pattern of their model"
   },
-  "limitations": "Simplified models with approximate details, turned and sized to the real buildings and drawn up close only. Mullett Arena, its Locker Annex, Mill Avenue Student Housing and the University Gateway Building are newer than the laser survey, so their heights are the models' own. Eight halls that the maps leave out (Best, Irish and Hayden) were traced from the survey, and the outlines of Mill Avenue Student Housing and the University Gateway Building from the aerial photograph. The Nelson Fine Arts Center matches the real roofs only loosely, and the sign on Creativity Commons is illustrative."
+  "limitations": "Simplified models with approximate details, drawn up close only. Windows, canopies, entrances, colours and some roof details are interpretations. Mullett Arena, its Locker Annex, Mill Avenue Student Housing and the University Gateway Building are newer than the laser survey, so their heights are the models' own. So is Wilson Hall, whose height is estimated from its shadow on the aerial photograph. Eight halls that the maps leave out (Best, Irish and Hayden) were traced from the survey, and the outlines of Mill Avenue Student Housing and the University Gateway Building from the aerial photograph. Manzanita Hall, the Walton Center and the Nelson Fine Arts Center still differ from the surveyed roofs by a little over 2 m on average."
  },
  {
   "id": "atlas-models",
@@ -415,7 +415,7 @@
   "status": "baked",
   "tested": {
    "at": "2026-12-25",
-   "result": "1,838 of 2,034 models placed on the outlines the map already had; 194 left out"
+   "result": "1,838 of 2,034 models drawn on the outlines the map already had; 194 left out, and 2 whose buildings already belong to another model"
   },
   "limitations": "Windows, trims and colours are illustrative. Names are as the maps have them and are not checked against a list of licensed hospitals or accredited schools. Models known only by a point were used only where the building has no other name, tenant or use. Buildings newer than the 2020 survey have estimated heights, and six campuses come from outlines newer than the building maps. Field lines are drawn at standard sizes. Up close only: from afar the buildings keep the shape the map gave them."
  },
@@ -625,5 +625,166 @@
    "result": "zoom 13 read into a 10 m grid; ground from 205 m to 2,172 m above sea level"
   },
   "limitations": "Smooths narrow ridges and washes; buildings and bridges are not in it."
+ },
+ {
+  "id": "aircraft",
+  "name": "Live aircraft positions (adsb.lol)",
+  "provider": "adsb.lol",
+  "category": "aviation",
+  "docs": "https://www.adsb.lol/docs/open-data/api/",
+  "endpoint": "https://api.adsb.lol/v2/point/{lat}/{lon}/{nm}",
+  "dataType": "ADS-B/MLAT aircraft states JSON",
+  "coverage": "46 nautical miles around Phoenix",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "500 requests a day without a key; polled about every 3 minutes",
+  "updateFrequency": "about every 3 minutes",
+  "observedLatency": "0.6 s",
+  "license": "ODbL 1.0",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-26",
+   "result": "42 aircraft shown on the live site; answered in 0.58 s"
+  },
+  "limitations": "Positions are up to about 3 minutes old. Military, government, police, medical and privacy-flagged aircraft are withheld, and so is any aircraft that is not a known carrier's, since adsb.lol does not say who owns it. This is what phoenix.nextlab.bot uses (AIRCRAFT_PROVIDER=adsb.lol). Without that setting a copy asks adsb.fi first, which is for personal, non-commercial use and must be cited and linked.",
+  "adapter": "server/src/adapters/air/aircraft.ts",
+  "activation": "AIRCRAFT_PROVIDER=adsb.lol; ADSB_LOL_API_KEY raises the limit (optional)"
+ },
+ {
+  "id": "vrs-standing-data",
+  "name": "Callsign routes and airlines (Virtual Radar Server)",
+  "provider": "Virtual Radar Server community",
+  "category": "aviation",
+  "docs": "https://github.com/vradarserver/standing-data",
+  "endpoint": "https://raw.githubusercontent.com/vradarserver/standing-data/main (one routes file per airline, and the list of airlines)",
+  "dataType": "Per-airline route CSV",
+  "coverage": "Global",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none stated; one file per airline per week, at most one every 3 s",
+  "updateFrequency": "irregular",
+  "observedLatency": "0.19 s HTTP",
+  "license": "CC0 1.0 (GitHub licence API)",
+  "class": "static",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-26",
+   "result": "In use on the live site"
+  },
+  "limitations": "Community-maintained schedules, not filed plans. Each leg is checked against the aircraft position; legs with unreasonable detour are dropped.",
+  "adapter": "aircraft"
+ },
+ {
+  "id": "ourairports",
+  "name": "OurAirports airports and runways",
+  "provider": "OurAirports",
+  "category": "aviation",
+  "docs": "https://ourairports.com/data/",
+  "endpoint": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+  "dataType": "CSV",
+  "coverage": "Global",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none stated; fetched monthly",
+  "updateFrequency": "daily",
+  "observedLatency": "0.4-0.8 s HTTP",
+  "license": "Public domain",
+  "class": "static",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-26",
+   "result": "In use on the live site; it also gave the runway ends of Sky Harbor"
+  },
+  "limitations": "Large file, so only names/coords of medium and large airports are kept (cached 30 days).",
+  "adapter": "aircraft"
+ },
+ {
+  "id": "ebird",
+  "name": "Birds (eBird)",
+  "provider": "Cornell Lab eBird",
+  "category": "nature",
+  "docs": "https://documenter.getpostman.com/view/664302/S1ENwy59",
+  "endpoint": "https://api.ebird.org/v2/data/obs/geo/recent",
+  "dataType": "Recent bird sightings at public hotspots, JSON",
+  "coverage": "30 km about the city's centre",
+  "auth": "free API key",
+  "pricing": "free",
+  "rateLimit": "not published; polled gently",
+  "updateFrequency": "minutes",
+  "observedLatency": "0.13 s",
+  "license": "eBird API terms",
+  "class": "near-real-time",
+  "status": "needs-key",
+  "tested": null,
+  "limitations": "Public hotspots only, private locations dropped.",
+  "adapter": "server/src/adapters/science/wildlife.ts",
+  "activation": "EBIRD_API_KEY (free from eBird)"
+ },
+ {
+  "id": "openwaters",
+  "name": "Open Waters AIS (ships)",
+  "provider": "Open Waters",
+  "category": "vessels",
+  "docs": "https://openwaters.io/api/ais/",
+  "endpoint": "https://ais.openwaters.io/v1/vessels",
+  "dataType": "Latest position and static data per vessel, GeoJSON",
+  "coverage": "Receivers on shore; none of its vessels were inside the map",
+  "auth": "none; optional personal token (server side)",
+  "pricing": "free for personal use; commercial use by arrangement or by contributing a receiver",
+  "rateLimit": "120 requests per minute per address; anonymous queries limited to 100 square degrees. This adapter makes 3 per minute for 0.65 square degrees",
+  "updateFrequency": "20 s",
+  "observedLatency": "median 40 s, 90% under 3.5 min (2026-12-01)",
+  "license": "Free personal use, beta, no SLA. Volunteer-receiver data CC0, the aggregate ODbL; partner data credited per source: Open Waters AIS (openwaters.io/ais), AISHub (aishub.net), aisstream.io. Not for navigation",
+  "class": "live",
+  "status": "rejected",
+  "tested": {
+   "at": "2026-12-26",
+   "result": "HTTP 200 in 0.18 s; no vessels inside the map"
+  },
+  "limitations": "Not used: no ships sail in the desert. Switched off on phoenix.nextlab.bot with DISABLE_ADAPTERS.",
+  "adapter": "server/src/adapters/sea/ais.ts"
+ },
+ {
+  "id": "aisstream",
+  "name": "AIS Stream (ships)",
+  "provider": "aisstream.io",
+  "category": "vessels",
+  "docs": "https://aisstream.io/documentation",
+  "endpoint": "wss://stream.aisstream.io/v0/stream",
+  "dataType": "AIS position and static messages over websocket",
+  "coverage": "Volunteer shore receivers worldwide",
+  "auth": "free API key (server side only)",
+  "pricing": "free",
+  "rateLimit": "3 connections per account and per IP; subscribe within 3 s; uncompressed connections are bandwidth limited",
+  "updateFrequency": "event driven",
+  "observedLatency": null,
+  "license": "Service terms; no SLA; keys must stay server side, no direct browser connections",
+  "class": "live",
+  "status": "rejected",
+  "tested": null,
+  "limitations": "Not used: no ships sail in the desert. Switched off on phoenix.nextlab.bot with DISABLE_ADAPTERS. aisstream.io has also announced that it shuts down on 31 December 2026.",
+  "adapter": "server/src/adapters/sea/ais.ts"
+ },
+ {
+  "id": "aishub",
+  "name": "AISHub data exchange (ships)",
+  "provider": "AISHub",
+  "category": "vessels",
+  "docs": "https://www.aishub.net/api",
+  "endpoint": "https://data.aishub.net/ws.php",
+  "dataType": "Latest vessel positions JSON",
+  "coverage": "Pooled member stations worldwide",
+  "auth": "username issued to stations that share data",
+  "pricing": "free to contributors",
+  "rateLimit": "1 request per minute",
+  "updateFrequency": "1 min",
+  "observedLatency": null,
+  "license": "Member terms; for stations sharing a receiver",
+  "class": "live",
+  "status": "rejected",
+  "tested": null,
+  "limitations": "Not used: no ships sail in the desert. Switched off on phoenix.nextlab.bot with DISABLE_ADAPTERS.",
+  "adapter": "server/src/adapters/sea/ais.ts"
  }
 ]

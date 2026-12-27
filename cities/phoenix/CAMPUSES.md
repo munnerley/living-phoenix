@@ -410,4 +410,6 @@ AZ Fast 4 Hour Defensive Driving; Conservatory of Recording Arts & Sciences; Jea
 - 8: design ideas with no known place.
 - 5: no name and no outline of their own.
 
+Two more are not counted here, because their buildings already belong to another model.
+
 Buildings that already had a more detailed model, such as those of the ASU campuses and Mayo Clinic Hospital, keep it. So do 11 buildings whose model could not be told apart from its neighbours.

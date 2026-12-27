@@ -86,6 +86,8 @@ Then check what it guessed:
 - **`"junctions": true` in `bake.json`.** Draws every place where streets meet as one: bare asphalt in the middle, kerbs that turn the
   corners, crosswalks as OpenStreetMap has them, stop lines, and arrows in the turning lanes
   ([`junctions.py`](../tools/bake/junctions.py)). For places that drive on the right.
+- **`"below"` and `"plain"` in `bake.json`.** Points `[lat, lon]`, each in an outline: under `"below"`, of a building that lies under the
+  ground, which is then not drawn; under `"plain"`, of one whose model in `campuses.json` is wrong, which then stands as the maps and the survey have it.
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
   [`infrastructure.py`](../tools/bake/infrastructure.py) describes; the same command with that file packs them into `infrastructure/`.
   Here the model is bent to the place: decks take their height from the laser survey, and the real roads, tracks, trains and buses

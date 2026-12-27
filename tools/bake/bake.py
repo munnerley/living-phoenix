@@ -584,6 +584,10 @@ cent = shapely.get_coordinates(shapely.centroid(bg)) if len(bg) else np.zeros((0
 bt = np.floor(cent / TILE).astype(int) if len(bg) else np.zeros((0, 2), int)
 BYT = collections.defaultdict(list)
 for k, (a, b) in enumerate(bt): BYT[(int(a), int(b))].append(k)
+BELOW, PLAIN = ([shapely.Point(*fwd(o_, a_)) for a_, o_ in BAKE.get(q_, [])] for q_ in ('below', 'plain'))  # points in outlines: of what lies under the ground, which is not drawn, and of what stands as made here though the hospitals and schools have a model of it
+for p in BELOW:
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1): t = math.floor(p.x / TILE) + a, math.floor(p.y / TILE) + b; BYT[t] = [k for k in BYT.get(t, []) if not bg[k].contains(p)]
 BAREA = shapely.area(bg) if len(bg) else np.zeros(0)
 def apart(tx, ty, ks):
     """The outlines of a tile that share ground with another, as {k: (what is left of it or None, the name of the one it lies in)}. The maps draw some buildings
@@ -649,7 +653,7 @@ if INFRA.on:
 MEETS = junctions.Junctions(GEO + '/osm/crossings.pkl', ROADS, {v: k for k, v in MAT.items()}, {k for t, k in PROF if t == 'r'}, [c.paved for c in INFRA.crossings] if INFRA.on else []) if os.path.exists(GEO + '/osm/crossings.pkl') else None
 if MEETS: log('junctions', len(MEETS.groups), 'crosswalks', len(MEETS.lone), 'tapers', len(MEETS.tapers))
 # Hospitals and schools from models (campuses.json), as the landmarks are, but for those that are landmarks themselves or have a station standing in them
-SITES = campuses.Campuses(CITY_DIR, fwd, height, [getattr(m, 'whole', m.solid) for m in MARKS] + [m.solid for m in (INFRA.cuts if INFRA.on else [])]); COURTS = SITES.courts(AREAS)
+SITES = campuses.Campuses(CITY_DIR, fwd, height, [getattr(m, 'whole', m.solid) for m in MARKS] + [m.solid for m in (INFRA.cuts if INFRA.on else [])] + [p.buffer(5) for p in BELOW + PLAIN]); COURTS = SITES.courts(AREAS)
 if FIELD.on: FIELD.roofs(SITES)
 if SITES.on: log('campuses', len({m.site for m in SITES.all}), 'with', len(SITES.all), 'buildings,', len(COURTS), 'courts')
 def solid(p, z0, sty, most):
