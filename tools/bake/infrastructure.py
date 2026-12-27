@@ -5,7 +5,7 @@
 Unlike a famous building (landmarks.py), most of these are long, repeated or drawn in general terms, so the model is bent to the place and not the place to the
 model. infrastructure.json holds seven lists, each entry with a "name":
   "bridges"       {"model", "line" [[lat, lon], ...] from its south or west end, "width" and "deck" (the model's own, in metres), "level" (the deck, if the survey cannot tell), "tall" (what stands above the deck is part of its height), "fall" (how steeply the road goes down beyond its ends, .04 if not said), "under" (how far up its piers reach, 1.4 below the deck if not said), "ground" (so many metres about its ends the ground is the survey's own)}
-  "interchanges"  {"at", "r", "look" [band, concrete, wall] (the model's colours), "quiet" (no name of its own), "dark" (its freeway has no lamps), "on" (a freeway that is still on its bank where the circle ends is followed for so many metres more, until it is down), "old" (its street bridges are newer than the survey, which does not count for them)}: every raised highway and ramp there takes its height from the laser survey, and is given piers, walls, banks, lamps and signs in the model's manner
+  "interchanges"  {"at", "r", "look" [band, concrete, wall] (the model's colours), "quiet" (no name of its own), "mark" (where its name goes, if not in the middle), "dark" (its freeway has no lamps), "on" (a freeway that is still on its bank where the circle ends is followed for so many metres more, until it is down), "old" (its street bridges are newer than the survey, which does not count for them)}: every raised highway and ramp there takes its height from the laser survey, and is given piers, walls, banks, lamps and signs in the model's manner
   "corridors"     {"line" [[lat, lon], ...], "r"}: a freeway along which the land, and every bridge within r metres, is the survey's own, between its interchanges too
   "mouths"        where a freeway or a ramp goes underground: see mouths.py
   "crossings"     street crossings, kerb by kerb: see crossings.py
@@ -441,7 +441,7 @@ class Infrastructure:
         """roads: (line, class, width, bridge, layer) and rails: (line, bridge, passage under a roof, name, service), as the bake has them; roofs: outlines of large buildings."""
         s.fwd, s.height, s.folder, s.pieces, s.boxes, s.instead, s.clear, s.decks, s.kept, s.split, s.planted, s.crossings, s.walled = fwd, height, folder, [], [], [], [], {}, {}, {}, [], [], {}  # walled: how wide the decks are that have a slab and walls here, so that the bake gives them none (0: as wide as it makes them)
         f = os.path.join(folder, 'infrastructure.json'); s.spec = json.load(open(f, encoding='utf8')) if os.path.exists(f) else {}
-        s.on = bool(s.spec) and laser is not None; s.slabs, s.bare = [], []  # whole crossings on one deck; and, for the bake, where the asphalt of each is bare: (area, height, the streets whose traffic goes over it)
+        s.on = bool(s.spec) and laser is not None; s.slabs, s.bare, s.lent = [], [], []  # lent: the names of the interchanges, and where they go; whole crossings on one deck; and, for the bake, where the asphalt of each is bare: (area, height, the streets whose traffic goes over it)
         if not s.on: return
         s.laser, s.roads, s.rails = laser, roads, rails; s.rd = shapely.STRtree([r[0] for r in roads]); s.rl = shapely.STRtree([r[0] for r in rails])
         if s.spec.get('bridges'): s.bridges(s.spec['bridges'])
@@ -458,6 +458,11 @@ class Infrastructure:
         for p in s.pieces:
             P, C = within(p.P, p.C); t = np.floor(P[..., :2].mean(1) / 1000).astype(int)
             for a in np.unique(t, axis=0): k = (t == a).all(1); s.tiles[tuple(int(v) for v in a)].append((p.name, P[k], C[k]))
+        drawn = {n for v in s.tiles.values() for n, _, _ in v}
+        for name, at in s.lent:  # where nothing raised is an interchange's own, the bridge that is there goes by its name
+            near = [q for w in [*s.over_, *getattr(s, 'ways', [])] if name not in drawn and w.br and w.g.distance(Point(*at)) < 60 for q in w.p]
+            for q in sorted(near, key=lambda q: math.hypot(*(q - at))):
+                if (t := tuple(int(v) for v in np.floor(q / 1000))) in s.tiles: s.tiles[t].append((name, np.zeros((0, 3, 3)), np.zeros((0, 4), 'u1'))); break
         s.cuts = [type('Cut', (), {'solid': g}) for g in s.instead]; s.open = shapely.STRtree(s.clear) if s.clear else None
     def line(s, L): return LineString([[float(v) for v in s.fwd(lon, lat)] for lat, lon in L])
     def model(s, name):
@@ -603,7 +608,7 @@ class Infrastructure:
         ways, whose, at = s.ways, s.whose, s.at
         for i, b in enumerate(list_):
             own = [w for w in ways if whose[w.key[1]] == i]; look = b.get('look'); s.walled.update({w.key: w.w for w in own if w.br and w.raised and w.g.length >= 6}); s.add(dress(own, '' if b.get('quiet') else b['name'], s.height, ways + s.over_ + s.met, signs=True, look=look, streets=(s.rd, s.roads, s.decks, s.split))); s.add(lamps([w for w in own if w.g.distance(Point(*at[i])) < b['r'] or w.raised and not look], s.height, (s.rd, s.roads, s.decks, s.split)) if look or not b.get('quiet') and not b.get('dark') else None)
-            if not b.get('quiet'): x, n = at[i]; s.boxes.append((x - 150, n - 150, x + 150, n + 150, float(s.height(x, n)), float(max([w.deck.max() for w in own + s.over_ if w.br and w.deck is not None and w.g.distance(Point(x, n)) < 400], default=s.height(x, n) + 6)), b['name'])); s.clear += [w.g.buffer(w.w / 2 + 1.5, cap_style='flat') for w in own if w.raised]
+            if not b.get('quiet'): x, n = q = tuple(float(v) for v in s.fwd(b['mark'][1], b['mark'][0])) if 'mark' in b else at[i]; s.lent.append((b['name'], q)); s.boxes.append((x - 150, n - 150, x + 150, n + 150, float(s.height(x, n)), float(max([w.deck.max() for w in own + s.over_ if w.br and w.deck is not None and w.g.distance(Point(x, n)) < 400], default=s.height(x, n) + 6)), b['name'])); s.clear += [w.g.buffer(w.w / 2 + 1.5, cap_style='flat') for w in own if w.raised]
         s.report = [(w.key, w.br, round(w.g.length), round(float((w.deck - w.ground).max()), 1), round(float(np.abs(np.diff(w.deck) / np.diff(w.s)).max() * 100), 1)) for w in ways if w.raised]
 
     def overs(s):
