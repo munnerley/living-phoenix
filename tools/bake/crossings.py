@@ -7,7 +7,7 @@ and each arm is
   "edge": -9                     where the lanes going out begin, if that is not at the median
   "in": "left|left|||right"      the lanes coming in, from the middle outwards, as OpenStreetMap writes turn:lanes
   "out": 3, "bikes": [1, 0]      lanes going out; a bike lane in, out
-  "walk": [[lat, lon], [lat, lon]]  its crosswalk; "mast": 25  how far out its signals hang; "to": 1  the arm its traffic goes on to; "green": 1  a planted island
+  "walk": [[lat, lon], [lat, lon]]  its crosswalk, in bars or, with "lines": 1, between two lines; "mast": 25  how far out its signals hang; "to": 1  the arm its traffic goes on to; "green": 1  a planted island
 The flat parts go into the ground tiles in the order they are laid (lay() below, from bake.py); what stands up is a Piece like those of infrastructure.py."""
 import math
 import numpy as np, shapely, shapely.ops
@@ -65,7 +65,9 @@ class Crossing:
         area(s.road, 'avenue', BARE)
         for a in s.arms:
             e = a.end; a0 = a.stop + 1; L = a.long
-            if a.walk is not None: line(LineString(a.walk), 3.4, BARS)
+            if a.walk is not None and not a.a.get('lines'): line(LineString(a.walk), 3.4, BARS)
+            elif a.walk is not None:
+                for q in (-1.7, 1.7): line(shapely.offset_curve(LineString(a.walk), q), .3, V)
             if a.isle or a.thin or a.end[1] - a.end[2] > .8:  # an island, as long as the road has one
                 wide = lambda t: np.interp(t, [a.near, L], [a.min - a.mout, e[1] - e[2]]); g = a.strip(a.min, a.mout, a0, L, e[1], e[2]).buffer(-.05).buffer(.05); area(g.buffer(.35), 'avenue', BARE); area(g, 'sidewalk'); s.isles.append(g)
                 if a.a.get('green'): area(g.buffer(-.5), 'scrub')
