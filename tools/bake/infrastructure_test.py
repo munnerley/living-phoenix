@@ -36,7 +36,7 @@ class Decks(unittest.TestCase):
     """A freeway in a cutting six metres deep, with a whole crossing of streets and ramps on one deck above it. The survey has no deck, but signals and a sign that stand on it."""
     @classmethod
     def setUpClass(c):
-        low = lambda x, n: np.where(np.abs(x) < 24, 94., 100.); top = lambda x, n: np.where((np.abs(x) < 22) & (np.abs(n) < 20), np.where(np.abs(n) > 13, 113., 108.), np.where((np.abs(x) < 22) & (np.abs(n - 210) < 2) | (np.abs(x) < 22) & (np.abs(n + 205) < 14), 113., low(x, n)))
+        low = lambda x, n: np.where(np.abs(x) < 24, 94., 100.); top = lambda x, n: np.where((np.abs(x) < 22) & (np.abs(n) < 20), np.where(np.abs(n) > 13, 113., 108.), np.where((np.abs(x) < 22) & (np.abs(n - 210) < 2) | (np.abs(x) < 22) & (np.abs(n + 205) < 14), 113., np.where((np.abs(x) < 22) & (np.abs(n - 313) < 5), 101.3, low(x, n))))
         c.roads = [road((0, -400), (0, 400), cl=0, w=30.), road((-300, 8), (-24, 8)), road((-24, 8), (0, 8), (24, 8), br=True, ly=1), road((24, 8), (300, 8)), road((-300, -8), (-24, -8)), road((-24, -8), (0, -8), (24, -8), br=True, ly=1), road((24, -8), (300, -8)),
             road((-24, 8), (0, 0), (24, -8), br=True, ly=1, w=6.), road((-24, 17), (24, 17), cl=8, w=1.8, br=True, ly=1), road((-24, 200), (24, 200), br=True, ly=1), road((-300, 200), (-24, 200)), road((24, 200), (300, 200)), road((-24, 210), (24, 210), cl=8, w=1.8, br=True, ly=1), road((-24, 150), (24, 150), cl=8, w=1.8, br=True, ly=1),
             road((-24, -200), (24, -200), br=True, ly=1), road((-24, -210), (24, -210), cl=8, w=1.8, br=True, ly=1), road((-300, -200), (-24, -200)), road((24, -200), (300, -200)),  # a sign as wide as the street and its path
@@ -52,6 +52,7 @@ class Decks(unittest.TestCase):
         (g, high, on), = s.I.bare; s.assertTrue(g.contains(Point(0, 0)) or g.distance(Point(0, 0)) < 4); s.assertFalse(g.intersects(Point(-23, 14))); s.assertLess(abs(float(high(0., 0.)) - 100), 1.2); s.assertEqual({2, 5, 7}, set(on))
     def test_no_wall_stands_on_the_deck(s):
         P = np.concatenate([p.P for p in s.I.pieces]); m = P.mean(1); inner = (np.abs(m[:, 0]) < 18) & (np.abs(m[:, 1]) < 11) & (P[..., 2].max(1) > 101.4); s.assertFalse(inner.any())
+    def test_a_path_is_not_on_its_railing(s): s.assertLess(np.abs(s.I.decks['r', 21][2] - 100).max(), .3)
     def test_between_a_street_and_the_path_beside_it_is_deck(s):
         P = np.concatenate([p.P for p in s.I.pieces]); deck = float(np.median(s.I.decks['r', 18][2]))
         def tops(x, n):

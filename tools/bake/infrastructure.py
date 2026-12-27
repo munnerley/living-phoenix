@@ -721,10 +721,15 @@ class Infrastructure:
             if w.plate: w.deck = np.maximum(w.deck, w.ground + .1); s.settled(w); continue
             for e, off in zip((0, -1), w.off): u = (np.abs(w.s - w.s[e]) / min(max(30., abs(off) * 32), w.g.length * (.5 if w.foot[e] < w.deck[e] - 1 else 1))).clip(0, 1); w.deck = w.deck + off * (1 - u * u * (3 - 2 * u))
             line = w.deck[0] + (w.deck[-1] - w.deck[0]) * w.s / w.g.length; rise = w.deck - line; most = float(np.abs(rise).max()); w.deck = line + rise * min(1, (.015 * w.g.length + .3) / max(most, 1e-6)) if w.seen else w.deck  # no street is humped more than this
-            for v in [*spans, *(v for v in getattr(s, 'ways', []) if v.br)] if w.cl > 7 else ():  # a path along the edge of a street's bridge is on that bridge: what stands far above or below it there is a sign, a fence, a tree or the road beneath
-                if v.cl > 7 or v.layer != w.layer or (d := shapely.distance(v.g, shapely.points(w.p))).min() > v.w / 2 + 8 or (d < v.w / 2 + 8).mean() < .7: continue
-                deck = np.interp(shapely.line_locate_point(v.g, shapely.points(w.p)), v.s, v.deck)
-                if abs(np.median(w.deck - deck)) > 1.5: w.deck = deck; w.seen = True; break
+            edge = []  # a path along the edge of a street's bridge is on that bridge, whatever the survey has there: its railing, a sign, a fence, a tree or the road beneath
+            for v in [*spans, *(v for v in getattr(s, 'ways', []) if v.br)] if w.cl > 7 else ():
+                if v.cl > 7 or v.layer != w.layer or not v.g.dwithin(w.g, v.w / 2 + 12): continue
+                q = shapely.points(w.p); t = shapely.line_locate_point(v.g, q); d = shapely.distance(v.g, q) - v.w / 2; same = np.abs((v.d[np.abs(v.s[:, None] - t).argmin(0)] * w.d).sum(1)) > .8; edge.append((np.where((d < 12) & same, d, np.inf), np.interp(t, v.s, v.deck)))
+            if edge:
+                D, Z = (np.array(v) for v in zip(*edge)); m, d = D.argmin(0), D.min(0); on = np.isfinite(d)
+                if on.mean() >= .7:
+                    deck = np.interp(w.s, w.s[on], Z[m, np.arange(len(m))][on])
+                    if abs(np.median(w.deck - deck)) < 2.4 or (d < 8).mean() >= .7: w.deck = deck; w.seen = True
             w.deck = np.maximum(w.deck, w.ground + .1); s.settled(w)
         s.over_ = spans; s.report5 = [(w.of, w.cl, round(w.g.length), round(float(np.nanmedian(np.abs(w.z - w.deck))), 1) if w.seen else None, round(float((w.deck - w.ground).max()), 1)) for w in spans]
         s.under_ = set(under); s.beneath = list(under.values())
