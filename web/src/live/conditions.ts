@@ -31,6 +31,9 @@ function wind(o: StationObs): string {
 /** Stations measure no further than ten miles, so the top of the scale means "at least". */
 const sight = (m: number) => (m >= 16000 ? `${distance(16093)} or more` : distance(m));
 
+/** The station nearest to a place that has reported in the last day, and how far it is. */
+const station = (live: Feeds, at: { lat: number; lon: number }, now: number) => nearest([...live.entities.values()].filter((e) => e.source === STATIONS && e.props.obs && !(e.expires && e.expires < now)), at.lat, at.lon);
+
 /** The latest reading of the nearest weather station. */
 export function stationTopic(live: Feeds): Topic {
   return {
@@ -38,7 +41,7 @@ export function stationTopic(live: Feeds): Topic {
     cards(spot, now) {
       const title = 'Weather now';
       if (!inBounds(spot.lat, spot.lon)) return [{ state: 'none', title, headline: 'Outside this map', rows: [], warning: `This map covers ${CITY.region}. It has no reading for this place.` }];
-      const near = nearest([...live.entities.values()].filter((e) => e.source === STATIONS && e.props.obs && !(e.expires && e.expires < now)), spot.lat, spot.lon), e = near?.of, state = readingState(e?.t, live.health.get(STATIONS), now), agency = String(e?.props.agency ?? AGENCY);
+      const near = station(live, spot, now), e = near?.of, state = readingState(e?.t, live.health.get(STATIONS), now), agency = String(e?.props.agency ?? AGENCY);
       if (!near || !e) return [{ state, title, headline: 'No reading', rows: [], warning: state === 'outage' ? `The ${agency} is not answering, and there is no earlier reading to show. It is tried again every few minutes.` : 'No weather station has reported here in the last day.' }];
       const o = e.props.obs as StationObs, since = ago(now - e.t), url = safeUrl(e.props.url);
       return [{
@@ -53,6 +56,19 @@ export function stationTopic(live: Feeds): Topic {
       }];
     },
   };
+}
+
+interface HeaderWeather { tempC?: number; text?: string; wx?: string; windMps?: number; windDir?: number }
+/**
+ * The weather in the page header: what the station nearest the center measured, so the header and the panel agree, and the
+ * model's where there is no such station or its reading is old. Only its age counts: a fresh reading is no worse because
+ * the service stopped answering after it.
+ */
+export function headerWeather<T extends HeaderWeather>(live: Feeds, model: T | undefined, now: number): T | HeaderWeather | undefined {
+  const e = station(live, CITY.center, now)?.of, o = e?.props.obs as StationObs | undefined;
+  if (!e || o?.tempC === undefined || readingState(e.t, undefined, now) !== 'current') return model;
+  const own = o.windMps !== undefined; // speed and direction go together: one of each would describe a wind nobody reported
+  return { tempC: o.tempC, text: o.sky ?? model?.text ?? model?.wx, windMps: own ? o.windMps : model?.windMps, windDir: own ? (typeof o.windDir === 'number' ? o.windDir : undefined) : model?.windDir };
 }
 
 /** One card as a screen reader hears it when a place is chosen: what is wrong comes before the numbers it casts doubt on. */

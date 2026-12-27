@@ -44,7 +44,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Lower Salt River:** Stewart Mountain Dam, Granite Reef Diversion Dam and the Bush Highway bridge. By day, kayaks, paddleboards and tubes drift past
   horses, herons, reeds and rocks. They are a picture, not a record of who is there. Switch them off under Layers, River life.
 - **Conditions near here:** press C, or the weather mast in the toolbar, and pick a place on the map, from the list, or by your own location if you ask for it. The
-  panel shows the newest reading from the National Weather Service station at Sky Harbor, how far away it is, and whether it is current.
+  panel shows the newest reading from the National Weather Service station at Sky Harbor, how far away it is, and whether it is current. The
+  header gives the same reading while it is under two hours old, and a weather model's estimate otherwise.
 
 ## Sources
 
