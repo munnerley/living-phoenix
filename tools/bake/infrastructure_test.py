@@ -92,4 +92,44 @@ class Mouths(unittest.TestCase):
         dark = (P.C[:, :3] == mouths.DARK).all(1); s.assertEqual(dark.sum(), 4); z = P.P[dark][..., 2]; s.assertGreater(np.ptp(z), 4); s.assertLess(z.max(), 100, 'the opening is lower than the wall'); s.assertGreater(P.P[~dark][..., 2].max(), 100.5)
     def test_nothing_without_the_list(s): s.assertEqual(mouths.find([], s.laser, s.roads, []), ({}, [])); s.assertEqual(mouths.spots(folder({}), fwd), [])
 
+class Clear(unittest.TestCase):
+    def test_the_ground_beside_a_ramp_does_not_lie_over_the_freeway(s):
+        """Its corners are 31 m apart: between a freeway and a ramp 7 m higher, 25 m off, it sloped across the outer lanes."""
+        H = np.zeros((9, 9)); H[:, 5:] = 7.; P = np.array([(125. + o, n) for n in np.arange(40, 210, 8.) for o in (-7., 0, 7.)]); Z = np.zeros(len(P)); G = infrastructure.cleared(H, P, Z, 0., 0., 31.25)
+        s.assertGreater(infrastructure.drawn(H, P, 0., 0., 31.25).max(), 1.5); s.assertLess(infrastructure.drawn(G, P, 0., 0., 31.25).max(), .3); s.assertTrue((G <= H + 1e-9).all()); s.assertEqual(G[4, 7], 7.)
+    def test_a_street_beside_it_stays_up(s):
+        """A street 7 m higher, 40 m off, on the ground itself: the corners between go down and those beyond it do not."""
+        H = np.zeros((9, 9)); H[:, 5:] = 7.; n = np.arange(40, 210, 8.); P = np.array([(125. + o, v) for v in n for o in (-7., 0, 7.)]); Q = np.column_stack([np.full(len(n), 172.), n]); G = infrastructure.cleared(H, P, np.zeros(len(P)), 0., 0., 31.25, (Q, np.full(len(Q), 7.)))
+        s.assertLess(infrastructure.drawn(G, P, 0., 0., 31.25).max(), .3); s.assertGreater(infrastructure.drawn(G, Q, 0., 0., 31.25).min(), 3.); s.assertTrue((G <= H + 1e-9).all())
+    def test_a_freeway_that_leaves_the_map(s):
+        H = np.zeros((9, 9)); H[:, 5:] = 7.; P = np.array([(x, 100.) for x in np.arange(-90, 900, 8.)]); G = infrastructure.cleared(H, P, np.zeros(len(P)), 0., 0., 31.25); s.assertEqual(G[0, 8], 7.); s.assertEqual(G[8, 8], 7.); s.assertLess(G[3, 7], .3)
+    def test_ground_that_is_low_enough_stays(s):
+        H = np.random.default_rng(1).uniform(-3, -1, (9, 9)); P = np.array([(125., n) for n in np.arange(40, 210, 8.)]); s.assertTrue((infrastructure.cleared(H, P, np.zeros(len(P)), 0., 0., 31.25) == H).all())
+
+class Changed(unittest.TestCase):
+    def test_a_bank_that_is_gone_since_the_survey_does_not_lift_the_road(s):
+        """A bank 6 m high across a road, taken away after the survey: the road runs on level where it stood, and the ground is not over it."""
+        hump = lambda x, n: 100 + 6 * (np.abs(x) < 30.); roads = [road((-900, 0), (900, 0), cl=0)]; most = []
+        for spec in (CORRIDOR, {**CORRIDOR, 'changed': [{'at': [0, 0], 'r': 60}]}):
+            f = folder(spec); H = infrastructure.ground(land(), f, fwd, Survey(hump), GX, GN, CELL); G = infrastructure.fit(H, f, fwd, Survey(hump), roads, GX, GN, CELL); most.append(float(infrastructure.drawn(G, np.column_stack([np.arange(-50, 50, 2.), np.zeros(50)]), GX, GN, CELL).max()))
+        s.assertGreater(most[0], 103.); s.assertLess(most[1], 100.5)
+
+class Banks(unittest.TestCase):
+    def test_the_banks_of_a_new_bridge_are_unknown_through_short_pieces(s):
+        """The ramp up to it is in two pieces, the first 20 m long: the second kept its old height and held the bridge down."""
+        way = lambda k, *c, br=False: infrastructure.Way(('r', k), LineString(c), 12., br, int(br), 0)
+        W = [way(0, (0, 0), (0, 80), br=True), way(1, (0, 80), (0, 100)), way(2, (0, 100), (0, 400)), way(3, (50, 0), (50, 400))]
+        for w in W: w.z = np.full(len(w.s), 100.)
+        infrastructure.unknown(W, W[0]); s.assertTrue(np.isnan(W[1].z).all()); s.assertTrue(np.isnan(W[2].z[W[2].s < 85]).all()); s.assertTrue(np.isfinite(W[2].z[W[2].s > 95]).all()); s.assertTrue(np.isfinite(W[3].z).all()); s.assertTrue(np.isfinite(W[0].z).all())
+
+class Room(unittest.TestCase):
+    def test_a_flyover_low_over_one_road_still_climbs_over_the_next(s):
+        """Two roads beneath it, 80 m apart, one 4 m higher than the other: the lower one asked for exactly 6.4 m and held it down over the higher."""
+        def ways():
+            W = [infrastructure.Way(('r', 0), LineString([(0, -300), (0, 300)]), 12., True, 1, 0), infrastructure.Way(('r', 1), LineString([(-200, 0), (200, 0)]), 20., False, 0, 0), infrastructure.Way(('r', 2), LineString([(-200, 80), (200, 80)]), 12., False, 0, 0)]
+            for w, z in zip(W, (100., 100., 104.)): w.z = np.full(len(w.s), np.nan if w.br else z); w.ground = np.full(len(w.s), z); w.raised = True; w.low = w.ground
+            return W
+        over = [(0, 300. + v, 1, 200., 6.4) for v in (-24., 0., 24.)] + [(0, 380., 2, 200., 6.4)]; room = lambda W: min(float(np.interp(a, W[0].s, W[0].deck) - np.interp(b, W[k].s, W[k].deck)) for _, a, k, b, _ in over)
+        W = ways(); infrastructure.settle(W, over=over, wide0=20., trust=.45); old = room(W); W = ways(); infrastructure.roomy(W, over); s.assertGreater(room(W), 6.1); s.assertGreater(room(W), old)
+
 if __name__ == '__main__': unittest.main()
