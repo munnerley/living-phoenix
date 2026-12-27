@@ -12,6 +12,7 @@ They are simplified models with approximate details, not surveys. Each was moved
 | [Valley Atlas](#valley-atlas) | 102 buildings, and 17 that newer models have replaced |
 | [Valley Campuses](#valley-campuses) | 108 hospitals and 1,710 schools, colleges and preschools: 12,265 buildings |
 | [Airfields and Malls](#airfields-and-malls) | 19 airfields and 604 malls and shopping centers: 8,665 buildings, and 136 helipads |
+| [Parks and Churches](#parks-and-churches) | 1,501 churches with 2,322 buildings, and the buildings, shelters, playgrounds and courts of 2,499 parks |
 | [Lower Salt River](#lower-salt-river) | 2 dams, the Bush Highway bridge, and shelters and signs at 7 river access points |
 | [River life](#river-life) | 18 moving and still models on and beside the Lower Salt River |
 | [Phoenix Infrastructure](#phoenix-infrastructure) | 7 bridges, 57 light rail and 4 Sky Train stations, the Sky Train track, and 9 other places |
@@ -517,6 +518,16 @@ Airfields, malls, outlet centers and shopping plazas across the Valley, each on 
 - Open-air centers: 132
 - Shopping plazas: 456
 - Helipads: 136, 18 of them on roofs
+
+## Parks and Churches
+
+The churches of the Valley on their real outlines, and what the map lacked in its parks (December 27, 2026). They are listed by city in [PARKS-AND-CHURCHES.md](PARKS-AND-CHURCHES.md), with what was changed and what was left out.
+
+- Churches: 1,501, with 2,322 buildings. For 62 of them another model already stood there and was kept. St Mary’s Basilica has the pack's side windows
+- Park buildings: 3,115
+- Shelters: 3,134, as open roofs on posts
+- Play structures: 1,608, and 2,345 picnic tables
+- Courts and fields: 3,379, of them 422 ball diamonds, placed by aerial photographs
 
 ## Lower Salt River
 

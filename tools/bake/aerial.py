@@ -60,10 +60,10 @@ class Photos:
             if m2.sum() < max(6, n * .3): continue
             l = lum[sl][m2]; c = f[sl][m2][:, :3]; out[k] = np.median(c[l >= np.median(l)], 0)  # the brighter half: the rest lies in shadow, its own or a neighbour's
         return out
-    def fields(s, poly, px=4, least=4000):
-        """The parts of a piece of farmland that looked different, as (polygon, colour), the whole piece first; [] without a photograph."""
+    def cut(s, poly, px):
+        """What lies under an outline, at px metres to a step: the picture (rows from the north, NaN off the photographs), which of it is inside and known, how much is inside, and its western and northern edge; None for too large a piece."""
         x0, n0, x1, n1 = poly.bounds; T = s.tile; x0, n0 = np.floor(x0 / px) * px, np.floor(n0 / px) * px; w, h = int(np.ceil((x1 - x0) / px)) + 1, int(np.ceil((n1 - n0) / px)) + 1
-        if w * h > 4e6: return []
+        if w * h > 4e6: return None
         im = np.full((h, w, 4), np.nan, 'f4'); top = n0 + h * px
         for tx in range(int(x0 // T), int((x0 + w * px) // T) + 1):
             for ty in range(int(n0 // T), int(top // T) + 1):
@@ -72,8 +72,27 @@ class Photos:
                 k = T // px; d = a[:k * px, :k * px].reshape(k, px, k, px, 4).mean((1, 3)) / 255; c0 = int((tx * T - x0) // px); r0 = int((top - (ty + 1) * T) // px)
                 ra, rb, ca, cb = max(r0, 0), min(r0 + k, h), max(c0, 0), min(c0 + k, w)
                 if ra < rb and ca < cb: im[ra:rb, ca:cb] = d[ra - r0:rb - r0, ca - c0:cb - c0]
-        at = Affine(px, 0, x0, 0, -px, top); inside = rasterize([(poly, 1)], out_shape=(h, w), transform=at, dtype='u1').astype(bool); ok = inside & np.isfinite(im[..., 0])
-        if ok.sum() < .9 * inside.sum() or ok.sum() * px * px < least: return []
+        inside = rasterize([(poly, 1)], out_shape=(h, w), transform=Affine(px, 0, x0, 0, -px, top), dtype='u1').astype(bool); return im, inside & np.isfinite(im[..., 0]), inside.sum(), x0, top
+    def bare(s, poly, px=2, least=120):
+        """What is not green of a park or a ball field, as (polygon, colour): earth, sand and gravel, and dead grass. Not what is as narrow as a path, which is drawn as one."""
+        got = s.cut(poly, px)
+        if got is None or not got[1].any(): return []
+        im, ok, all_, x0, top = got
+        if ok.sum() < .9 * all_: return []
+        nd = (im[..., 3] - im[..., 0]) / np.maximum(im[..., 3] + im[..., 0], .05); nd = ndimage.gaussian_filter(np.where(ok, nd, .12), 1.); n = max(4, int(least / px / px)); dry = sieve((nd < .11).astype('u1'), n, mask=ok, connectivity=4).astype(bool) & ok; lum = im[..., :3].mean(-1); out = []
+        if not dry.any(): return []
+        for sh, v in shapes(dry.astype('u1'), mask=dry, connectivity=4, transform=Affine(px, 0, x0, 0, -px, top)):
+            q = shapely.geometry.shape(sh)
+            if q.area < least: continue
+            m = rasterize([(q, 1)], out_shape=ok.shape, transform=Affine(px, 0, x0, 0, -px, top), dtype='u1').astype(bool) & dry; l = lum[m]; rgb = np.median(im[m][l >= np.median(l)][:, :3], 0)  # the brighter half, as the rest may lie in the shade of a tree
+            q = q.buffer(.7 * px).buffer(-1.95 * px).buffer(1.25 * px).simplify(.6 * px); q = shapely.intersection(q if q.is_valid else q.buffer(0), poly); out += [(p, rgb) for p in shapely.get_parts(q) if p.geom_type == 'Polygon' and p.area > least / 2]
+        return out
+    def fields(s, poly, px=4, least=4000):
+        """The parts of a piece of farmland that looked different, as (polygon, colour), the whole piece first; [] without a photograph."""
+        got = s.cut(poly, px)
+        if got is None: return []
+        im, ok, all_, x0, top = got; h, w = ok.shape; at = Affine(px, 0, x0, 0, -px, top)
+        if ok.sum() < .9 * all_ or ok.sum() * px * px < least: return []
         whole = np.median(im[ok][:, :3], 0); out = [(poly, whole)]
         g = np.where(ok[..., None], im, np.append(whole, np.median(im[ok][:, 3]))); g = np.stack([ndimage.median_filter(g[..., b], 5) for b in range(4)], -1)
         ndvi = (g[..., 3] - g[..., 0]) / np.maximum(g[..., 3] + g[..., 0], .05); lum = g[..., :3].mean(-1)

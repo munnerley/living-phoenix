@@ -230,10 +230,11 @@ def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None, road=False):
                 z = hf(v[:, 0], v[:, 1]); mesh.add(np.column_stack([v, np.ceil(z * Q - .01) / Q if road else z, np.zeros(len(v))]), np.tile(at, (len(v), 1)), t)
 @functools.lru_cache(None)
 def fields(k):
-    """What the photographs show of a piece of farmland or grass: its parts, each with its colour as bytes. Always of the whole area, so that tiles agree along their edges."""
-    p, c = AREAS[k]
-    if PHOTOS is None or c != 'grass' or p.area < 4000: return []
-    return [(q, [int(np.clip(round(float(v) * 255), 1, 255)) for v in rgb]) for q, rgb in PHOTOS.fields(p if p.is_valid else p.buffer(0))]
+    """What the photographs show of a piece of farmland or grass: its parts, each with its colour as bytes. Of a park or a ball field: the whole of it, as it is drawn without them, and what in it is bare. Always of the whole area, so that tiles agree along their edges."""
+    p, c = AREAS[k]; ball = k in EARTHEN and k not in FLOORS
+    if PHOTOS is None or not (ball or c == 'park' and p.area > 600 or c == 'grass' and p.area >= 4000): return []
+    p = p if p.is_valid else p.buffer(0); got = PHOTOS.fields(p) if c == 'grass' else [(p, None)] + (PHOTOS.bare(p, 1, 40) if ball else PHOTOS.bare(p))
+    return [(q, None if rgb is None else [int(np.clip(round(float(v) * 255), 1, 255)) for v in rgb]) for q, rgb in got]
 def densify(c, step):
     d = np.hypot(*np.diff(c, axis=0).T); n = np.maximum(1, np.ceil(d / step).astype(int)); out = [c[0]]
     for k in range(len(d)):
@@ -445,9 +446,9 @@ def ground_tile(tx, ty):
             for g, rgb in fields(k) or [(AREAS[k][0], None)]:
                 q = shapely.intersection(g, bx)
                 if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
-                drape(ov_, q, cells, ct, MAT['court' if k in COURTS else c], drawn, rnd=k % 256, rgb=rgb)
-    for g, w, hard in SITES.paint(bx):  # the lines of the fields and courts of a school: 16 is paint on grass, 32 on a court, 48 white on white where they meet
-        for p in clip_lines(g, bx): ribbon(ov_, densify(shapely.get_coordinates(p)[:, :2], 8), w, MAT['paint'], None, 32 if hard else 16, cap=False)
+                drape(ov_, q, cells, ct, MAT[FLOORS.get(k, c) if rgb is None else 'grass'], drawn, rnd=k % 256, rgb=rgb)
+    for g, w, on in SITES.paint(bx):  # the lines of the fields and courts of a school or a park: 16 is paint on grass, 32 on a court, 56 on earth or sand
+        for p in clip_lines(g, bx): ribbon(ov_, densify(shapely.get_coordinates(p)[:, :2], 8), w, MAT['paint'], None, on, cap=False)
     rk = [k for k in rd_tree.query(bx.buffer(20), predicate='intersects')]
     surf = sorted([k for k in rk if not ROADS[k][4]], key=lambda k: (-ROADS[k][1], k))
     def pieces(k, over=0.2):  # a street runs a little into the next tile, or its own sidewalk shows as a hairline across it there: corners are kept to 1/16 m
@@ -542,7 +543,9 @@ def far_tile(tx, ty):
         if AREAS[k][0].area > 4000 and AREAS[k][1] not in ('parking', 'pitch', 'track', 'playground', 'pool') or AREAS[k][0].area > 15000: byc[AREAS[k][1]].append(k)
     for c in area_order:
         for k in byc.get(c, []):
-            for a, rgb in fields(k) or [(AREAS[k][0], None)]: g = a.simplify(8); q = shapely.intersection(g if g.is_valid else g.buffer(0), bx); q = shapely.intersection(q, land); drape(ov_, q, cells, ct, MAT[c], height, rnd=k % 256, rgb=rgb)
+            for a, rgb in fields(k) or [(AREAS[k][0], None)]:
+                if rgb is not None and c != 'grass' and a.area < 2500: continue
+                g = a.simplify(8); q = shapely.intersection(g if g.is_valid else g.buffer(0), bx); q = shapely.intersection(q, land); drape(ov_, q, cells, ct, MAT[c if rgb is None else 'grass'], height, rnd=k % 256, rgb=rgb)
     for k in sorted(rd_tree.query(bx, predicate='intersects'), key=lambda k: -ROADS[k][1]):
         g, cl, mat, w, br, ly, one, nl, _, link, _ = ROADS[k]
         if cl > 4: continue
@@ -673,10 +676,10 @@ if BUSY: log('traffic', *(int((BUSY.basis == b).sum()) for b in (1, 2, 3)), 'roa
 # What lies where streets meet: bare asphalt, kerbs that turn the corners, crosswalks and stop lines, if osm_crossings.py has been run
 MEETS = junctions.Junctions(GEO + '/osm/crossings.pkl', ROADS, {v: k for k, v in MAT.items()}, {k for t, k in PROF if t == 'r'}, [c.paved for c in INFRA.crossings] if INFRA.on else []) if os.path.exists(GEO + '/osm/crossings.pkl') else None
 if MEETS: log('junctions', len(MEETS.groups), 'crosswalks', len(MEETS.lone), 'tapers', len(MEETS.tapers))
-# Hospitals and schools from models (campuses.json), as the landmarks are, but for those that are landmarks themselves or have a station standing in them
-SITES = campuses.Campuses(CITY_DIR, fwd, height, [getattr(m, 'whole', m.solid) for m in MARKS] + [m.solid for m in (INFRA.cuts if INFRA.on else [])] + [p.buffer(5) for p in BELOW + PLAIN]); COURTS = SITES.courts(AREAS)
+# Hospitals, schools, churches and what stands in the parks, from models (campuses.json), as the landmarks are, but for those that are landmarks themselves or have a station standing in them
+SITES = campuses.Campuses(CITY_DIR, fwd, height, [getattr(m, 'whole', m.solid) for m in MARKS] + [m.solid for m in (INFRA.cuts if INFRA.on else [])] + [p.buffer(5) for p in BELOW + PLAIN]); FLOORS, EARTHEN = SITES.floors(AREAS), SITES.earthen(AREAS)
 if FIELD.on: FIELD.roofs(SITES)
-if SITES.on: log('campuses', len({m.site for m in SITES.all}), 'with', len(SITES.all), 'buildings,', len(COURTS), 'courts')
+if SITES.on: log('campuses', len({m.site for m in SITES.all}), 'with', len(SITES.all), 'buildings,', len(FLOORS), 'courts,', len(EARTHEN), 'ball fields')
 def solid(p, z0, sty, most):
     """A measured building as pieces for BMesh.add: its walls in their own material, and its roof in the photograph's colours."""
     got = (o := obb(p)) and surface(LASER, p, o, most, colour=PHOTOS.at if PHOTOS else None, ground=height)

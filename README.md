@@ -38,6 +38,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   it is an average day, not live traffic.
 - **Hospitals and schools:** 108 hospitals and 1,710 schools, colleges and preschools on their real outlines, with their fields and courts
   ([list](cities/phoenix/CAMPUSES.md)).
+- **Parks and churches:** 1,501 churches on their real outlines, and in 2,499 parks the buildings, open shelters, playgrounds, courts and ball diamonds, with
+  lawn and bare ground as the 2025 aerial photographs show them ([list](cities/phoenix/PARKS-AND-CHURCHES.md)).
 - **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers
   ([list](cities/phoenix/AIRFIELDS-AND-MALLS.md)).
 - **Bridges, stations and rocks:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and
@@ -53,7 +55,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 ## Sources
 
-44 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
+45 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
 What each one asks for is in **[DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.md)**.
 What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities/phoenix/SOURCE_ACCESS.md)**.
 

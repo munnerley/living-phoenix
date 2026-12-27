@@ -33,7 +33,7 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 
 | Models | License |
 |---|---|
-| Hospitals and schools (Valley Campuses), airfields and malls (Airfields and Malls) | ODbL 1.0, as the packs state: made from OpenStreetMap and Overture Maps outlines |
+| Hospitals and schools (Valley Campuses), airfields and malls (Airfields and Malls), parks and churches (Parks and Churches) | ODbL 1.0, as the packs state: made from OpenStreetMap and Overture Maps outlines |
 | All the others | None stated in the files. Their positions come from OpenStreetMap and Overture Maps (ODbL) |
 
 ## Live feeds

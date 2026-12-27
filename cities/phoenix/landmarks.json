@@ -227,7 +227,7 @@
   {"name": "Federal Building", "model": "071-federal-building", "at": [33.450885, -112.075593], "turn": 0, "scale": [1, 1, 1], "dress": "brick", "from": [[33.450882, -112.075593]]},
   {"name": "Hyatt Regency Phoenix", "model": "072-hyatt-regency-phoenix", "at": [33.449857, -112.071913], "turn": 0, "scale": [1, 1, 1], "dress": "dorm", "from": [[33.449855, -112.071913]]},
   {"name": "Hilton Garden Inn Phoenix Downtown", "model": "073-hilton-garden-inn-phoenix-downtown", "at": [33.450072, -112.073473], "turn": 0, "scale": [1, 1, 1], "dress": "brick", "from": [[33.450076, -112.073473]]},
-  {"name": "St Mary’s Basilica", "model": "074-st-mary-s-basilica", "at": [33.450754, -112.069396], "turn": 359.3, "scale": [0.794, 1.005, 1.144]},
+  {"name": "St Mary’s Basilica", "model": "074-st-mary-s-basilica", "at": [33.450755, -112.069414], "turn": 0, "scale": [1, 1, 1]},
   {"name": "Sandra Day O’Connor US Courthouse", "model": "075-sandra-day-o-connor-us-courthouse", "at": [33.447677, -112.080438], "turn": 0, "scale": [1, 1, 1], "dress": "tower", "from": [[33.447743, -112.080477]]},
   {"name": "Calvin C Goode Building", "model": "076-calvin-c-goode-building", "at": [33.447854, -112.077091], "turn": 0, "scale": [1, 1, 1], "dress": "brick", "from": [[33.447854, -112.077091]]},
   {"name": "Historic City Hall", "model": "077-historic-city-hall", "at": [33.447709, -112.075769], "turn": 0, "scale": [1, 1, 1], "dress": "heritage", "from": [[33.447674, -112.075756]]},
