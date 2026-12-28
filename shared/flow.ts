@@ -67,6 +67,14 @@ export function tilesOver(w: number, s: number, e: number, n: number, top: numbe
   }
 }
 
+/** A time for which speeds are asked for. It ends by itself and begins again when someone asks, so that a page left open asks for nothing. */
+export class Spell {
+  private end = -Infinity;
+  constructor(private ms: number) {}
+  begin(now: number) { this.end = now + this.ms; }
+  on(now: number) { return now < this.end; }
+}
+
 export const NONE = 255, CLOSED = 254;
 /** A speed as a byte: 0 to 200 for none to free flow, CLOSED, or NONE where nothing is known. */
 export const coded = (l: { r: number; closed: boolean }) => (l.closed ? CLOSED : Math.round(l.r * 200));

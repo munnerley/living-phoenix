@@ -5,7 +5,7 @@
 Unlike a famous building (landmarks.py), most of these are long, repeated or drawn in general terms, so the model is bent to the place and not the place to the
 model. infrastructure.json holds eight lists, each entry with a "name":
   "bridges"       {"model", "line" [[lat, lon], ...] from its south or west end, "width" and "deck" (the model's own, in metres), "level" (the deck, if the survey cannot tell), "tall" (what stands above the deck is part of its height), "fall" (how steeply the road goes down beyond its ends, .04 if not said), "under" (how far up its piers reach, 1.4 below the deck if not said), "ground" (so many metres about its ends the ground is the survey's own)}
-  "interchanges"  {"at", "r", "look" [band, concrete, wall] (the model's colours), "quiet" (no name of its own), "mark" (where its name goes, if not in the middle), "dark" (its freeway has no lamps), "on" (a freeway that is still on its bank where the circle ends is followed for so many metres more, until it is down), "old" (its street bridges are newer than the survey, which does not count for them)}: every raised highway and ramp there takes its height from the laser survey, and is given piers, walls, banks, lamps and signs in the model's manner
+  "interchanges"  {"at", "r", "look" [band, concrete, wall] (the model's colours), "quiet" (no name of its own), "mark" (where its name goes, if not in the middle), "dark" (its freeway has no lamps), "on" (a freeway that is still on its bank where the circle ends is followed for so many metres more, until it is down), "old" (its street bridges are newer than the survey, which does not count for them), "ground" (so many metres about it the ground and the street bridges are the survey's own, as they are wherever there is a "look")}: every raised highway and ramp there takes its height from the laser survey, and is given piers, walls, banks, lamps and signs in the model's manner
   "corridors"     {"line" [[lat, lon], ...], "r"}: a freeway along which the land, and every bridge within r metres, is the survey's own, between its interchanges too
   "changed"       {"at", "r", "new"}: where the land was rebuilt after the survey, which has nothing to say there: the roads are as high as they are before and after, and the bridges so near ("new" metres, else r) are new too
   "mouths"        where a freeway or a ramp goes underground: see mouths.py
@@ -356,7 +356,7 @@ def lamps(ways, height, streets, name=''):
 # ------------------------------------------------------------------ all of it
 def surveyed(spec, fwd):
     """Where the ground is to be the survey's own: a point or a line, and how far about it."""
-    here = lambda at: tuple(float(v) for v in fwd(at[1], at[0])); return [(LineString([here(v) for v in b['line']]), b['r']) for b in spec.get('corridors', [])] + [(Point(here(at)), r) for at, r in [(b['at'], b['r'] + 150) for b in spec.get('interchanges', []) if 'look' in b] + [(e, b['ground']) for b in spec.get('bridges', []) if 'ground' in b for e in (b['line'][0], b['line'][-1])] + [(b['at'], b['ground']) for b in spec.get('places', []) if 'ground' in b]]
+    here = lambda at: tuple(float(v) for v in fwd(at[1], at[0])); return [(LineString([here(v) for v in b['line']]), b['r']) for b in spec.get('corridors', [])] + [(Point(here(at)), r) for at, r in [(b['at'], b['r'] + 150) for b in spec.get('interchanges', []) if 'look' in b] + [(b['at'], b['ground']) for b in spec.get('interchanges', []) if 'ground' in b] + [(e, b['ground']) for b in spec.get('bridges', []) if 'ground' in b for e in (b['line'][0], b['line'][-1])] + [(b['at'], b['ground']) for b in spec.get('places', []) if 'ground' in b]]
 
 class Since:
     """The survey, without the places that were rebuilt after it ("changed")."""
@@ -369,7 +369,7 @@ class Since:
     def touches(s, g): return any(g.distance(Point(a, b)) < n for a, b, _, n in s.gone)
 
 def ground(H, folder, fwd, laser, gx0, gn0, cell):
-    """The heights of the terrain (rows from the south) with the ground about every interchange that has a "look", and the ends of every bridge with a "ground", as the survey has it: a freeway lies in a cutting, and a road climbs to a bridge on a bank, that a map of the whole region smooths away."""
+    """The heights of the terrain (rows from the south) with the ground about every interchange that has a "look" or a "ground", and the ends of every bridge with a "ground", as the survey has it: a freeway lies in a cutting, and a road climbs to a bridge on a bank, that a map of the whole region smooths away."""
     f = os.path.join(folder, 'infrastructure.json')
     if laser is None or not os.path.exists(f): return H
     H = H.copy(); o = np.stack(np.meshgrid(np.arange(-12, 13, 4.), np.arange(-12, 13, 4.)), -1).reshape(-1, 2)
@@ -455,23 +455,27 @@ def fit(H, folder, fwd, laser, roads, gx0, gn0, cell, loose=.3):
     H = H.copy(); H.flat[at] = was + d; mine = np.array([k for k in near if roads[k][1] <= 1 and not roads[k][3] and roads[k][0].length >= 4], int)
     if not len(mine): return H
     P, K, A, Z = beds(roads, laser, tree, mine); m = np.isfinite(Z) & np.isin(K, mine); P, K, A, Z = P[m], K[m], A[m], Z[m]; g = np.array([roads[k][0] for k in K], object); v = shapely.get_coordinates(shapely.line_interpolate_point(g, np.minimum(A + 1, shapely.length(g)))) - shapely.get_coordinates(shapely.line_interpolate_point(g, np.maximum(A - 1, 0))); v /= np.maximum(np.hypot(*v.T), 1e-6)[:, None]; w = np.array([roads[k][2] for k in K])
-    q = np.concatenate([P + np.column_stack([-v[:, 1], v[:, 0]]) * (o * w)[:, None] for o in (-.5, -.25, 0, .25, .5)]); e = beds(roads, laser, tree, [k for k in near if not roads[k][3] and 1 < roads[k][1] <= 7 and roads[k][0].length >= 4]); m = np.isfinite(e[3]); return cleared(H, q, np.tile(Z, 5), gx0, gn0, cell, (e[0][m], e[3][m]))
+    q = np.concatenate([P + np.column_stack([-v[:, 1], v[:, 0]]) * (o * w)[:, None] for o in (-.5, -.25, 0, .25, .5)]); e = beds(roads, laser, tree, [k for k in near if not roads[k][3] and 1 < roads[k][1] <= 7 and roads[k][0].length >= 4]); m = np.isfinite(e[3])
+    most = np.full(H.shape, np.inf); x, n = np.meshgrid(gx0 + np.arange(H.shape[1]) * cell, gn0 + np.arange(H.shape[0]) * cell)
+    for b in spec.get('interchanges', []):
+        if 'ground' in b: a, c = (float(v) for v in fwd(b['at'][1], b['at'][0])); most[np.hypot(x - a, n - c) < b['ground']] = 1.
+    return cleared(H, q, np.tile(Z, 5), gx0, gn0, cell, (e[0][m], e[3][m]), most=most)
 
 def corners(P, gx0, gn0, cell, shape):
     """The three corners of the triangle of ground that each point lies in, and how much each counts there."""
     tall, wide = shape; fx, fn = np.clip((P[:, 0] - gx0) / cell, 0, wide - 1.001), np.clip((P[:, 1] - gn0) / cell, 0, tall - 1.001); i, j = np.floor(fx).astype(int), np.floor(fn).astype(int); a, b = fx - i, fn - j; low = a + b < 1; at = j * wide + i
     return np.column_stack([np.where(low, at, at + wide + 1), at + 1, at + wide]), np.column_stack([np.where(low, 1 - a - b, a + b - 1), np.where(low, a, 1 - b), np.where(low, b, 1 - a)])
 def drawn(H, P, gx0, gn0, cell): at, part = corners(P, gx0, gn0, cell, H.shape); return (H.flat[at] * part).sum(1)
-def cleared(H, P, Z, gx0, gn0, cell, keep=None, rounds=80, least=.05, slack=.2):
-    """The same ground, let down where it would lie over the lanes of a freeway: P are points across them and Z how high the lanes are. Between a freeway and the ramp that climbs beside it, its corners, 31 m apart, make a slope that begins on the outer lanes. The ramp brings its own bank; keep: points and heights of what lies on the ground itself, a street beside the freeway, which stays up wherever both can be had; slack: so much of it over the lanes does not show."""
+def cleared(H, P, Z, gx0, gn0, cell, keep=None, rounds=80, least=.05, slack=.2, most=None):
+    """The same ground, let down where it would lie over the lanes of a freeway: P are points across them and Z how high the lanes are. Between a freeway and the ramp that climbs beside it, its corners, 31 m apart, make a slope that begins on the outer lanes. The ramp brings its own bank; keep: points and heights of what lies on the ground itself, a street beside the freeway, which stays up wherever both can be had; slack: so much of it over the lanes does not show; most: at each corner, how far it may go down below the lanes that lie on it."""
     inside = lambda P: (P[:, 0] > gx0) & (P[:, 1] > gn0) & (P[:, 0] < gx0 + (H.shape[1] - 1) * cell) & (P[:, 1] < gn0 + (H.shape[0] - 1) * cell); m = inside(P); P, Z = P[m], Z[m]  # a freeway goes on past the edge of the map
     if keep is not None: m = inside(keep[0]); keep = keep[0][m], keep[1][m]
-    at, part = corners(P, gx0, gn0, cell, H.shape); was = H.astype(float).ravel(); G = was.copy(); some = (part ** 2).sum(1)
+    at, part = corners(P, gx0, gn0, cell, H.shape); was = H.astype(float).ravel(); G = was.copy(); some = (part ** 2).sum(1); end = np.full(len(G), np.inf); np.minimum.at(end, at.ravel(), np.repeat(Z, 3)); end = np.where(np.isfinite(end), np.minimum(was, end - (np.inf if most is None else most.ravel())), was)
     if keep is not None: on, share = corners(keep[0], gx0, gn0, cell, H.shape); floor = np.minimum((was[on] * share).sum(1), keep[1]) - .1; all_ = (share ** 2).sum(1)
     for n in range(rounds):
         over = (G[at] * part).sum(1) - Z - slack; m = over > least
         if not m.any(): break
-        down = np.zeros(len(G)); np.maximum.at(down, at[m].ravel(), (part[m] * (over[m] / some[m])[:, None]).ravel()); G -= down
+        down = np.zeros(len(G)); np.maximum.at(down, at[m].ravel(), (part[m] * (over[m] / some[m])[:, None]).ravel()); G = np.maximum(G - down, end)
         if keep is None or n > rounds * .7: continue
         short = floor - (G[on] * share).sum(1); m = short > least; up = np.zeros(len(G)); np.maximum.at(up, on[m].ravel(), (share[m] * (short[m] / all_[m])[:, None]).ravel()); G = np.minimum(was, G + up)
     return G.reshape(H.shape).astype(H.dtype)
@@ -494,7 +498,7 @@ class Infrastructure:
         """roads: (line, class, width, bridge, layer) and rails: (line, bridge, passage under a roof, name, service), as the bake has them; roofs: outlines of large buildings."""
         s.fwd, s.height, s.folder, s.pieces, s.boxes, s.instead, s.clear, s.decks, s.kept, s.split, s.planted, s.beds, s.crossings, s.walled = fwd, height, folder, [], [], [], [], {}, {}, {}, [], [], [], {}  # walled: how wide the decks are that have a slab and walls here, so that the bake gives them none (0: as wide as it makes them)
         f = os.path.join(folder, 'infrastructure.json'); s.spec = json.load(open(f, encoding='utf8')) if os.path.exists(f) else {}
-        s.on = bool(s.spec) and laser is not None; s.slabs, s.bare, s.lent = [], [], []  # lent: the names of the interchanges, and where they go; whole crossings on one deck; and, for the bake, where the asphalt of each is bare: (area, height, the streets whose traffic goes over it)
+        s.on = bool(s.spec) and laser is not None; s.slabs, s.bare, s.lent, s.on_deck = [], [], [], set()  # lent: the names of the interchanges, and where they go; whole crossings on one deck; and, for the bake, where the asphalt of each is bare: (area, height, the streets whose traffic goes over it)
         if not s.on: return
         laser = Since(laser, s.spec, fwd); s.laser, s.roads, s.rails = laser, roads, rails; s.rd = shapely.STRtree([r[0] for r in roads]); s.rl = shapely.STRtree([r[0] for r in rails])
         if s.spec.get('bridges'): s.bridges(s.spec['bridges'])
@@ -599,20 +603,29 @@ class Infrastructure:
                     t, h = w.g.project(p), float(s.height(p.x, p.y)) + .05
                     if 3 < t < w.g.length - 3 and np.interp(t, w.s, w.deck) - h < least: out.append((a, t, None, h, gap))
         return out
+    def shared(s, list_, at):
+        """Where an interchange has a "ground": the ramps on the same deck as a street there. They are as high as that deck (plates), and not as the survey has them, which takes the signals above them for the road."""
+        got = set()
+        for b, p in zip(list_, at):
+            if 'ground' not in b: continue
+            near = [int(k) for k in s.rd.query(Point(*p), predicate='dwithin', distance=b['r']) if s.roads[k][3] and s.roads[k][1] <= 7]; go = [k for k in near if s.roads[k][1] > 1]
+            while go:
+                k = go.pop(); more = [o for o in near if s.roads[o][1] <= 1 and o not in got and s.roads[o][4] == s.roads[k][4] and s.roads[o][0].dwithin(s.roads[k][0], .1)]; got.update(more); go += more
+        return got
     def interchanges(s, list_):
         """The heights of all of them are found together, since the ramps of one may run on into the next."""
-        whose = {}; at = [tuple(float(v) for v in s.fwd(b['at'][1], b['at'][0])) for b in list_]
+        whose = {}; at = [tuple(float(v) for v in s.fwd(b['at'][1], b['at'][0])) for b in list_]; shared = s.on_deck = s.shared(list_, at)
         def banked(k, e):  # whether the survey has that end of it well above the land beside it
             g = s.roads[k][0]; c = np.array([g.interpolate(d if e == 0 else g.length - d).coords[0] for d in (0, 8, 16)]); low = s.laser.at(c[:, 0], c[:, 1])[1]; return bool(np.isfinite(low).any() and np.nanmedian(low - s.height(c[:, 0], c[:, 1])) > 1.2)
         for i, b in enumerate(list_):
-            area = Point(*at[i]).buffer(b['r']); got = {int(k) for k in s.rd.query(area, predicate='intersects') if s.roads[k][1] <= 1 and s.roads[k][0].length > 2}; new = set(got)
+            area = Point(*at[i]).buffer(b['r']); got = {int(k) for k in s.rd.query(area, predicate='intersects') if s.roads[k][1] <= 1 and s.roads[k][0].length > 2} - shared; new = set(got)
             while new:  # a viaduct is followed out of the area to where it comes down
-                more = {int(o) for k in new for e in (0, -1) if s.roads[k][3] or ('on' in b and Point(s.roads[k][0].coords[e]).distance(area) < b['on'] and banked(k, e)) for o in s.rd.query(Point(s.roads[k][0].coords[e]).buffer(.8), predicate='intersects') if s.roads[o][1] <= 1 and s.roads[o][0].length > 2} - got; new = {o for o in more if s.roads[o][0].distance(area) < 3000}; got |= new
+                more = {int(o) for k in new for e in (0, -1) if s.roads[k][3] or ('on' in b and Point(s.roads[k][0].coords[e]).distance(area) < b['on'] and banked(k, e)) for o in s.rd.query(Point(s.roads[k][0].coords[e]).buffer(.8), predicate='intersects') if s.roads[o][1] <= 1 and s.roads[o][0].length > 2} - got - shared; new = {o for o in more if s.roads[o][0].distance(area) < 3000}; got |= new
             for k in sorted(got): whose.setdefault(k, i)
         for g, r in ((g, r) for g, r in surveyed(s.spec, s.fwd) if g.geom_type != 'Point'):  # and between them, along a freeway that is followed, what stands on a bank that the land here is too coarse for
             for k in map(int, s.rd.query(g, predicate='dwithin', distance=r / 3)):
                 o = s.roads[k]
-                if o[1] > 1 or o[3] or k in whose or o[0].length < 40: continue
+                if o[1] > 1 or o[3] or k in whose or k in shared or o[0].length < 40: continue
                 p = shapely.get_coordinates(shapely.line_interpolate_point(o[0], np.arange(4, o[0].length - 2, 10.))); low = s.laser.at(p[:, 0], p[:, 1])[1] - s.height(p[:, 0], p[:, 1])
                 if (low > .9).sum() >= 4: m = o[0].interpolate(.5, normalized=True); whose[k] = min(range(len(at)), key=lambda i: math.hypot(at[i][0] - m.x, at[i][1] - m.y))
         ways = [Way(('r', k), r[0], r[2], bool(r[3]), r[4], r[1]) for k in whose for r in [s.roads[k]]]
@@ -636,7 +649,7 @@ class Infrastructure:
             p, h, i = go.pop()
             for k in s.rd.query(Point(p).buffer(.8), predicate='intersects'):
                 k, r = int(k), s.roads[k]
-                if k in up or r[1] > 1 or r[0].length <= 2: continue
+                if k in up or k in shared or r[1] > 1 or r[0].length <= 2: continue
                 v = Way(('r', k), r[0], r[2], bool(r[3]), r[4], r[1]); v.raised = True; v.ground = s.height(v.p[:, 0], v.p[:, 1]); s0 = r[0].project(Point(p)); v.deck = np.maximum(v.ground + .05, h - (.015 if v.br else .03) * np.abs(v.s - s0))
                 if not v.br:  # as the survey has it, if that has the road where it starts from
                     _, _, a, z = beds(s.roads, s.laser, s.rd, [k]); ok = np.isfinite(z)
@@ -665,13 +678,13 @@ class Infrastructure:
 
     def overs(s):
         """The other bridges about here, most of them streets over a freeway, as high as the survey has them: the ground they cross is a cutting, into which an arch of the bake's own would sink."""
-        zone = surveyed(s.spec, s.fwd); got = sorted({int(k) for g, r in zone for k in s.rd.query(g, predicate='dwithin', distance=r) if s.roads[k][3] and s.roads[k][0].length > 2 and ('r', int(k)) not in s.decks})
+        zone = surveyed(s.spec, s.fwd); on = s.on_deck; got = sorted({int(k) for g, r in zone for k in s.rd.query(g, predicate='dwithin', distance=r) if s.roads[k][3] and s.roads[k][0].length > 2 and ('r', int(k)) not in s.decks})
         old = [Point(*(float(v) for v in s.fwd(b['at'][1], b['at'][0]))).buffer(b['r']) for b in s.spec.get('interchanges', []) if b.get('old')]; ends = collections.defaultdict(list); wide = lambda r: r[2] + (2.4 if r[1] in (2, 3, 4, 5) else 0); of, spans, under = {}, [], {}
         for k in got:
             c = shapely.get_coordinates(s.roads[k][0])
             for e, a, b in ((0, c[0], c[1]), (1, c[-1], c[-2])): ends[tuple(np.round(a, 1))].append((k, e, (b - a) / np.hypot(*(b - a))))
         def onward(k, e):  # the piece that carries the same bridge on beyond this end
-            c = shapely.get_coordinates(s.roads[k][0]); a = tuple(np.round(c[-1 if e else 0], 1)); d = next(v for o, f, v in ends[a] if (o, f) == (k, e)); return next(((o, f) for o, f, v in ends[a] if o != k and o not in of and v @ d < -.9 and (s.roads[o][1] > 7) == (s.roads[k][1] > 7)), None)
+            c = shapely.get_coordinates(s.roads[k][0]); a = tuple(np.round(c[-1 if e else 0], 1)); d = next(v for o, f, v in ends[a] if (o, f) == (k, e)); return next(((o, f) for o, f, v in ends[a] if o != k and o not in of and v @ d < -.9 and (s.roads[o][1] > 7) == (s.roads[k][1] > 7) and (o in on) == (k in on)), None)
         for k in got:  # the map cuts a bridge wherever anything about it changes; it is one span to the survey
             if k in of: continue
             of[k] = len(spans); line = shapely.get_coordinates(s.roads[k][0]); mine = [k]
@@ -745,6 +758,12 @@ class Infrastructure:
             if w.cl > 7: continue
             for k in w.of:
                 for c in shapely.get_coordinates(s.roads[k][0]): who[name(c)].add(i)
+        on = s.on_deck; deck_ = shapely.STRtree([w.g for w in spans]) if on else None
+        for i in [i for i, w in enumerate(spans) if on & set(w.of)]:  # where the map has no corner in common for a ramp and what crosses it on the same deck
+            for j in map(int, deck_.query(spans[i].g, predicate='intersects')):
+                if j == i or spans[j].cl > 7 or spans[j].layer != spans[i].layer: continue
+                for p in shapely.get_parts(spans[i].g.intersection(spans[j].g)):
+                    if p.geom_type == 'Point' and not any(math.hypot(c[0] - p.x, c[1] - p.y) < .3 and {i, j} <= q for c, q in who.items()): who[p.x, p.y] |= {i, j}
         head = list(range(len(spans)))
         def top(i):
             while head[i] != i: head[i] = head[head[i]]; i = head[i]
@@ -765,6 +784,8 @@ class Infrastructure:
                     elif not r[3] and r[1] <= 7 and r[0].length >= 4:
                         _, _, a, z = beds(s.roads, s.laser, s.rd, [k]); ok = np.isfinite(z); got += [float(np.interp(t, a[ok], z[ok]))] if ok.any() and np.abs(a[ok] - t).min() < 30 else []
                 if got: known[no[c]] = float(np.median(got))
+            ramp = {no[c] for c in at if all(spans[i].cl <= 1 for i in who[c] & mine)}; level = [z for i, z in known.items() if i not in ramp]
+            if ramp and level: known = {i: z for i, z in known.items() if i not in ramp or abs(z - np.median(level)) < 2.5}  # where a ramp begins, right above the freeway, the survey may have that instead
             if len(known) < 3: continue
             A = np.zeros((len(at), len(at))); along = {}
             for i in own:
@@ -857,6 +878,8 @@ class Infrastructure:
             def high(x, n, on=on, tree=tree, half=half):  # the lanes that run there, the higher if there are two; between them, something between
                 x, n = np.broadcast_arrays(np.asarray(x, float), np.asarray(n, float)); P = shapely.points(x.ravel(), n.ravel()); D = np.array([shapely.distance(w.g, P) for w in on]) - half[:, None]; Z = np.array([np.interp(shapely.line_locate_point(w.g, P), w.s, w.deck) for w in on]); top = np.where(D < .1, Z, -np.inf).max(0); k = 1 / (D.clip(0) + .5) ** 3; return np.where(np.isfinite(top), top, (Z * k).sum(0) / k.sum(0)).reshape(x.shape)
             both = [a.intersection(b) for i, a in enumerate(lanes) for b in lanes[:i] if a.intersects(b)]; bare = shapely.union_all(both, grid_size=.01) if both else Point(0, 0).buffer(0); bare = bare.buffer(-.9).buffer(4.2).buffer(-3.) if both else bare; bare = bare.intersection(shapely.union_all(lanes, grid_size=.01).buffer(.2))
+            whole = bool(s.on_deck & {k for w in flat for k in getattr(w, 'of', ())})  # its ramps are on the deck too
+            if whole: isle = [p for p in shapely.get_parts(solid.difference(paved)) if p.area < 80]; bare = bare.buffer(12).buffer(-12).intersection(shapely.union_all([g.buffer(.2) for g in lanes] + [p.buffer(.6) for p in isle], grid_size=.01))  # where the ramps cross as well it is one plain surface, with no island in the midst of it
             for w in on: w.slab = shapely.union_all([g for g in (w.slab, solid.buffer(-.7, join_style='mitre')) if g is not None])
             if not beside_: s.bare.append((bare, high, [k for w in flat if 2 <= w.cl <= 5 for k in w.of]))
             B = Build(); T = []
@@ -869,6 +892,8 @@ class Infrastructure:
             away = shapely.union_all([paved.buffer(.6), *[g for g in before if g.intersects(solid)]]); before.append(solid.buffer(.6))
             for ring in [r for p in shapely.get_parts(solid) for r in (p.exterior, *p.interiors)]:  # a wall along those of its edges that are new
                 c = shapely.get_coordinates(ring.segmentize(3.)); m = (c[1:] + c[:-1]) / 2; d = c[1:] - c[:-1]; l = np.hypot(*d.T); d = d / np.maximum(l, 1e-6)[:, None]; u = np.column_stack([d[:, 1], -d[:, 0]]); u = np.where(shapely.contains_xy(solid, *(m + u * .05).T)[:, None], -u, u); free = (l > .05) & ~shapely.contains_xy(away, *m.T) & ~s.topped(())(m + u * .6, high(*m.T))
+                if whole:  # a stub of wall by itself, at the tip of a median, would stand in the lanes
+                    run = np.concatenate([[0], np.cumsum(np.diff(free.astype(int)) != 0)]); long = np.bincount(run, l * free); free &= long[run] > 5
                 if not free.any(): continue
                 a, b, u = c[:-1][free], c[1:][free], u[free]; za, zb = high(*a.T)[:, None], high(*b.T)[:, None]; f = lambda q, h: np.hstack([q, h]); I, J = a - u * .42, b - u * .42; B.quads(f(a, za - 1.3), f(b, zb - 1.3), f(b, zb + .9), f(a, za + .9), CONCRETE); B.quads(f(I, za), f(J, zb), f(J, zb + .9), f(I, za + .9), WALL); B.quads(f(I, za + .9), f(J, zb + .9), f(b, zb + .9), f(a, za + .9), CAP)
             s.add(B.piece('')); s.clear.append(solid.buffer(.6))

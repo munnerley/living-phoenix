@@ -19,6 +19,19 @@ def write(path, head, secs):
         b = enc(np.ascontiguousarray(a)); tab[k] = [len(body), int(a.size), a.dtype.str[1:], int(a.shape[-1]) if a.ndim > 1 else 1]; body += b + b'\0' * (-len(b) % 4)
     h = json.dumps({**head, 's': tab}, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
     with open(path + '.gz', 'wb') as f: f.write(gzip.compress(struct.pack('<4sI', b'LBT2', len(h)) + h + body, 9, mtime=0))
+def dec(b, n, t, w):
+    """What enc packed: n numbers of type t, w to a row."""
+    t = np.dtype('<' + t); k = t.itemsize; b = np.frombuffer(b, 'u1', n * k); r = n // w
+    if t == np.uint8: a = np.cumsum(b.reshape(w, r), 1, dtype='u1').T
+    elif t.kind == 'i' and k == 2: v = b.reshape(w, 2, r).astype('i4'); z = v[:, 0] | v[:, 1] << 8; a = np.cumsum((z >> 1) ^ -(z & 1), 1).astype('<i2').T
+    else: v = b.reshape(k, n).astype('u8'); z = sum(v[i] << np.uint64(8 * i) for i in range(k)); a = np.cumsum((z >> np.uint64(1)).astype('i8') ^ -(z & np.uint64(1)).astype('i8')).astype(t)
+    return np.ascontiguousarray(a).reshape((-1, w) if w > 1 else -1)
+def read(f):
+    """The head and the sections of a tile, packed or not."""
+    b = gzip.open(f).read(); n = struct.unpack_from('<I', b, 4)[0]; h = json.loads(b[8:8 + n]); s = {}
+    for k, (o, c, t, w) in h.pop('s').items():
+        a = b[8 + n + o:]; s[k] = dec(a[:c * np.dtype(t).itemsize], c, t, w) if b[:4] == b'LBT2' else np.frombuffer(a, '<' + t, c).reshape((-1, w) if w > 1 else -1)
+    return h, s
 def height(path, a): open(path, 'wb').write(gzip.compress(b'LBH2' + b''.join(enc(np.diff(a.astype('i4'), axis=1, prepend=0).astype('i2').reshape(-1, 1)) for _ in (0,)), 9, mtime=0))
 def convert(f):
     b = gzip.open(f).read()

@@ -33,7 +33,7 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 
 | Models | License |
 |---|---|
-| Hospitals and schools (Valley Campuses), airfields and malls (Airfields and Malls), parks and churches (Parks and Churches) | ODbL 1.0, as the packs state: made from OpenStreetMap and Overture Maps outlines |
+| Hospitals and schools (Valley Campuses), airfields and malls (Airfields and Malls), parks and churches (Parks and Churches), golf courses (Valley Golf, Valley Golf Expansion) | ODbL 1.0, as the packs state: made from OpenStreetMap and Overture Maps outlines |
 | All the others | None stated in the files. Their positions come from OpenStreetMap and Overture Maps (ODbL) |
 
 ## Live feeds
@@ -45,7 +45,7 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (airline routes) | CC0 1.0 |
 | [OurAirports](https://ourairports.com/data/) (airports, runway ends) | Public domain |
 | [Open-Meteo](https://open-meteo.com/) (current weather, wind by the rivers) | CC BY 4.0; the free service is for non-commercial use |
-| National Weather Service (warnings, the Sky Harbor weather station), US Geological Survey (river gauges, earthquakes), NASA JPL (asteroids) | US Government work, public domain. River readings are provisional |
+| National Weather Service (warnings, the Sky Harbor weather station, cloud cover), US Geological Survey (river gauges, earthquakes), NASA JPL (asteroids) | US Government work, public domain. River readings are provisional |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/disclaimer.php), Iowa State University (one recorded NOAA radar picture, shown only by an address with `?trial` in it) | Public domain; credit appreciated |
 | [National Interagency Fire Center](https://data-nifc.opendata.arcgis.com/) (the outline of the 2024 Wildcat Fire, shown only by an address with `?trial` in it) | Public; see [SOURCE_ACCESS.md](SOURCE_ACCESS.md), entry 14 |
 | [iNaturalist](https://www.inaturalist.org/) (wildlife) | Observations carry their observers' licenses. Only facts and links are shown, with photos only where they are free of copyright (CC0) |

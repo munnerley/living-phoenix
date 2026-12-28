@@ -139,7 +139,19 @@
     {"name": "I-17 and Daisy Mountain Drive", "at": [33.840766, -112.144188], "mark": [33.841449, -112.143974], "r": 470, "dark": true},
     {"name": "I-17 and Anthem Way", "at": [33.873398, -112.14666], "mark": [33.87085, -112.146157], "r": 680, "dark": true},
     {"name": "I-17 over New River", "at": [33.903805, -112.146302], "mark": [33.905652, -112.146297], "r": 600, "dark": true},
-    {"name": "I-17 and New River Road", "at": [33.913689, -112.145385], "r": 400, "dark": true}
+    {"name": "I-17 and New River Road", "at": [33.913689, -112.145385], "r": 400, "dark": true},
+    {"name": "SR 51 and Greenway Road", "at": [33.626324, -112.006758], "r": 390, "ground": 540, "quiet": true},
+    {"name": "SR 51 and Bell Road", "at": [33.640669, -112.002918], "r": 390, "ground": 540, "quiet": true},
+    {"name": "Loop 303 and Bell Road", "at": [33.638829, -112.418008], "r": 390, "ground": 540, "quiet": true},
+    {"name": "SR 51 and Cactus Road", "at": [33.597058, -112.009501], "r": 390, "ground": 540, "quiet": true},
+    {"name": "SR 51 and Shea Boulevard", "at": [33.582533, -112.009931], "r": 390, "ground": 540, "quiet": true},
+    {"name": "SR 51 and Glendale Avenue", "at": [33.538327, -112.041584], "r": 390, "ground": 540, "quiet": true},
+    {"name": "Loop 101 and Shea Boulevard", "at": [33.582307, -111.891128], "r": 390, "ground": 540, "quiet": true},
+    {"name": "SR 51 and Union Hills Drive", "at": [33.655140, -112.000111], "r": 390, "ground": 540, "quiet": true},
+    {"name": "Loop 101 and Guadalupe Road", "at": [33.363874, -111.893967], "r": 390, "ground": 540, "quiet": true},
+    {"name": "Loop 101 and Raintree Drive", "at": [33.618300, -111.891354], "r": 390, "ground": 540, "quiet": true},
+    {"name": "Loop 101 and Cactus Road", "at": [33.596517, -111.891526], "r": 390, "ground": 540, "quiet": true},
+    {"name": "SR 51 and Bethany Home Road", "at": [33.523748, -112.043724], "r": 390, "ground": 540, "quiet": true}
   ],
   "crossings": [
     {"name": "Rural Road and University Drive", "at": [33.422028, -111.926325], "stops": [[33.422805, -111.92609], [33.421889, -111.925979], [33.422191, -111.92699]], "arms": [

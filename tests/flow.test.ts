@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOSED, coded, Flow, flowLines, reachOf, tilesOver, type FlowLine } from '../shared/flow.ts';
+import { CLOSED, coded, Flow, flowLines, reachOf, Spell, tilesOver, type FlowLine } from '../shared/flow.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
 import { encode, traffic } from './invented-traffic.ts';
 import { lay, LINK, ONE, RAISED, ribbon, speeds } from '../web/src/live/ribbon.ts';
@@ -46,12 +46,22 @@ describe('the speed on a piece of road', () => {
   it('is never that of the other side of a freeway', () => expect(new Flow([line([500, -15, 0, -15], 0.1)]).at(200, 0, 1, 0, 0, false, false)).toBeNull());
 });
 
+describe('a spell of live traffic', () => {
+  it('ends by itself, and lasts as long again when it is asked for once more', () => {
+    const s = new Spell(300e3); expect(s.on(0)).toBe(false); s.begin(1000); expect([1000, 200e3, 300999].map((t) => s.on(t))).toEqual([true, true, true]); expect(s.on(301000)).toBe(false); expect(s.on(9e6)).toBe(false);
+    s.begin(9e6); expect(s.on(9e6 + 299e3)).toBe(true); expect(s.on(9e6 + 300e3)).toBe(false);
+  });
+});
+
 describe('a ribbon along a road', () => {
   const Q = 16, pts = (p: number[][]) => Int16Array.from(p.flat().map((v) => v * Q));
   const r = ribbon(pts([[0, 0, 0], [200, 8, 0], [200, 8, 100]]), Uint16Array.of(3), Uint8Array.of(0 | ONE, 48, 3), 1000, 2000, 1 / Q, 80);
   it('is as wide as the road, and cut in short pieces', () => {
     expect(r.of.length).toBe(3 + 2); expect(r.kind.length).toBe(6 * 2); expect(r.index.length).toBe(5 * 6); const w = (i: number) => Math.hypot(r.off[i * 3]!, r.off[i * 3 + 2]!) / 256; expect(w(0)).toBeCloseTo(6, 1); expect(w(6)).toBeCloseTo(6 * Math.SQRT2, 1);
     expect([...r.pos.slice(0, 4)]).toEqual([0, 0, 0, -1]); expect(r.off[2]).toBe(-6 * 256); expect(r.off[5]).toBe(6 * 256); // eastward: the right side is south
+  });
+  it('grows wider where the road does, also between two of its points', () => {
+    const q = ribbon(pts([[0, 0, 0], [160, 0, 0], [200, 0, 0]]), Uint16Array.of(3), Uint8Array.of(3, 40, 2), 0, 0, 1 / Q, 80, Uint8Array.of(40, 80, 80)); expect([0, 2, 4, 6].map((i) => Math.abs(q.off[i * 3 + 2]!) / 256)).toEqual([5, 7.5, 10, 10]);
   });
   it('knows where each piece lies in the city', () => { expect(r.seg[0]).toBeCloseTo(1000 + 200 / 6, 0); expect(r.seg[1]).toBeCloseTo(2000, 0); expect([r.seg[2], r.seg[3]]).toEqual([1, 0]); expect([...r.seg.slice(-2)]).toEqual([0, 1]); });
   it('leans as the ground does, but not on a bridge', () => {

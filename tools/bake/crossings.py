@@ -17,6 +17,8 @@ from landmarks import MATT, SIGN
 
 BARE, CARS = 255, 64             # asphalt without lines or traffic; traffic without asphalt (web/src/engine/ground.ts)
 PLAIN, YELLOW, BIKE, TRACK, DASHED, BARS = 0, 1, 2, 3, 4, 8  # kinds of paint, TRACK being a rail let into the road
+LANE, MIDDLE, EDGE = 12, 13, 14  # and the lines of a road that changes its width (lanes.py), each in the middle of a strip as wide as STRIP says, by which the page knows the asphalt beside it
+STRIP = {'street': 1.25, 'avenue': 1.5, 'highway': 1.75}
 NEAR, FAR = 95., 128.            # as measured up to here, and by here as wide as the road runs on
 DARK, POLE, SLAB, SHADE, WOOD, LINE = map(ink, ('2c302d', '7d8781', '42776c', 'b8674a', 'a98a63', 'f3eee2'))
 RED, AMBER, GO, UNLIT = map(ink, ('ff4a35', 'e6a02e', '46d67c', '3a3f3a'))

@@ -60,6 +60,11 @@ export interface City {
    * average day of the counts. The map then shows as many cars on each road as its count makes at that hour.
    */
   traffic?: { weekday: number[]; weekend: number[]; days: [weekday: number, weekend: number]; note?: string };
+  /**
+   * Other colors for rail lines while live traffic is shown, by route: { "B": "#c060ff" }. For a line whose own color is that
+   * of slow traffic or of fast. Without the traffic every line has its own color.
+   */
+  trafficRail?: Record<string, string>;
   /** layers that start on or off here, by their id in web/src/live/layers.ts, whatever the engine does. A visitor's own choice, once made, comes first. */
   layers?: Record<string, boolean>;
   /** false for a place inland: the welcome and About then leave out ferries and the tide */
@@ -163,6 +168,7 @@ export function check(c: any, id: string): City {
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
   if (c.ground !== undefined && c.ground !== 'desert') bad('"ground" is "desert", or left out');
   if (c.layers !== undefined && !(c.layers && typeof c.layers === 'object' && !Array.isArray(c.layers) && Object.values(c.layers).every((v) => typeof v === 'boolean'))) bad('"layers" is a list of layer ids, each true or false');
+  if (c.trafficRail !== undefined && !(c.trafficRail && typeof c.trafficRail === 'object' && !Array.isArray(c.trafficRail) && Object.values(c.trafficRail).every((v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)))) bad('"trafficRail" is a list of rail routes, each with a color such as "#c060ff"');
   if (c.coast !== undefined && c.coast !== false) bad('"coast" is false, or left out');
   const tr = c.traffic, day = (v: any) => Array.isArray(v) && v.length === 24 && v.every((x: unknown) => num(x, 0, 1)) && Math.abs(v.reduce((s: number, x: number) => s + x, 0) - 1) < 0.01;
   if (tr !== undefined && !(day(tr?.weekday) && day(tr?.weekend) && Array.isArray(tr.days) && tr.days.length === 2 && tr.days.every((x: unknown) => num(x, 0, 3)))) bad('"traffic" needs "weekday" and "weekend", 24 parts of a day that add up to 1, and "days", two numbers');

@@ -74,7 +74,7 @@ class Photos:
                 if ra < rb and ca < cb: im[ra:rb, ca:cb] = d[ra - r0:rb - r0, ca - c0:cb - c0]
         inside = rasterize([(poly, 1)], out_shape=(h, w), transform=Affine(px, 0, x0, 0, -px, top), dtype='u1').astype(bool); return im, inside & np.isfinite(im[..., 0]), inside.sum(), x0, top
     def bare(s, poly, px=2, least=120, survey=None):
-        """What is not green of a park or a ball field, as (polygon, colour): earth, sand and gravel, and dead grass. Not what is as narrow as a path, which is drawn as one. With a survey, Heights of roofs.py, the ground under a tree is what is next to it."""
+        """What is not green of a park, a golf course or a ball field, as (polygon, colour): earth, sand and gravel, and dead grass. Not what is as narrow as a path, which is drawn as one. With a survey, Heights of roofs.py, the ground under a tree is what is next to it."""
         got = s.cut(poly, px)
         if got is None or not got[1].any(): return []
         im, ok, all_, x0, top = got
@@ -87,7 +87,8 @@ class Photos:
         for sh, v in shapes(dry.astype('u1'), mask=dry, connectivity=4, transform=Affine(px, 0, x0, 0, -px, top)):
             q = shapely.geometry.shape(sh)
             if q.area < least: continue
-            m = rasterize([(q, 1)], out_shape=ok.shape, transform=Affine(px, 0, x0, 0, -px, top), dtype='u1').astype(bool) & dry; m = m & open_ if (m & open_).any() else m; l = lum[m]; rgb = np.median(im[m][l >= np.median(l)][:, :3], 0)  # the brighter half, as the rest may lie in the shade of a tree
+            a, b, c, d = q.bounds; at = slice(max(0, int((top - d) // px)), int((top - b) // px) + 1), slice(max(0, int((a - x0) // px)), int((c - x0) // px) + 1); part = dry[at]  # the steps about it alone: a golf course has hundreds of such places
+            m = rasterize([(q, 1)], out_shape=part.shape, transform=Affine(px, 0, x0 + at[1].start * px, 0, -px, top - at[0].start * px), dtype='u1').astype(bool) & part; m = m & open_[at] if (m & open_[at]).any() else m; l = lum[at][m]; rgb = np.median(im[at][m][l >= np.median(l)][:, :3], 0)  # the brighter half, as the rest may lie in the shade of a tree
             q = q.buffer(.7 * px).buffer(-1.95 * px).buffer(1.25 * px).simplify(.6 * px); q = shapely.intersection(q if q.is_valid else q.buffer(0), poly); out += [(p, rgb) for p in shapely.get_parts(q) if p.geom_type == 'Polygon' and p.area > least / 2]
         return out
     def open(s, ok, x0, top, px, survey):

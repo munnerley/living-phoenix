@@ -47,6 +47,10 @@ tiles). Boston has its own (`cities/boston/bake.sh`), described here, which adds
 3. `bake` emits tiles, 18 processes, 5 minutes:
    - `g` ground 1 km: land cut to the true coast and terrain grid, land use, sidewalks, roads, rail; bridges follow LiDAR deck heights
    - `b` buildings, full meshes with names; `m` simplified; `l` 4 km far; `f` 4 km far ground; `t` trees (LiDAR canopy maxima) and street lamps
+   - before any road is drawn, `lanes` lays the two halves of a divided road side by side from the point where they part, and lets a road that gains or
+     loses lanes do so over 30 to 80 m; `lanes_test` checks it. The cars, the traffic lines in `w/` and the lamps go by the same lines and widths
+   - `golf` paints the greens, tees, bunkers and fairways of the courses in `golf.json` on that ground, the lowest first, and keeps trees off the greens; their flags are packed
+     with the models in `campuses/`; `golf_test` checks it
    - where streets meet, in cities whose `bake.json` asks for it, `junctions` ends the lane lines, turns the kerbs round the corners and paints
      the crosswalks, stop lines and turn arrows that `osm_crossings` found in the OSM extract; `junctions_test` checks it on made-up streets
 4. `shore` (distance to land) and `shapes` (rail and bus lines with tunnels and viaducts).

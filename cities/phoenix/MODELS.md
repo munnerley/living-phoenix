@@ -13,6 +13,7 @@ They are simplified models with approximate details, not surveys. Each was moved
 | [Valley Campuses](#valley-campuses) | 108 hospitals and 1,710 schools, colleges and preschools: 12,265 buildings |
 | [Airfields and Malls](#airfields-and-malls) | 19 airfields and 604 malls and shopping centers: 8,665 buildings, and 136 helipads |
 | [Parks and Churches](#parks-and-churches) | 1,501 churches with 2,322 buildings, and the buildings, shelters, playgrounds and courts of 2,499 parks |
+| [Valley Golf](#valley-golf) | 207 golf courses, with 2,301 flags |
 | [Lower Salt River](#lower-salt-river) | 2 dams, the Bush Highway bridge, and shelters and signs at 7 river access points |
 | [River life](#river-life) | 18 moving and still models on and beside the Lower Salt River |
 | [Phoenix Infrastructure](#phoenix-infrastructure) | 7 bridges, 57 light rail and 4 Sky Train stations, the Sky Train track, and 9 other places |
@@ -530,6 +531,15 @@ The churches of the Valley on their real outlines, and what the map lacked in it
 - Shelters: 3,134, as open roofs on posts
 - Play structures: 1,608, and 2,345 picnic tables
 - Courts and fields: 3,379, of them 422 ball diamonds, placed by aerial photographs
+
+## Valley Golf
+
+The golf courses of the Valley, from two packs, Valley Golf and Valley Golf Expansion (December 28, 2026). They are listed by city in [GOLF.md](GOLF.md), with what was changed and what was left out.
+
+- Courses: 207, of them 2 closed and drawn dry
+- Flags: 2,301, on 138 courses, each with the number of its hole where the maps have it
+- Greens, tees, bunkers, fairways and rough: 20,992 pieces, drawn on the map's own ground
+- 30 courses of the expansion lie outside this map and are not drawn
 
 ## Lower Salt River
 

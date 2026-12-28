@@ -12,28 +12,30 @@ from codec import write
 Q = 16.                       # places are kept to 1/16 m, from the middle of the square and, in height, from its lowest road
 SZ = 4000                     # the side of a square
 STEP = 10.                    # how closely the ground beneath a road is felt
-FLAT, NEAR = .12, .10         # how far a line may leave the road it stands for: in height, and to its side
+FLAT, NEAR, WIDE = .12, .10, .25  # how far a line may leave the road it stands for: in height, to its side, and in how wide it is
 CLASSES = 6                   # motorway, trunk, primary, secondary, tertiary, street: what carries traffic
 MAIN = 5                      # those before a neighbourhood street
 ONE, LINK, RAISED = 8, 16, 32  # beside the class, in one byte
 
 def thin(c, side, high):
-    """Which points of a line in space to keep so that it leaves the others by no more than this to the side and in height (Douglas and Peucker's way)."""
+    """Which points of a line in space to keep so that it leaves the others by no more than this to the side and in height (Douglas and Peucker's way). A fourth column is its width."""
     keep = np.zeros(len(c), bool); keep[[0, -1]] = True; todo = [(0, len(c) - 1)]
     while todo:
         a, b = todo.pop()
         if b - a < 2: continue
         d = c[b, :2] - c[a, :2]; l = np.hypot(*d); v = c[a + 1:b] - c[a]
         t = np.clip((v[:, :2] @ d) / (l * l), 0, 1) if l > 1e-6 else np.zeros(b - a - 1)
-        off = np.maximum(np.hypot(*(v[:, :2] - t[:, None] * d).T) / side, np.abs(v[:, 2] - t * (c[b, 2] - c[a, 2])) / high); i = int(off.argmax())
+        off = np.maximum(np.hypot(*(v[:, :2] - t[:, None] * d).T) / side, np.abs(v[:, 2] - t * (c[b, 2] - c[a, 2])) / high)
+        if c.shape[1] > 3: off = np.maximum(off, np.abs(v[:, 3] - t * (c[b, 3] - c[a, 3])) / WIDE)
+        i = int(off.argmax())
         if off[i] > 1: keep[a + 1 + i] = True; todo += [(a, a + 1 + i), (a + 1 + i, b)]
     return keep
 
-def line(g, prof, height):
-    """A road as points in space. prof: its (measure, points, heights) where it is raised, else it lies on the ground."""
-    if prof is not None: s, p, z = prof; return np.column_stack([np.asarray(p, float)[:, :2], np.asarray(z, float) + .05])
+def line(g, prof, height, width=None):
+    """A road as points in space. prof: its (measure, points, heights) where it is raised, else it lies on the ground. width: how wide it is at such measures, as a fourth column."""
+    if prof is not None: s, p, z = prof; c = np.column_stack([np.asarray(p, float)[:, :2], np.asarray(z, float) + .05]); return c if width is None else np.column_stack([c, np.broadcast_to(width(np.asarray(s, float)), len(c))])
     n = max(1, int(math.ceil(g.length / STEP))); own = shapely.line_locate_point(g, shapely.points(shapely.get_coordinates(g)[:, :2]))
-    p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.unique(np.r_[np.linspace(0, g.length, n + 1), own].round(2)))); return np.column_stack([p, height(p[:, 0], p[:, 1])])
+    m = np.unique(np.r_[np.linspace(0, g.length, n + 1), own].round(2)); p = shapely.get_coordinates(shapely.line_interpolate_point(g, m)); c = np.column_stack([p, height(p[:, 0], p[:, 1])]); return c if width is None else np.column_stack([c, np.broadcast_to(width(m), len(c))])
 
 def cut(c, size):
     """A line in the pieces that lie in one square each: {(x, y): [points]}. A point where it crosses from one to the next belongs to both."""
@@ -50,12 +52,24 @@ def cut(c, size):
         if i == len(m) or (m[i] != m[start]).any(): out[tuple(int(v) for v in m[start])].append(P[start:i + 1]); start = i
     return out
 
+def outside(c, area):
+    """What of a line in space lies outside an area, in pieces."""
+    if area is None or area.is_empty: return [c]
+    g = shapely.LineString(c[:, :2]); m = np.r_[0., np.cumsum(np.hypot(*np.diff(c[:, :2], axis=0).T))]; out = []
+    if not g.intersects(area): return [c]
+    for p in shapely.get_parts(g.difference(area)):
+        if p.length < 1: continue
+        a, b = sorted(float(g.project(shapely.Point(p.coords[e]))) for e in (0, -1)); t = np.r_[a, m[(m > a + .05) & (m < b - .05)], b]; out.append(np.column_stack([np.interp(t, m, v) for v in c.T]))
+    return out
+
 def sections(rows, x0, n0, base, cap=''):
-    """rows: (points, flags, width, lanes). For the codec: the points, and for each line how many it has and what it is."""
+    """rows: (points, flags, width, lanes). For the codec: the points, and for each line how many it has and what it is; and, if any of them grows wider or narrower, the width at every point."""
     if not rows: return {}
     c = np.concatenate([r[0] for r in rows]); p = np.column_stack([c[:, 0] - x0, c[:, 2] - base, -(c[:, 1] - n0)]) * Q
     n = np.array([len(r[0]) for r in rows], 'u2'); a = np.array([[r[1], min(255, round(r[2] * 4)), min(255, r[3])] for r in rows], 'u1')
-    return {cap + 'p': np.clip(np.round(p), -32767, 32767).astype('i2'), cap + 'n': n, cap + 'a': a}
+    out = {cap + 'p': np.clip(np.round(p), -32767, 32767).astype('i2'), cap + 'n': n, cap + 'a': a}
+    if c.shape[1] > 3 and any(np.ptp(r[0][:, 3]) > .1 for r in rows): out[cap + 'w'] = np.clip(np.round(c[:, 3] * 4), 0, 255).astype('u1')
+    return out
 
 ROUTE = [(re.compile(r'^I[ -]?(\d+)$'), 'i'), (re.compile(r'^US[ -]?(\d+)$'), 'us'), (re.compile(r'^(?:AZ|SR|LOOP)[ -]?(\d+) Loop$', re.I), 'loop'), (re.compile(r'^(?:AZ|SR)[ -]?(\d+)$'), 'sr')]
 def routes(ref):
@@ -94,16 +108,17 @@ def signs(roads, refs):
         for q in spaced(items, {1: 1600, 2: 1500, 3: 1300}.get(cl, 1000)): put(('st', name), q, {1: 3.2, 2: 2.6, 3: 2.2}.get(cl, 1.1))
     return out
 
-def bake(out, roads, refs, prof, height, limit, log=print):
-    """Write them all. roads, prof and height as bake.py has them, refs the route numbers beside them, limit the bounds of the city."""
+def bake(out, roads, refs, prof, height, limit, log=print, width=None, without={}):
+    """Write them all. roads, prof and height as bake.py has them, refs the route numbers beside them, limit the bounds of the city, width(k, measures) how wide a road is along its way (lanes.py), without: areas that the line of a road leaves out."""
     os.makedirs(f'{out}/w', exist_ok=True); near, far = collections.defaultdict(lambda: ([], [])), []
     for k, r in enumerate(roads):
         g, cl, w, one, n, link = r[0], r[1], r[3], r[6], r[7], r[9]
         if cl >= CLASSES or g.length < 1: continue
-        p = prof.get(('r', k)); c = line(g, p, height); info = cl | (ONE if one else 0) | (LINK if link else 0) | (RAISED if p is not None else 0)
+        p = prof.get(('r', k)); c = line(g, p, height, (lambda m, k=k: width(k, m)) if width else None); info = cl | (ONE if one else 0) | (LINK if link else 0) | (RAISED if p is not None else 0)
         if len(c) < 2: continue
-        for t, parts in cut(c[thin(c, NEAR, FLAT)], SZ).items(): near[t][cl >= MAIN] .extend((q, info, w, n) for q in parts)
-        if cl <= 3 and g.length > 12: far.append((c[thin(c, 6., 4.)], info, w, n))
+        for v in outside(c, without.get(k)):
+            for t, parts in cut(v[thin(v, NEAR, FLAT)], SZ).items(): near[t][cl >= MAIN].extend((q, info, w, n) for q in parts)
+        if cl <= 3 and g.length > 12: far.append((c[thin(c[:, :3], 6., 4.), :3], info, w, n))
     x0, y0, x1, y1 = limit; keep = []; tot = collections.Counter()
     for (tx, ty), (main, small) in sorted(near.items()):
         if not (x0 < (tx + 1) * SZ and tx * SZ < x1 and y0 < (ty + 1) * SZ and ty * SZ < y1): continue

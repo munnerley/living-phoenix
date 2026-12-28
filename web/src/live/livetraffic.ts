@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { tilesOver } from '../../../shared/flow.ts';
+import { Spell, tilesOver } from '../../../shared/flow.ts';
 import { toLat, toLon } from '../../../shared/geo.ts';
 import type { Engine } from '../engine/engine.ts';
 import { COMMON_FRAG, COMMON_VERT, U } from '../engine/env.ts';
@@ -13,15 +13,16 @@ import { lay } from './ribbon.ts';
  * Live traffic: how fast the traffic moves, as colors along our own roads, bridges and ramps.
  *
  * The speeds are TomTom's (Traffic Flow, vector tiles). Each visitor's browser asks TomTom itself, for the few tiles in view
- * and every two minutes while they are looked at; nothing is kept beyond that and nothing passes through our server, which
+ * and every two minutes, for five minutes; then it stops until the visitor presses Refresh, so that a page left open does not
+ * use up the free tiles. Nothing is kept beyond the view and nothing passes through our server, which
  * only hands out the key (TOMTOM_BROWSER_KEY) and says whose service it is. Without a key, or without the lines of the roads
  * (city/w, from tools/bake/roadlines.py), there is no such layer. Speeds are of now, so none are shown while the past is.
  */
 interface Settings { key: string; base: string; /** the speeds are invented, by tools/sample-traffic.ts */ sample?: boolean }
 interface Square { mesh?: THREE.Mesh; used: number; failed?: number }
 
-/** how often the speeds are asked for again; how long the view must rest before new ones are; the most tiles at a time; how long to wait after a refusal */
-const EVERY = 120e3, REST = 600, MOST = 12, SULK = 600e3;
+/** how often the speeds are asked for again; how long the view must rest before new ones are; the most tiles at a time; how long to wait after a refusal; for how long speeds are asked for before a visitor has to ask again */
+const SPELL = 300e3, EVERY = 120e3, REST = 600, MOST = 12, SULK = 600e3;
 /** metres per pixel from which the simplified roads of the whole city do, and up to which neighbourhood streets are shown */
 const FAR = 6, STREETS = 1.2;
 /** what TomTom asks an app to say of its data, for About */
@@ -56,8 +57,8 @@ void main(){
 }`;
 
 export class LiveTraffic {
-  group = new THREE.Group(); ready = false; /** when the speeds in view arrived, and what is wrong if they did not */ at = 0; trouble = ''; stats = { asked: 0, lines: 0, known: 0, pieces: 0 };
-  private set!: Settings; private v = ''; private has = new Set<string>(); private size = 4000; private worker!: Worker; private squares = new Map<string, Square>(); private tick = 0; private view = ''; private since = 0; private asked = ''; private got = new Map<string, number>(); private busy = false; private quiet = 0; private box!: HTMLElement; private words = '';
+  group = new THREE.Group(); ready = false; /** told when the traffic comes into view, or goes */ onShow: (on: boolean) => void = () => {}; /** when the speeds in view arrived, and what is wrong if they did not */ at = 0; trouble = ''; stats = { asked: 0, lines: 0, known: 0, pieces: 0 };
+  private set!: Settings; private v = ''; private has = new Set<string>(); private size = 4000; private worker!: Worker; private squares = new Map<string, Square>(); private tick = 0; private view = ''; private since = 0; private asked = ''; private got = new Map<string, number>(); private busy = false; private quiet = 0; private box!: HTMLElement; private button!: HTMLElement; private words = ''; private spell = new Spell(SPELL); private shown = false; private fresh = false;
   private u = { uNear: { value: 1e9 }, uRise: { value: 6 } }; private near: THREE.ShaderMaterial; private far: THREE.ShaderMaterial;
   constructor(private en: Engine, private clock: Pick<Clock, 'isLive'>) {
     // drawn after the roads and the decks and before what stands on them, so it is blended by hand: what three.js calls transparent comes last of all
@@ -77,15 +78,18 @@ export class LiveTraffic {
     addLayer({ id: 'flow', name: 'Live traffic', group: 'Streets', on: true, icon: 'car', color: '#2f9a55', far: 99, note: this.set.sample ? 'sample speeds, not real' : 'speeds from TomTom' }, 'roads');
     this.worker = new Worker(new URL('./flow.worker.ts', import.meta.url), { type: 'module' }); this.worker.onmessage = (e: MessageEvent<Told>) => this.told(e.data);
     const sw = (c: string, t: string) => h('li', {}, h('i', { style: `background:${c}` }), t);
-    this.box = h('div', { id: 'flowkey', hidden: true }, h('ul', {}, sw('#3f9e5b', 'Fast'), sw('#f0a92e', 'Slowing'), sw('#d8452f', 'Slow'), sw('#a3202f', 'Stopped'), sw('repeating-linear-gradient(115deg,#f2eee5 0 2px,#4a0f16 2px 5px)', 'Closed')), h('p', {})); root.append(this.box);
+    this.box = h('div', { id: 'flowkey', hidden: true }, h('ul', {}, sw('#3f9e5b', 'Fast'), sw('#f0a92e', 'Slowing'), sw('#d8452f', 'Slow'), sw('#a3202f', 'Stopped'), sw('repeating-linear-gradient(115deg,#f2eee5 0 2px,#4a0f16 2px 5px)', 'Closed')), h('div', {}, h('p', {}), (this.button = h('button', { hidden: true, title: 'Show live speeds for another 5 minutes', 'aria-label': 'Refresh live traffic for another 5 minutes', onclick: () => this.again() }, 'Refresh')))); root.append(this.box);
     this.ready = true; return true;
   }
   private ask(m: Ask, t: Transferable[] = []) { this.worker.postMessage(m, t); }
 
   update() {
-    if (!this.ready) return; const on = layer('flow').on && this.clock.isLive; this.group.visible = on; this.box.hidden = !on; if (!on || document.hidden) return;
-    this.u.uNear.value = this.en.city.nearGround || 1e9; const now = performance.now(); if (now - this.tick < 250) return; this.tick = now; this.plan(now); this.say();
+    if (!this.ready) return; const on = layer('flow').on && this.clock.isLive; this.group.visible = on; this.box.hidden = !on; if (on !== this.shown) { this.shown = on; this.fresh = on; this.onShow(on); } if (!on || document.hidden) return;
+    this.u.uNear.value = this.en.city.nearGround || 1e9; const now = performance.now(); if (now - this.tick < 250) return; this.tick = now; if (this.fresh) { this.fresh = false; this.spell.begin(now); } this.plan(now); this.say(now);
   }
+
+  /** Ask for new speeds now, and for five minutes more. */
+  again() { this.got.clear(); this.fresh = true; this.tick = 0; }
 
   /** The ground in view as a box: west, east, north, south, in metres. The sky is not ground: what is far beyond the middle of the view is left out. */
   private seen(): [number, number, number, number] {
@@ -112,7 +116,7 @@ export class LiveTraffic {
     // the speeds: once the view has come to rest, and again every so often
     const T = tilesOver(toLon(box[0]), toLat(box[3]), toLon(box[1]), toLat(box[2]), 14, MOST), view = T.z + ':' + T.list.join(' ');
     if (view !== this.view) { this.view = view; this.since = now; }
-    if (this.busy || now < this.quiet || now - this.since < REST) return; const old = T.list.some(([x, y]) => now - (this.got.get(`${T.z}/${x}/${y}`) ?? -1e9) > EVERY); if (old || view !== this.asked) void this.fetch(T.z, T.list, view, now);
+    if (!this.spell.on(now) || this.busy || now < this.quiet || now - this.since < REST) return; const old = T.list.some(([x, y]) => now - (this.got.get(`${T.z}/${x}/${y}`) ?? -1e9) > EVERY); if (old || view !== this.asked) void this.fetch(T.z, T.list, view, now);
   }
 
   private async fetch(z: number, list: [number, number][], view: string, now: number) {
@@ -140,8 +144,9 @@ export class LiveTraffic {
     const o = new THREE.Mesh(g, m.key === 'far' ? this.far : this.near); o.position.set(m.cx, m.base, m.cz); o.scale.set(m.unit, m.key === 'far' ? 1 : m.unit, m.unit); o.frustumCulled = false; o.renderOrder = 6.5; o.matrixAutoUpdate = false; o.updateMatrix(); o.updateMatrixWorld(true); s.mesh = o; this.group.add(o);
   }
 
-  private say() {
-    const t = this.trouble || (this.set.sample ? 'Sample speeds, not real traffic' : this.at ? `Live traffic, ${fTime(this.at)}` : 'Asking for live traffic'), w = t + (this.set.sample ? '' : ' · © TomTom, © OpenStreetMap');
+  private say(now: number) {
+    const rest = !this.spell.on(now); this.button.hidden = !rest;
+    const t = rest ? (this.set.sample ? 'Sample speeds, paused' : this.at ? `Paused, speeds from ${fTime(this.at)}` : 'Paused') : this.trouble || (this.set.sample ? 'Sample speeds, not real traffic' : this.at ? `Live traffic, ${fTime(this.at)}` : 'Asking for live traffic'), w = t + (this.set.sample ? '' : ' · © TomTom, © OpenStreetMap');
     if (w !== this.words) { this.words = w; this.box.querySelector('p')!.textContent = w; this.box.classList.toggle('sample', !!this.set.sample); }
   }
 }

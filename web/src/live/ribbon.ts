@@ -13,22 +13,22 @@ export interface Ribbon {
   /** of each piece: the middle in metres of the city's frame, and its direction */ seg: Float32Array; /** its road's kind */ of: Uint8Array; /** its first pair of points; the next pair is its end */ at: Uint32Array;
 }
 
-/** p: x, y, z, ... of all lines; n: how many points each has; a: its kind, its width in quarter metres, its lanes. */
-export function ribbon(p: Int16Array, n: Uint16Array, a: Uint8Array, cx: number, cz: number, unit: number, step: number): Ribbon {
+/** p: x, y, z, ... of all lines; n: how many points each has; a: its kind, its width in quarter metres, its lanes; w: the width at each point, where roads grow wider or narrower along their way. */
+export function ribbon(p: Int16Array, n: Uint16Array, a: Uint8Array, cx: number, cz: number, unit: number, step: number, w?: Uint8Array): Ribbon {
   const pos: number[] = [], off: number[] = [], kind: number[] = [], index: number[] = [], seg: number[] = [], of: number[] = [], at: number[] = [];
   for (let j = 0, from = 0; j < n.length; from += n[j++]!) {
-    const k = a[j * 3]!, half = a[j * 3 + 1]! / 8, L: number[][] = [];
+    const k = a[j * 3]!, L: number[][] = [];
     for (let i = from; i < from + n[j]!; i++) {
-      const q = [p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!], b = L[L.length - 1]; if (!b) { L.push(q); continue; }
+      const q = [p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!, w ? w[i]! : a[j * 3 + 1]!], b = L[L.length - 1]; if (!b) { L.push(q); continue; }
       const d = Math.hypot(q[0]! - b[0]!, q[2]! - b[2]!) * unit; if (d < 0.2) continue;
-      const m = Math.ceil(d / step); for (let s = 1; s <= m; s++) L.push(s === m ? q : [0, 1, 2].map((c) => Math.round(b[c]! + ((q[c]! - b[c]!) * s) / m)));
+      const m = Math.ceil(d / step); for (let s = 1; s <= m; s++) L.push(s === m ? q : q.map((v, c) => { const u = b[c]! + ((v - b[c]!) * s) / m; return c < 3 ? Math.round(u) : u; }));
     }
     if (L.length < 2) continue;
     const D = L.slice(1).map((q, i) => { const x = q[0]! - L[i]![0]!, z = q[2]! - L[i]![2]!, d = Math.hypot(x, z) || 1; return [x / d, z / d] as const; });
     for (let i = 0; i < L.length; i++) {
       const q = L[i]!, u = D[Math.max(0, i - 1)]!, v = D[Math.min(D.length - 1, i)]!; let nx = -(u[1] + v[1]), nz = u[0] + v[0]; const d = Math.hypot(nx, nz);
-      if (d < 0.2) { nx = -v[1]; nz = v[0]; } else { nx /= d; nz /= d; } const w = half / Math.max(0.6, nx * -v[1] + nz * v[0]), first = pos.length / 4; // at a bend the edges meet a little further out
-      for (const side of [-1, 1]) { pos.push(q[0]!, q[1]!, q[2]!, side); off.push(Math.round(nx * w * side * 256), 0, Math.round(nz * w * side * 256)); kind.push(k); }
+      if (d < 0.2) { nx = -v[1]; nz = v[0]; } else { nx /= d; nz /= d; } const out = q[3]! / 8 / Math.max(0.6, nx * -v[1] + nz * v[0]), first = pos.length / 4; // at a bend the edges meet a little further out
+      for (const side of [-1, 1]) { pos.push(q[0]!, q[1]!, q[2]!, side); off.push(Math.round(nx * out * side * 256), 0, Math.round(nz * out * side * 256)); kind.push(k); }
       if (i < D.length) { const b = L[i + 1]!; index.push(first, first + 2, first + 1, first + 1, first + 2, first + 3); seg.push(cx + ((q[0]! + b[0]!) / 2) * unit, cz + ((q[2]! + b[2]!) / 2) * unit, v[0], v[1]); of.push(k); at.push(first); }
     }
   }

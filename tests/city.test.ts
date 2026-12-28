@@ -94,6 +94,10 @@ describe('files', () => {
     const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (layers: unknown) => { try { check({ ...base, layers }, 'seattle'); return true; } catch { return false; } };
     expect([undefined, {}, { traffic: false }, { traffic: 'off' }, ['traffic'], null].map(ok)).toEqual([true, true, true, false, false, false]);
   });
+  it('takes other colors for rail lines beside live traffic', () => {
+    const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (trafficRail: unknown) => { try { check({ ...base, trafficRail }, 'seattle'); return true; } catch { return false; } };
+    expect([undefined, {}, { B: '#c060ff' }].map(ok)).toEqual([true, true, true]); expect([null, [], 'B', { B: 'purple' }, { B: 1 }].map(ok)).toEqual([false, false, false, false, false]);
+  });
   it('dries open country in a desert, and only there', () => {
     const plain = palette(false), dry = palette(true), green = (c: string) => { const n = parseInt(c.slice(1), 16); return ((n >> 8) & 255) > (n >> 16); };
     expect(dry.map(([n]) => n)).toEqual(plain.map(([n]) => n));
@@ -124,8 +128,8 @@ describe('files', () => {
       }
     }
   });
-  it('lists hospitals, schools, airfields, malls, churches and parks that have a model and a place inside the city', () => {
-    const file: Record<string, string> = { Hospital: 'hospitals', School: 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', Specialist: 'specialist', Aviation: 'airfields', Retail: 'retail', Church: 'churches', Park: 'parks' };
+  it('lists hospitals, schools, airfields, malls, churches, parks and golf courses that have a model and a place inside the city', () => {
+    const file: Record<string, string> = { Hospital: 'hospitals', School: 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', Specialist: 'specialist', Aviation: 'airfields', Retail: 'retail', Church: 'churches', Park: 'parks', Golf: 'golf' };
     for (const c of readdirSync(join(ROOT, 'cities'))) {
       const dir = join(ROOT, 'cities', c); if (!existsSync(dir + '/campuses.json')) continue; const l = JSON.parse(readFileSync(dir + '/campuses.json', 'utf8')) as any[], b = JSON.parse(readFileSync(dir + '/city.json', 'utf8')).bounds, [w, s, e, n] = Array.isArray(b) ? b : [b.west ?? b.w, b.south ?? b.s, b.east ?? b.e, b.north ?? b.n];
       expect(l.length).toBeGreaterThan(0); expect(new Set(l.map((m) => m.id)).size).toBe(l.length); expect(l.filter((m) => !file[m.kind] || !(m.at[0] > s && m.at[0] < n && m.at[1] > w && m.at[1] < e) || typeof m.name !== 'string' || /[;·]/.test(m.name)).map((m) => m.id)).toEqual([]);
@@ -248,7 +252,7 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('ba
       const f = `${x}_${y}.bin.gz`; let s = seen.get(f); if (s || !have.has(f)) return s ?? new Set<string>(); const z = gunzipSync(readFileSync(`${city}/b/${f}`)), { head } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer), click = new Set(Object.values(head.names ?? {}) as string[]);
       s = new Set<string>((head.marks ?? []).filter((m: any) => m.site).flatMap((m: any) => m.of).filter((n: string) => click.has(n))); seen.set(f, s); return s;
     };
-    const l = (JSON.parse(readFileSync(list, 'utf8')) as any[]).filter((m, i) => m.name && m.stands !== 0 && (m.kind === 'Hospital' || i % 6 === 0)), lost = l.filter((m) => { const x = Math.floor(toX(m.at[1]) / 1000), y = Math.floor(-toZ(m.at[0]) / 1000); for (let r = 0; r <= (m.kind === 'Park' ? 8 : 1); r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) for (const n of names(x + a, y + b)) if (n.includes(m.name) || m.name.includes(n)) return false; return true; });  // the buildings of a mountain park may be far from its middle
+    const l = (JSON.parse(readFileSync(list, 'utf8')) as any[]).filter((m, i) => m.name && m.stands !== 0 && (m.kind === 'Hospital' || i % 6 === 0)), lost = l.filter((m) => { const x = Math.floor(toX(m.at[1]) / 1000), y = Math.floor(-toZ(m.at[0]) / 1000); for (let r = 0; r <= (m.kind === 'Park' || m.kind === 'Golf' ? 8 : 1); r++) for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) if (Math.max(Math.abs(a), Math.abs(b)) === r) for (const n of names(x + a, y + b)) if (n.includes(m.name) || m.name.includes(n)) return false; return true; });  // the buildings of a mountain park may be far from its middle
     expect(lost.map((m) => m.name)).toEqual([]);
   }, 60000);
   it('cuts nothing off where the numbers of a tile end', () => {  // the bake keeps a place as its offset from the tile's middle, in 16 bits: a road or a bridge that reached further was cut off there

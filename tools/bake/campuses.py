@@ -1,4 +1,4 @@
-"""Hospitals, schools, airfields, malls, churches and parks as models, a whole campus at a time, in place of what the bake would make of their footprints.
+"""Hospitals, schools, airfields, malls, churches, parks and the flags of golf courses as models, a whole campus at a time, in place of what the bake would make of their footprints.
 
   campuses.py <folder of the pack>    packs the campuses named in cities/<CITY>/campuses.json into cities/<CITY>/campuses/<kind>.npz
 
@@ -6,14 +6,14 @@ campuses.json lists them, a line to each: {"id", "name", "kind", "city", "at" [l
 which file) and the outlines it was made from (Source/Inputs.jsonl.gz). Here a campus comes apart into its buildings, for each stands on ground of its own,
 and is drawn with the tile it stands in. A model is in metres, x east, y up, z south, its base at zero, with a colour on every corner; only what the file
 itself holds is read. Its fields and courts are not taken as they come, a sheet of colour above the ground: their kind and place are, and the bake paints
-them on the ground, with the lines of the real game. Churches and parks come without such outlines: parks.py finds them, and packs both with what is here."""
+them on the ground, with the lines of the real game. Churches and parks come without such outlines: parks.py finds them, and packs both with what is here. golf.py does the same for the flags of the golf courses."""
 import collections, gzip, json, math, os, struct, sys
 import numpy as np, shapely, mapbox_earcut as earcut
 from shapely.geometry import LineString, Point
 
 Q = 64.                                 # steps to a metre
 GLASS, WALL = 1, 5                      # what a surface is, as web/src/engine/landmarks.ts reads it: a wall here is not lit up at night as a famous one is
-FILES = {'Hospital': 'hospitals', 'School': 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', 'Specialist': 'specialist', 'Aviation': 'airfields', 'Retail': 'retail', 'Church': 'churches', 'Park': 'parks'}  # in this order: a building that two of them have is the first one's
+FILES = {'Hospital': 'hospitals', 'School': 'schools', 'Higher education': 'colleges', 'Early years': 'preschools', 'Specialist': 'specialist', 'Aviation': 'airfields', 'Retail': 'retail', 'Church': 'churches', 'Park': 'parks', 'Golf': 'golf'}  # in this order: a building that two of them have is the first one's
 SOLID = {'Buildings', 'Glazing', 'Trim', 'Equipment', 'Doors'}  # the layers of a model that are its buildings, where the pack says how many triangles each has
 COURTS = {'basketball', 'tennis', 'pickleball', 'volleyball', 'racquetball', 'four square'}  # on a hard floor, not on grass
 FLOORS = {**{k: 'court' for k in COURTS}, 'beach volleyball': 'beach', 'skateboard': 'concourse', 'horseshoes': 'playground', 'boules': 'playground'}  # what the ground of a pitch is made of, where it is not grass
@@ -163,7 +163,7 @@ class Campuses:
             kind_ = os.path.basename(f)[:-4]; d = np.load(f); p, ink, c, made = d['p'], d['ink'], d['c'], d['made']; P.append(p); C.append(np.column_stack([ink[c], made])); ends = np.cumsum(d['n']); X, N = (np.asarray(v, float) for v in fwd(d['at'][:, 0], d['at'][:, 1]))
             had = [m.solid for m in s.all]; twin = shapely.STRtree(had); q = p / Q; w = d['wkb'].tobytes(); o = np.concatenate([[0], np.cumsum(d['outline'][:, 1])]); whole = {int(k): shapely.from_wkb(w[o[i]:o[i + 1]]) for i, (k, _) in enumerate(d['outline'])}
             for k, (name, of, new) in enumerate(zip(d['name'], d['of'], d['new'])):
-                a, b = int(ends[k] - d['n'][k]), int(ends[k]); m = Building(); m.id = str(d['ids'][of]); m.name, m.site, m.new, m.x, m.n, m.run, m.more = str(name), kind_ if kind_ in ('churches', 'parks') else m.id, bool(new), float(X[k]), float(N[k]), (start + a, start + b), []; m.solid = shapely.affinity.translate(ground(q[a:b]), m.x, m.n); m.whole = shapely.affinity.translate(whole[k], m.x, m.n).union(m.solid) if k in whole else m.solid
+                a, b = int(ends[k] - d['n'][k]), int(ends[k]); m = Building(); m.id = str(d['ids'][of]); m.name, m.site, m.new, m.x, m.n, m.run, m.more = str(name), kind_ if kind_ in ('churches', 'parks', 'golf') else m.id, bool(new), float(X[k]), float(N[k]), (start + a, start + b), []; m.solid = shapely.affinity.translate(ground(q[a:b]), m.x, m.n); m.whole = shapely.affinity.translate(whole[k], m.x, m.n).union(m.solid) if k in whole else m.solid
                 if m.solid.is_empty or none is not None and sum(taken[j].intersection(m.solid).area for j in none.query(m.solid, predicate='intersects')) > .02 * m.solid.area: continue
                 if any(had[j].intersection(m.solid).area > .25 * min(had[j].area, m.solid.area) for j in twin.query(m.solid, predicate='intersects')): continue
                 c_ = shapely.get_coordinates(m.solid); m.z = float(height(c_[:, 0], c_[:, 1]).min()); m.top = float(q[a:b, :, 2].max()); m.tile = math.floor(m.x / 1000), math.floor(m.n / 1000); s.all.append(m); s.tiles[m.tile].append(m)
@@ -183,7 +183,7 @@ class Campuses:
                     m.more.append((np.concatenate([t + [x - m.x, n - m.n], np.full((*t.shape[:2], 1), z + up)], -1), np.tile([*c, WALL], (len(t), 1)).astype('u1')))
             m.top = max(m.top, z + max(up for *_, up in shapes)); return True
         return False
-    def named(s, tx, ty): return [(*m.solid.bounds, m.z, m.z + m.top, m.name) for m in s.tiles.get((tx, ty), ()) if m.top > 1.5]  # a picnic table is no building
+    def named(s, tx, ty): return [(*m.solid.buffer(6. if m.site == 'golf' else 0.).bounds, m.z, m.z + m.top, m.name) for m in s.tiles.get((tx, ty), ()) if m.top > 1.5]  # a picnic table is no building, and a click on the green beside it finds the flag
     def floors(s, areas):
         """What these areas [(outline, kind)] are made of where it is not what their kind is: {index: material}, a hard court, or sand."""
         if not s.on or not s.fields: return {}
@@ -207,7 +207,7 @@ class Campuses:
     def marks(s, tx, ty):
         """What stands in a tile, campus by campus, as landmarks.sections takes it."""
         by = collections.defaultdict(list); out = []
-        for m in s.tiles.get((tx, ty), ()): by[m.site].append(m)  # the churches of a tile are one, and what stands in its parks another
+        for m in s.tiles.get((tx, ty), ()): by[m.site].append(m)  # the churches of a tile are one, what stands in its parks another, and its flags
         for site, ms in [(k, q) for k, v in sorted(by.items()) for q in parts(v)]:
             box = np.array([m.solid.bounds for m in ms]); at = np.array([(box[:, 0].min() + box[:, 2].max()) / 2, (box[:, 1].min() + box[:, 3].max()) / 2, min(m.z for m in ms)]); P, C = [], []
             for m in ms: p = s.p[slice(*m.run)] / Q; p[..., 2] = np.where(p[..., 2] < .01, -4., p[..., 2]); P.append(p + np.array([m.x, m.n, m.z]) - at); C.append(s.c[slice(*m.run)]); P += [q + np.array([m.x, m.n, m.z]) - at for q, _ in m.more]; C += [c for _, c in m.more]  # its walls go on into the ground, which falls away from under some of them

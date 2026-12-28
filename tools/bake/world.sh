@@ -20,6 +20,7 @@ i=0; cfg gtfs | while read -r u; do [ -n "$u" ] || continue; get "$u" "$G/misc/g
 [ -s "$G/overture/water.parquet" ] || "$PY" $B/fetch_overture.py "$G/overture"
 [ -s "$G/osm/layers.pkl" ] || "$PY" $B/osm_extract.py "$G/osm/region.osm.pbf" "$G/osm/layers.pkl"
 if grep -q '"junctions": *true' "$C/bake.json"; then [ -s "$G/osm/crossings.pkl" ] || "$PY" $B/osm_crossings.py "$G/osm/region.osm.pbf" "$G/osm/crossings.pkl"; fi
+if [ -s "$C/golf.json" ]; then [ -s "$G/osm/golf.pkl" ] || "$PY" $B/osm_golf.py "$G/osm/region.osm.pbf" "$G/osm/golf.pkl"; fi
 [ -s "$G/ras/dtm10f.npy" ] || "$PY" $B/fill_dtm.py "$G/ras"
 if grep -q '"traffic"' "$C/bake.json"; then [ -s "$G/traffic/counts.json" ] || "$PY" $B/fetch_traffic.py "$G/traffic"; fi
 if grep -q '"trees"' "$C/bake.json"; then [ -s "$G/trees/trees.npy" ] || "$PY" $B/fetch_trees.py "$G/trees"; fi

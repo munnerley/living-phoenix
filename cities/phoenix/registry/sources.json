@@ -48,6 +48,30 @@
   "adapter": "cities/phoenix/adapters/env/alerts.ts"
  },
  {
+  "id": "weather-now",
+  "name": "Current weather, with cloud as reported",
+  "provider": "Open-Meteo + National Weather Service",
+  "category": "weather",
+  "docs": "https://aviationweather.gov/data/api/",
+  "endpoint": "https://aviationweather.gov/api/data/metar?ids=KPHX&format=json",
+  "dataType": "JSON: a model, an airport report and a forecast",
+  "coverage": "Downtown Phoenix; the cloud report is Sky Harbor's",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "Open-Meteo 10000/day; the Weather Service's are not published. Polled every 10 min, the sky cover every 30",
+  "updateFrequency": "Open-Meteo 15 min; the airport report hourly, more often when the weather changes; the sky cover a few times a day",
+  "observedLatency": "0.2 s; the airport report was 17 min old when tested",
+  "license": "US Government work, public domain; Open-Meteo CC BY 4.0, non-commercial free tier",
+  "class": "near-real-time",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-28",
+   "result": "All three answered. Sky Harbor reported few clouds at 12,000 and 27,000 ft and the Weather Service 22%, while the model alone said 95%"
+  },
+  "limitations": "Only the amount of cloud is real: the shapes and places drawn are not. One amount stands for the whole Valley. The airport's instrument sees no higher than 12,000 ft, so unless the report names higher cloud, that comes from a forecast. The rest of the weather is a model.",
+  "adapter": "cities/phoenix/adapters/env/weather.ts"
+ },
+ {
   "id": "nws-observations",
   "name": "Weather station at Sky Harbor",
   "provider": "National Weather Service",
@@ -513,6 +537,29 @@
   "limitations": "Windows, spires, trims, play equipment and picnic tables are illustrative. Names and kinds are as the maps have them: they do not tell who worships in a church today, or whether a park is open to the public. The lawns and ball diamonds of the models did not match the aerial photographs, so both come from the photographs; 66 diamonds could not be made out and are not drawn. The measured church roofs are smoothed to a few planes. Lines are drawn at standard sizes. Up close only: from afar the buildings keep the shape the map gave them."
  },
  {
+  "id": "golf-models",
+  "name": "Models of golf courses",
+  "provider": "Next Lab at Arizona State University (Valley Golf, Valley Golf Expansion), supplied for this map by Dan Munnerley",
+  "category": "geodata",
+  "docs": "https://github.com/munnerley/living-phoenix/blob/main/cities/phoenix/GOLF.md",
+  "endpoint": "cities/phoenix/golf.json",
+  "dataType": "Golf courses with their names, holes, pars and flags; greens, tees, bunkers, fairways and rough from OpenStreetMap",
+  "coverage": "207 courses: 2,831 greens, 7,044 tees, 6,640 bunkers, 2,853 fairways, 1,624 pieces of rough, and 2,301 flags on 138 of the courses",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "none",
+  "updateFrequency": "none",
+  "observedLatency": null,
+  "license": "ODbL 1.0, as the packs state: made from OpenStreetMap and Overture Maps, with USGS laser heights of 2020 and USDA aerial photographs of 2025",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-28",
+   "result": "207 of 237 courses drawn; the other 30 lie outside this map. 69 have no flags, as the maps have no holes for them"
+  },
+  "limitations": "Not a yardage book. Fairway stripes and the size of the flags are illustrative. Names, holes and pars are as the maps have them, and some may be out of date. About 42 courses have no turf in the maps and show only the ground of the aerial photographs. Two former courses are drawn dry. Up close only: from afar the flags are not drawn."
+ },
+ {
   "id": "lower-salt-models",
   "name": "Models of the Lower Salt River",
   "provider": "Next Lab at Arizona State University (Lower Salt River), supplied for this map by Dan Munnerley",
@@ -914,14 +961,14 @@
   "coverage": "Freeways, ramps and main roads of the valley, and some smaller streets",
   "auth": "free API key, limited to the site's address, since each visitor's browser uses it",
   "pricing": "free up to 200,000 tiles a month",
-  "rateLimit": "at most 12 tiles for a view, asked for again every 2 minutes while it is looked at",
+  "rateLimit": "at most 12 tiles for a view, asked for again every 2 minutes, for 5 minutes; then not until the visitor presses Refresh",
   "updateFrequency": "minutes",
   "observedLatency": "not measured yet",
   "license": "TomTom terms and conditions; credit TomTom and OpenStreetMap",
   "class": "live",
   "status": "needs-key",
   "tested": null,
-  "limitations": "Not tried with a real key yet: only with invented speeds in the same form. Whether TomTom's terms allow this use has to be settled with TomTom before it is public. Speeds are matched to our own roads by place and direction, so stacked ramps can take each other's. Speeds are not counts of cars.",
+  "limitations": "Tried with real speeds on this computer only, on 28 December 2026. Whether TomTom's terms allow this use has to be settled with TomTom before it is public. Speeds are matched to our own roads by place and direction. Most small streets have none. Speeds are not counts of cars.",
   "adapter": "web/src/live/livetraffic.ts",
   "activation": "TOMTOM_BROWSER_KEY (free from TomTom)"
  }

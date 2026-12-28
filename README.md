@@ -35,7 +35,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Other ASU campuses:** 530 buildings at Polytechnic, Downtown Phoenix, West Valley and SkySong, from the Cronkite School and the Beus Center to
   Fletcher Library and the houses of the Polytechnic campus.
 - **Roads:** street names along the main roads, and the shields of interstates, US routes, state routes and loops.
-- **Live traffic (with a TomTom key):** how fast traffic moves now, as colors along the same roads, bridges and ramps, each direction its own. Without a key in
+- **Live traffic (with a TomTom key):** how fast traffic moves now, as colors along the same roads, bridges and ramps, each direction its own.
+  Speeds are asked for during five minutes, then again when a visitor presses Refresh, so that a page left open does not use up the free tiles. Without a key in
   `.env` there is no such layer. `npx tsx tools/sample-traffic.ts` stands in for TomTom with invented speeds, to try it.
 - **Simulated cars:** off at first; switch them on under Layers. Each road then carries as many as Arizona DOT counted there in 2024, more at rush hour and fewer
   at night and on weekends. It is an average day, not live traffic.
@@ -43,6 +44,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   ([list](cities/phoenix/CAMPUSES.md)).
 - **Parks and churches:** 1,501 churches on their real outlines, and in 2,499 parks the buildings, open shelters, playgrounds, courts and ball diamonds, with
   lawn and bare ground as the 2025 aerial photographs show them ([list](cities/phoenix/PARKS-AND-CHURCHES.md)).
+- **Golf courses:** 207 courses with their greens, tees, bunkers and fairways, and 2,301 flags that tell the hole when clicked
+  ([list](cities/phoenix/GOLF.md)).
 - **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers
   ([list](cities/phoenix/AIRFIELDS-AND-MALLS.md)).
 - **Bridges, stations and rocks:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and
@@ -74,7 +77,7 @@ What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities
 | City and village limits | US Census Bureau and City of Phoenix (CC BY) |
 | Buses and light rail | Valley Metro, published by the [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) |
 | Aircraft | [adsb.lol](https://adsb.lol/) (ODbL), with routes from Virtual Radar Server and airports from OurAirports |
-| Weather and warnings | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and the National Weather Service |
+| Weather and warnings | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and the National Weather Service. The amount of cloud is what Sky Harbor and the Weather Service report; the shapes and places drawn are not real |
 | Rivers and river places | USGS gauges, OpenStreetMap, USDA photographs, the Tonto National Forest and paddling guides |
 | Wildlife, earthquakes, sky | [iNaturalist](https://www.inaturalist.org/), USGS, [CelesTrak](https://celestrak.org/), NASA JPL |
 | 3D models | [Next Lab](https://nextlab.asu.edu) at Arizona State University: [every one is listed](cities/phoenix/MODELS.md) |

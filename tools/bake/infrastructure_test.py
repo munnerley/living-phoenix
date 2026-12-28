@@ -71,6 +71,11 @@ class Joined(unittest.TestCase):
         at = lambda w, c: float(np.interp(w.g.project(c), w.s, w.deck)); gaps = [abs(at(v, c) - at(w, c)) for i, v in enumerate(flat) for w in flat[:i] if (c := v.g.intersection(w.g)).geom_type == 'Point']
         s.assertGreater(len(gaps), 4); s.assertLess(max(gaps), .3); s.assertLess(np.abs(paths[0].deck - at(flat[0], Point(0, 0))).max(), 1.); s.assertEqual(I.over_[2].deck[0], 106)
         for w in flat + paths: s.assertIs(I.decks[w.key][2], w.deck, 'and it is what is drawn')
+    def test_it_is_filled_though_its_ramps_are_no_bridges_of_the_list(s):
+        I = s.deck([[(-45, -45), (5, 40)], [(45, -45), (-5, 40)], [(-45, 45), (5, -40)], [(45, 45), (-5, -40)]]); I.bare, I.clear, I.on_deck, got = [], [], set(), []
+        for w in I.over_ + I.ways: w.slab, w.plate = None, False
+        for w in I.over_: w.of = [w.key[1]]
+        I.joined, I.walks, I.add, I.topped = lambda: None, lambda: [], got.append, lambda but: lambda p, z: np.zeros(len(p), bool); I.fill(); s.assertEqual(len(got), 1); (g, high, on), = I.bare; s.assertEqual(on, [0]); s.assertGreater(g.area, 100)
     def test_a_ramp_that_only_meets_the_street_makes_no_slab(s): s.assertEqual(s.deck([[(-45, 45), (0, 38)]]).slabs, [])
 
 class Aloft(unittest.TestCase):
@@ -149,5 +154,26 @@ class Walks(unittest.TestCase):
         np.savez(os.path.join(d, 'infrastructure', 'w.npz'), p=v, i=np.arange(len(v)).reshape(-1, 3), c=q.C[:, :3], part=np.zeros(len(q.P), int), names=np.array(['w']))
         I = infrastructure.Infrastructure(d, fwd, lambda x, n: np.full(np.shape(x), 100.), Survey(lambda x, n: 100.)); P = np.concatenate([p.P for p in I.pieces]); off = np.abs(P[..., 1])
         s.assertEqual(len(I.beds), 1); s.assertEqual(I.beds[0][1:], (4, 14.)); s.assertTrue((off[P[..., 2].max(1) < 100.3] <= 4).all()); s.assertGreater(P[..., 2].min(), 99.9); s.assertLessEqual(P[off.min(1) > 4][..., 2].min(), 100.01); s.assertGreater(P[off.min(1) > 4][..., 2].max(), 100.9)
+
+class Shared(unittest.TestCase):
+    """An interchange with a "ground": a street and the ramps that cross it on one deck over a freeway in a cutting. The survey has the signals above the ramps, and where one of the ramps begins the freeway beside it."""
+    SPEC = {'interchanges': [{'name': 'One deck', 'at': [0, 0], 'r': 200, 'ground': 400, 'quiet': True}]}
+    @classmethod
+    def setUpClass(c):
+        low = lambda x, n: np.where((np.abs(x) < 24) | (x < -24) & (x > -90) & (n < -40), 94., 100.); top = lambda x, n: np.where((np.abs(x) < 22) & (np.abs(n) < 30) & (np.abs(np.abs(x) - np.abs(n)) < 6), 108., low(x, n))
+        c.roads = [road((0, -500), (0, 500), cl=0, w=30.), road((-300, 5), (-26, 5)), road((-26, 5), (26, 5), br=True, ly=1), road((26, 5), (300, 5)), road((-300, -5), (-26, -5)), road((-26, -5), (26, -5), br=True, ly=1), road((26, -5), (300, -5)),
+            road((-26, 26), (26, -26), cl=0, w=7., br=True, ly=1), road((-26, -26), (26, 26), cl=0, w=7., br=True, ly=1), road((-160, 90), (-26, 26), cl=0, w=7.), road((26, -26), (160, -90), cl=0, w=7.), road((-60, -60), (-26, -26), cl=0, w=7.), road((26, 26), (160, 90), cl=0, w=7.)]
+        c.folder = folder(c.SPEC); laser = Survey(low, top); H = infrastructure.ground(land(), c.folder, fwd, laser, GX, GN, CELL); c.H = infrastructure.fit(H, c.folder, fwd, laser, c.roads, GX, GN, CELL); c.height = staticmethod(smooth(c.H)); c.I = infrastructure.Infrastructure(c.folder, fwd, c.height, laser, c.roads)
+    def test_ramps_and_street_are_on_one_deck(s):
+        for k in (2, 5, 7, 8): s.assertLess(np.abs(s.I.decks['r', k][2] - 100).max(), 1.2, f'road {k} is neither as high as its signals nor as low as the freeway')
+    def test_it_is_one_slab_with_a_bare_middle(s):
+        (flat, _, _), = s.I.slabs; s.assertEqual({k for w in flat for k in w.of}, {2, 5, 7, 8}); (g, high, on), = s.I.bare; s.assertLess(g.distance(Point(0, 0)), 1); s.assertGreater(g.area, 150); s.assertEqual(set(on), {2, 5})
+    def test_no_island_is_left_in_the_midst_of_it(s): (g, _, _), = s.I.bare; s.assertEqual(len(shapely.get_parts(g)), 1); s.assertEqual(sum(len(p.interiors) for p in shapely.get_parts(g)), 0)
+    def test_no_stub_of_wall_stands_in_the_lanes(s):
+        P = np.concatenate([p.P for p in s.I.pieces]); m = P.mean(1); up = np.ptp(P[..., 2], axis=1) > .7; s.assertFalse((up & (np.abs(m[:, 0]) < 18) & (np.abs(m[:, 1]) < 10) & (m[:, 2] > 100)).any())
+    def test_a_ramp_and_a_street_are_no_one_span(s): s.assertEqual(sorted(w.cl for w in s.I.over_), [0, 0, 3, 3])
+    def test_there_is_room_for_the_freeway_but_no_ditch(s): z = [float(s.height(0, n)) for n in range(-150, 151, 10)]; s.assertLess(max(z), 95.5); s.assertGreater(min(z), 92.7)
+    def test_without_it_nothing_is_shared(s):
+        I = infrastructure.Infrastructure(folder({'interchanges': [{**s.SPEC['interchanges'][0], 'ground': 400}]}), fwd, s.height, Survey(lambda x, n: 100.), s.roads); s.assertEqual(I.on_deck, {7, 8}); q = dict(s.SPEC['interchanges'][0]); q.pop('ground'); s.assertEqual(infrastructure.Infrastructure(folder({'interchanges': [q]}), fwd, s.height, Survey(lambda x, n: 100.), s.roads).on_deck, set())
 
 if __name__ == '__main__': unittest.main()

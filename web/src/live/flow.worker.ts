@@ -22,7 +22,7 @@ onmessage = async (e: MessageEvent<Ask>) => {
   let { cx, cz } = m;
   try {
     const res = await fetch(m.url); if (!res.ok) throw new Error(String(res.status)); const { head, s } = decodeTile(await res.arrayBuffer()), far = !!head.at, unit = far ? head.unit : 1 / 16; if (far) { cx = head.at[0]; cz = -head.at[1]; }
-    const r = s[m.part + 'p'] ? ribbon(s[m.part + 'p'], s[m.part + 'n'], s[m.part + 'a'], cx, cz, unit, far ? 300 : m.part === 'S' ? 120 : 80) : ribbon(new Int16Array(0), new Uint16Array(0), new Uint8Array(0), cx, cz, unit, 80);
+    const r = s[m.part + 'p'] ? ribbon(s[m.part + 'p'], s[m.part + 'n'], s[m.part + 'a'], cx, cz, unit, far ? 300 : m.part === 'S' ? 120 : 80, s[m.part + 'w']) : ribbon(new Int16Array(0), new Uint16Array(0), new Uint8Array(0), cx, cz, unit, 80);
     squares.set(m.key, { kind: r.kind.slice(), seg: r.seg, of: r.of, at: r.at }); const f = speeds(r, flow).data;
     post({ t: 'square', key: m.key, cx, cz, base: far ? 0 : head.base, unit, r: { pos: r.pos, off: r.off, kind: r.kind, index: r.index }, flow: f }, [r.pos.buffer, r.off.buffer, r.kind.buffer, r.index.buffer, f.buffer]);
   } catch (err) { post({ t: 'square', key: m.key, error: String(err), cx, cz, base: 0, unit: 1 }); }

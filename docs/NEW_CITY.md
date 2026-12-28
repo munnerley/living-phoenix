@@ -96,21 +96,26 @@ Then check what it guessed:
   `bake.py <data> <city folder> lines` writes only that, in a city already baked. Names and shields need nothing more. For live speeds on the same
   lines put a TomTom key for browsers in `.env` as `TOMTOM_BROWSER_KEY`, limited to your site's address, and read TomTom's terms first. To try it without a key
   run `npx tsx tools/sample-traffic.ts` and start the server with `TOMTOM_BROWSER_KEY=sample TOMTOM_BASE=http://localhost:8809`: the speeds are invented, and the page says so.
+  If a rail line's own color could be taken for slow traffic, give it another for as long as the traffic is shown: `"trafficRail": { "B": "#c060ff" }` in `city.json`.
 - **`"layers"` in `city.json`.** Which layers start on or off, by their id: `{ "traffic": false }` starts without the simulated cars.
 - **`"below"` and `"plain"` in `bake.json`.** Points `[lat, lon]`, each in an outline: under `"below"`, of a building that lies under the
   ground, which is then not drawn; under `"plain"`, of one whose model in `campuses.json` is wrong, which then stands as the maps and the survey have it.
+- **`golf.json`.** The golf courses, one by one, with their names; [`golf.py`](../tools/bake/golf.py) writes it from a pack of models and puts the flags in
+  `campuses/`. The greens, tees, bunkers and fairways are painted on the city's own ground from OpenStreetMap ([`osm_golf.py`](../tools/bake/osm_golf.py)), and
+  the ground between them is read from the aerial photographs. A course marked `"closed"` stays bare; `"outline"` is for one the maps have no outline of.
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
   [`infrastructure.py`](../tools/bake/infrastructure.py) describes; the same command with that file packs them into `infrastructure/`.
   Here the model is bent to the place: decks take their height from the laser survey, and the real roads, tracks, trains and buses
   run on them. The ground around bridges and interchanges is fitted to the surveyed roads, every street bridge there takes its height from
   the survey, and the streets that meet a raised road come down from it on a bank, so that all roads join. An interchange with a `"look"`
   also gets its cuttings and banks from the survey, and so does all of a freeway that you follow under `"corridors"`, with every bridge
-  over it. A place rebuilt since the survey, where an old bank still lies across the new lanes, goes under `"changed"`: the survey is
-  not read there. Under `"mouths"` go the places where it dives into a tunnel ([`mouths.py`](../tools/bake/mouths.py)): the ground there is
+  over it. Where a street and the ramps that meet on it share one deck over a freeway, give the interchange a `"ground"`, so many metres
+  around it: the ground there and that deck are then the survey's own. A place rebuilt since the survey, where an old bank still lies across
+  the new lanes, goes under `"changed"`: the survey is not read there. Under `"mouths"` go the places where it dives into a tunnel ([`mouths.py`](../tools/bake/mouths.py)): the ground there is
   drawn in finer steps, and the roads end at a wall with an opening. Street crossings, under `"crossings"`, are laid out by
   [`crossings.py`](../tools/bake/crossings.py) from kerbs, lanes and crosswalks you read off an aerial photograph.
   `bake.py <data> <city folder> infrastructure` bakes only the squares these touch, in a city already baked; with `ground` after that,
-  only their ground (`all ground` for the whole city, leaving its buildings and trees as they are).
+  only their ground (`all ground` for the whole city, leaving its buildings as they are, and its trees but for those that would stand in a lane).
 - **`units`.** How numbers and times are written. Left out (`"us"`): °F, mph, feet, knots and a 12-hour clock with the month
   first. `"metric"`: °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"). The words stay English.
 
