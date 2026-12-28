@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the city's tiles from public sources:  npm run bake   (CITY picks the place; boston when unset)
+# Build the city's tiles from public sources:  npm run bake   (CITY picks the place; phoenix when unset)
 # A city with its own recipe (cities/<CITY>/bake.sh) is built by that. Any other is built from worldwide data:
 # OpenStreetMap, Overture Maps and open elevation tiles. See docs/NEW_CITY.md.
 set -e

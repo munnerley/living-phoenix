@@ -66,3 +66,12 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== 'phoenix')('
     }
   });
 });
+
+describe('the city used when none is named', () => {
+  // an update from Living Boston could bring its own default back in any one of these, and the others would not notice
+  const at = (f: string) => readFileSync(new URL(`../../../${f}`, import.meta.url), 'utf8');
+  it.each([
+    ['shared/city.ts', /id \|\|= '([a-z-]+)'/g], ['tools/city.sh', /^CITY=\$\{CITY:-([a-z-]+)\}/gm], ['tools/bake/geo.py', /environ\.get\('CITY'\) or '([a-z-]+)'/g], ['tools/dev/social.mjs', /env\.CITY \|\| '([a-z-]+)'/g],
+    ['Dockerfile', /^ARG CITY=([a-z-]+)/gm], ['compose.yaml', /\$\{CITY:-([a-z-]+)\}/g], ['deploy/setup.sh', /\$\{CITY:-([a-z-]+)\}/g],
+  ])('is Phoenix in %s', (f, re) => { const found = [...at(f).matchAll(re)].map((m) => m[1]); expect(found.length).toBeGreaterThan(0); expect(new Set(found)).toEqual(new Set(['phoenix'])); });
+});

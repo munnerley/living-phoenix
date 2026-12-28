@@ -10,5 +10,5 @@ U=${SUDO_USER:-root}; [ "$U" = root ] || usermod -aG docker "$U"
 ufw allow OpenSSH >/dev/null && ufw --force enable >/dev/null
 [ -f /swapfile ] || { fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap -q /swapfile && swapon /swapfile && echo '/swapfile none swap sw 0 0' >> /etc/fstab; }
 dpkg-reconfigure -f noninteractive unattended-upgrades
-D=/opt/living-${CITY:-boston}; mkdir -p "$D" && chown "$U" "$D"
+D=/opt/living-${CITY:-phoenix}; mkdir -p "$D" && chown "$U" "$D"
 echo "ready: log out and back in so '$U' can use docker, then run deploy/push.sh from your machine"

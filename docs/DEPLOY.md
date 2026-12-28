@@ -63,7 +63,7 @@ Point an A record at the server, open ports 80 and 443 (`sudo ufw allow 80,443/t
 | Health | `curl localhost:8787/api/health` |
 | Update | commit, then `deploy/push.sh ubuntu@SERVER_IP` |
 | Roll back | `git checkout <commit>` and push again |
-| Back up history | `docker run --rm -v living-boston_data:/d -v "$PWD":/b alpine tar czf /b/history.tgz -C /d .` (stop the app first) |
+| Back up history | `docker run --rm -v living-phoenix_data:/d -v "$PWD":/b alpine tar czf /b/history.tgz -C /d .` (stop the app first) |
 | Allow more viewers | `MAX_CLIENTS=1500` in `.env`, then push. The default is 400, the largest audience measured. Past the cap a visitor still gets the city and waits for a live seat. |
 | Switch a source off | `DISABLE_ADAPTERS=^ioda$,^passio` in `.env`, then push |
 

@@ -9,7 +9,7 @@
 
 ## Engine and cities
 
-The engine names no place. Everything about one city is in `cities/<id>/`, and `CITY` picks the folder (boston when unset).
+The engine names no place. Everything about one city is in `cities/<id>/`, and `CITY` picks the folder (phoenix when unset).
 
 ```
  shared/ server/ web/ tools/     the engine
@@ -95,6 +95,7 @@ Boston's list is made by `cities/boston/bake/pastmaps.py`.
 tile, giving each building (by its place in the tile) the public record of the lot it stands on. The tiles are not changed, and the
 layer has its own version, so it can be rebuilt and deployed alone. The card loads one file on a click (`web/src/live/records.ts`).
 Boston's are made by `cities/boston/bake/fetch_records.py` and `records.py`, the last two steps of its bake; either can be run alone.
+Set `CITY=boston` when you run one of Boston's scripts by hand.
 
 ## Renderer (`web/src/engine`)
 

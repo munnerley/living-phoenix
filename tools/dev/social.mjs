@@ -1,9 +1,9 @@
 // The picture shown when a link to the city is shared: 1200 by 630, the city's title and description over a still, and
 // "Part of Living World" in small type unless the city file says "credit": false.
 //   node tools/dev/social.mjs <still.png> [focus, as CSS object-position, default "50% 45%"]
-// Writes cities/<id>/static/media/social.jpg for the city in use (CITY, boston when unset).
+// Writes cities/<id>/static/media/social.jpg for the city in use (CITY, phoenix when unset).
 import { launch } from './browser.mjs'; import { readFileSync, mkdirSync } from 'node:fs';
-const id = process.env.CITY || 'boston', city = JSON.parse(readFileSync(`cities/${id}/city.json`, 'utf8')), bg = process.argv[2], focus = process.argv[3] ?? '50% 45%';
+const id = process.env.CITY || 'phoenix', city = JSON.parse(readFileSync(`cities/${id}/city.json`, 'utf8')), bg = process.argv[2], focus = process.argv[3] ?? '50% 45%';
 if (!bg) { console.error('usage: node tools/dev/social.mjs <still.png> [focus]'); process.exit(1); }
 const data = (f, type) => `data:${type};base64,` + readFileSync(f).toString('base64'), esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const serif = data('node_modules/@fontsource/newsreader/files/newsreader-latin-500-normal.woff2', 'font/woff2'), sans = data('node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2', 'font/woff2');

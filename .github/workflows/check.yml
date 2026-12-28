@@ -33,7 +33,7 @@ jobs:
         node: [22]
         include:
           # the oldest Node the build tools accept (Vite needs 20.19)
-          - city: boston
+          - city: phoenix
             node: '20.19'
     env:
       CITY: ${{ matrix.city }}
@@ -82,8 +82,8 @@ jobs:
           for i in $(seq 1 30); do curl -fsS localhost:8787/api/health >/dev/null 2>&1 && break; sleep 2; done
           curl -fsS localhost:8787/api/health | tee health.json; echo
           node -e "const h=require('./health.json'); if (h.sources.total !== 0) { console.error('feeds were not switched off'); process.exit(1); }"
-          curl -fsS localhost:8787/ | grep -q '<title>Living Boston</title>'
-          test "$(curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).length>100?'ok':'few'))")" = ok
+          curl -fsS localhost:8787/ | grep -q '<title>Living Phoenix</title>'
+          test "$(curl -fsS --compressed localhost:8787/api/sources | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).length>40?'ok':'few'))")" = ok
           if docker logs app 2>&1 | grep -iE "failed to load|duplicate adapter|has no registry record"; then echo "::error::the server logged a loading problem"; exit 1; fi
       - if: always()
         run: docker logs app 2>&1 | tail -20 || true

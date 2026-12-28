@@ -10,6 +10,6 @@
 ## Checked
 
 - [ ] `npm test`, `npm run typecheck` and `npm run build`
-- [ ] The same with `CITY=seattle`
+- [ ] The same with `CITY=boston` and `CITY=seattle`
 - [ ] No place is named in the engine (`server/src`, `shared`, `web/src`)
 - [ ] A picture, if it changes what is drawn

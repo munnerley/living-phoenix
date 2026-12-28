@@ -2,7 +2,7 @@
 The place comes from cities/<CITY>/city.json, the same file the app reads."""
 import json, math, os, numpy as np
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CITY_ID = os.environ.get('CITY') or 'boston'
+CITY_ID = os.environ.get('CITY') or 'phoenix'
 CITY_DIR = os.path.join(ROOT, 'cities', CITY_ID)
 CITY = json.load(open(os.path.join(CITY_DIR, 'city.json'), encoding='utf8'))
 LAT0, LON0 = CITY['center']['lat'], CITY['center']['lon']

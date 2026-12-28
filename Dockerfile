@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci
 # the place to build for: a folder under cities/
-ARG CITY=boston
+ARG CITY=phoenix
 ENV CITY=$CITY
 COPY tsconfig.json ./
 COPY shared shared
@@ -19,7 +19,7 @@ RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim
 WORKDIR /app
-ARG CITY=boston
+ARG CITY=phoenix
 ENV NODE_ENV=production CITY=$CITY DATA_DIR=data NODE_OPTIONS=--max-old-space-size=640
 COPY --from=build --chown=node:node /app/package.json ./
 COPY --from=build --chown=node:node /app/node_modules ./node_modules

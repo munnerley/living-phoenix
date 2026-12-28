@@ -1,9 +1,9 @@
-# One city on one small server. CITY in .env picks the folder under cities/ (boston when unset);
+# One city on one small server. CITY in .env picks the folder under cities/ (phoenix when unset);
 # set COMPOSE_PROJECT_NAME there too if you run a different city, so its containers and data keep their own name.
 #   docker compose up -d --build                     app only, on 127.0.0.1:8787
 #   docker compose --profile tunnel up -d --build    plus Cloudflare Tunnel (recommended: no open ports)
 #   docker compose --profile caddy up -d --build     plus Caddy with its own HTTPS certificate
-name: living-boston
+name: living-phoenix
 
 x-logging: &logging
   driver: json-file
@@ -13,8 +13,8 @@ services:
   app:
     build:
       context: .
-      args: { CITY: "${CITY:-boston}" }
-    image: living-${CITY:-boston}
+      args: { CITY: "${CITY:-phoenix}" }
+    image: living-${CITY:-phoenix}
     restart: unless-stopped
     init: true
     env_file:
@@ -24,7 +24,7 @@ services:
       PORT: "8787"
       HOST: 0.0.0.0
       DATA_DIR: data
-      CITY: ${CITY:-boston}
+      CITY: ${CITY:-phoenix}
       TRUST_PROXY: ${TRUST_PROXY:-cloudflare}
     ports: ["127.0.0.1:8787:8787"]
     volumes:

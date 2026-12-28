@@ -16,54 +16,108 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 [Bush Highway bridge](https://phoenix.nextlab.bot/#46340,-11729,420,20,60) ·
 [Granite Reef Dam](https://phoenix.nextlab.bot/#35565,-7465,700,60,50)
 
+**On this page:** [What is live](#what-is-live) · [What is on the map](#what-is-on-the-map) · [What you can do](#what-you-can-do) · [Sources](#sources) ·
+[What is approximate](#what-is-approximate) · [What is proposed](#what-is-proposed) · [Run it](#run-it) · [Work on it](#work-on-it)
+
 ## What is live
 
-- **Getting around:** Valley Metro buses and light rail every few seconds, and airliners about every three minutes.
-- **River conditions:** the flow of the Salt and Verde rivers from four USGS gauges, with the last 24 hours, the wind and temperature by the water, seven places to
-  reach the river and six named places along it.
-- **Weather by place:** clouds where NOAA's GOES satellites see them, rain where the weather radars see it, the wind, each flash of lightning seen from space, and the
-  outlines of storm, flood and dust warnings.
-- **Weather and sky:** current weather, warnings, the real sun, moon and planets, and satellites overhead.
-- **Nature:** wildlife seen in the last two days, and earthquakes.
+**Moving**
+
+- **Light rail and streetcar:** Valley Metro trains, asked for every 15 seconds, each on the real track of its own direction.
+- **Buses:** Valley Metro buses on their routes, asked for every 15 seconds. Click one to see which route it is.
+- **Aircraft:** airliners over the valley, up to about three minutes behind, with their route where it is known.
+
+**Weather**
+
+- **Now:** the reading of the National Weather Service station at Sky Harbor, or a weather model's estimate, marked as one, when that is over two hours old.
+- **Clouds:** where NOAA's GOES satellite sees them, every five minutes.
+- **Rain:** where the weather radars see it, every ten minutes, falling in the scene and coloring the ground from above.
+- **Wind:** streaks that follow the wind over 20 places in the valley.
+- **Lightning:** each flash the satellite sees, about 100 seconds later.
+- **Warnings:** heat, storm, flood and dust warnings, with the outline of the area they cover, and a notice from your browser if you ask for one.
+
+**Lower Salt River**
+
+- **River conditions:** the flow of the Salt and Verde from four USGS gauges, with the last 24 hours, and the wind and temperature by the water.
+- **River places:** seven places to reach the river and six named places along it.
+
+**Sky and nature**
+
+- **Sky:** the real sun, moon and planets, meteor showers, eclipses, satellites overhead, and asteroids that pass close to Earth.
+- **Wildlife** seen in the last two days, and **earthquakes**.
 
 ## What is on the map
 
-- **The valley:** 1.7 million building footprints, most with heights and roofs measured by laser, desert mountains, and 10 million trees where they
-  stood in 2020: the surveyed ones by kind, the rest given a kind that fits the place.
+**The land**
+
+- **The valley:** 1.7 million building footprints, most with heights and roofs measured by laser, and desert mountains.
+- **Trees:** 10 million, where they stood in 2020: the surveyed ones by kind, the rest given a kind that fits the place, from saguaros and palo verdes to palms.
+- **Lawns, fields and bare ground** as the 2025 aerial photographs show them.
+
+**Buildings**
+
 - **Famous buildings:** 117 landmarks as models of their own, from Tovrea Castle and the Westward Ho to Tempe's waterfront, Mayo Clinic and the
   Sky Harbor control tower. Click Chase Field or State Farm Stadium and open the roof.
 - **ASU Tempe campus:** 157 buildings, from Mountain America Stadium, Gammage Auditorium and Old Main to the halls, laboratories and
   parking structures around them, with Palm Walk between them.
 - **Other ASU campuses:** 530 buildings at Polytechnic, Downtown Phoenix, West Valley and SkySong, from the Cronkite School and the Beus Center to
   Fletcher Library and the houses of the Polytechnic campus.
-- **Roads:** street names along the main roads, and the shields of interstates, US routes, state routes and loops.
-- **Live traffic (with a TomTom key):** how fast traffic moves now, as colors along the same roads, bridges and ramps, each direction its own.
-  Speeds are asked for during five minutes, then again when a visitor presses Refresh, so that a page left open does not use up the free tiles. Without a key in
-  `.env` there is no such layer. `npx tsx tools/sample-traffic.ts` stands in for TomTom with invented speeds, to try it.
-- **Simulated cars:** off at first; switch them on under Layers. Each road then carries as many as Arizona DOT counted there in 2024, more at rush hour and fewer
-  at night and on weekends. It is an average day, not live traffic.
 - **Hospitals and schools:** 108 hospitals and 1,710 schools, colleges and preschools on their real outlines, with their fields and courts
   ([list](cities/phoenix/CAMPUSES.md)).
-- **Parks and churches:** 1,501 churches on their real outlines, and in 2,499 parks the buildings, open shelters, playgrounds, courts and ball diamonds, with
-  lawn and bare ground as the 2025 aerial photographs show them ([list](cities/phoenix/PARKS-AND-CHURCHES.md)).
+- **Churches and parks:** 1,501 churches on their real outlines, and in 2,499 parks the buildings, open shelters, playgrounds, courts and ball diamonds
+  ([list](cities/phoenix/PARKS-AND-CHURCHES.md)).
 - **Golf courses:** 207 courses with their greens, tees, bunkers and fairways, and 2,301 flags that tell the hole when clicked
   ([list](cities/phoenix/GOLF.md)).
 - **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers
   ([list](cities/phoenix/AIRFIELDS-AND-MALLS.md)).
-- **Bridges, stations and rocks:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and
-  Hole-in-the-Rock, with the trains and buses running on them.
-- **Interchanges and crossings:** 22 interchanges, from the Stack and Mini-Stack to I-10 at Loop 303, with every ramp at its own height,
-  and 16 street crossings from Phoenix to Gilbert with their real lanes, islands, crosswalks and bus stops. At other intersections
-  the crosswalks, stop lines and turning lanes are drawn where OpenStreetMap has crosswalks, signals and turning lanes.
+
+**Roads and rails**
+
+- **Roads:** lanes that widen and narrow smoothly, street names along the main roads, and the shields of interstates, US routes, state routes and loops.
+- **Interchanges:** 121 interchanges and freeway crossings shaped one by one, 92 of them on I-10 and I-17, from the Stack and Mini-Stack to I-10 at Loop 303.
+- **Street crossings:** 35 drawn from aerial photographs, with their real lanes, islands and crosswalks. At other intersections the crosswalks, stop lines and
+  turning lanes are drawn where OpenStreetMap has crosswalks, signals and turning lanes.
+- **Bridges and stations:** the Tempe Town Lake bridges, the PHX Sky Train, every light rail station, the Soleri Bridge and Hole-in-the-Rock, with
+  the trains and buses running on them.
+- **Simulated cars:** off at first; switch them on under Layers. Each road then carries as many as Arizona DOT counted there in 2024, more at rush hour and fewer
+  at night and on weekends. It is an average day, not live traffic.
+- **Live traffic (needs a TomTom key, not switched on at phoenix.nextlab.bot):** how fast traffic moves now, as colors along the same roads, bridges and ramps,
+  each direction its own. It updates for five minutes, then again when a visitor presses Refresh, so that a page left open does not use up the free allowance.
+
+**The river**
+
 - **Lower Salt River:** Stewart Mountain Dam, Granite Reef Diversion Dam and the Bush Highway bridge. By day, kayaks, paddleboards and tubes drift past
   horses, herons, reeds and rocks. They are a picture, not a record of who is there. Switch them off under Layers, River life.
-- **Conditions near here:** press C, or the weather mast in the toolbar, and pick a place on the map, from the list, or by your own location if you ask for it. The
-  panel shows the newest reading from the National Weather Service station at Sky Harbor, how far away it is, and whether it is current. The
-  header gives the same reading while it is under two hours old, and a weather model's estimate otherwise.
+
+## What you can do
+
+- **Click anything** to see what it is, where the information comes from, how old it is, and whether it is *observed, estimated, scheduled, historical* or *simulated*.
+- **Follow or ride along:** pick any train, bus or plane and follow it, or ride just behind it as it turns. A double click rides along at once.
+- **Conditions near a place:** pick a place on the map, from the list, or by your own location if you ask for it. The panel shows the newest reading from the
+  Sky Harbor station, how far away it is, and whether it is current.
+- **Search** for a building, a route, a neighborhood or a river place.
+- **Views:** 24 ready-made ones, your own saved ones, and every city and Phoenix village by name. The address in your browser always holds the view, so you can send it to someone.
+- **Go back in time:** replay the last 48 hours of trains, buses and planes.
+- **Change the light:** any hour of the day, a season, or snow, rain or fog, always marked as a preview.
+- **Ambient mode:** full screen, the camera moving from place to place on its own.
+- **Layers:** switch each kind of thing on or off, and names, trails or a plain model too.
+- **Any device:** drawing quality adjusts itself, or choose it under Settings.
+
+| Key | What it does | Key | What it does |
+|---|---|---|---|
+| `/` | Search | `W` `A` `S` `D` | Move |
+| `L` | Layers | `Q` `E` | Turn |
+| `P` | Places and saved views | `R` `F` | Tilt |
+| `C` | Conditions near a place | `N` | Face north |
+| `T` | Time of day and playback | `U` | See under the ground |
+| `M` | Ambient mode | `H` | Hide the buttons and panels |
+| `?` | About, and all sources with their status | `Esc` | Close |
+
+Drag to move, right-drag to turn and tilt, scroll or pinch to zoom.
 
 ## Sources
 
-45 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
+51 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
 What each one asks for is in **[DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.md)**.
 What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities/phoenix/SOURCE_ACCESS.md)**.
 
@@ -89,7 +143,7 @@ What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities
 ## What is approximate
 
 - Clouds stand where the satellite sees them, to about 2 km, but their shapes are drawn. Rain comes from radar pictures up to 15 minutes old, and in dry air some of it never reaches
-  the ground. The wind is a weather model's. Lightning is placed to within about 10 km and shown some 100 seconds late. None of it is for safety.
+  the ground. The wind is a weather model's, so it can differ from the station's reading at the top of the page. Lightning is placed to within about 10 km. None of it is for safety.
 - The laser survey is from 2020 and does not reach Anthem, the far north or some desert edges. Newer buildings have recorded or estimated heights, and most newer trees are missing.
 - The models are simplified. Windows, trims, colors, signs and shop fronts are illustrative, and no real shop's name is used.
 - Outside the surveyed parks, streets and campuses, the kind of each tree is an estimate.
@@ -106,20 +160,52 @@ rain, trips and road closures, fires and river access, and local services. It is
 
 ## Run it
 
-Phoenix's own data, feeds and models are in [`cities/phoenix/`](cities/phoenix). You need Node 22.12 or newer and [uv](https://docs.astral.sh/uv/):
+You need Node 22.12 or newer and [uv](https://docs.astral.sh/uv/). No keys are needed.
 
 ```sh
 git clone https://github.com/munnerley/living-phoenix && cd living-phoenix
 npm install
-CITY=phoenix npm run bake     # builds the map from public data
-CITY=phoenix npm run dev      # http://localhost:5173
+npm run bake     # downloads the maps and builds the city
+npm run dev      # http://localhost:5173
 ```
 
-If you put a copy online, set `AIRCRAFT_PROVIDER=adsb.lol`: the default aircraft feed is for personal, non-commercial use.
+**This first map is plainer than the live one.** Its building heights come from map records or are estimated, and its trees are placed by the kind of land instead of where each one stands. The live map also uses a laser survey and aerial photographs, which `npm run bake`
+does not download because they take about 46 GB. To add them, run these from the same folder, then `npm run bake` again:
+
+```sh
+.geo/venv-world/bin/python tools/bake/fetch_lidar.py .geo/phoenix/lidar      # heights and roofs, 2020
+.geo/venv-world/bin/python tools/bake/fetch_aerial.py .geo/phoenix/aerial    # colors and lawns, 2025
+.geo/venv-world/bin/python tools/bake/find_trees.py .geo/phoenix             # finds every tree in both
+```
+
+For the live map the survey took about two and a half hours to fetch and the photographs one. Both can be stopped and started again. To try a small area first, give each
+command a box of map squares, such as `"12,-4,15,-1"` for ASU Tempe, as its last argument.
+
+Phoenix is the city used when none is named. Boston, where this began, and Seattle, a small example, are kept beside it: put `CITY=boston` or
+`CITY=seattle` in front of a command to use one.
+
+**Optional keys** go in a file named `.env`, which git ignores; copy [.env.example](.env.example) to start. `TOMTOM_BROWSER_KEY` switches on live traffic, and `EBIRD_API_KEY` adds
+bird sightings. `npx tsx tools/sample-traffic.ts` stands in for TomTom with invented speeds, to try the layer without a key; .env.example says how.
+
+**If you put a copy online**, set `AIRCRAFT_PROVIDER=adsb.lol`: the default aircraft feed is for personal, non-commercial use. [docs/DEPLOY.md](docs/DEPLOY.md) has the steps.
+
+## Work on it
+
+Phoenix's own data, feeds and models are in [`cities/phoenix/`](cities/phoenix). Everything else is the engine, which names no city.
+
+| To | Read |
+|---|---|
+| Understand how it fits together | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Add a live feed | [docs/ADAPTERS.md](docs/ADAPTERS.md) |
+| Change how the city is built, or start another one | [docs/NEW_CITY.md](docs/NEW_CITY.md) |
+| See every 3D model and who made it | [MODELS.md](cities/phoenix/MODELS.md) |
+
+Before you send a change, run `npm test`, `npm run typecheck` and `npm run build`.
 
 ---
 
-The rest of this page is the original Living Boston README, for the engine this city runs on.
+The rest of this page is the original Living Boston README, for the engine this city runs on. Its commands are for that repository: to run Boston from this one, put
+`CITY=boston` in front of them.
 
 # Living Boston
 
