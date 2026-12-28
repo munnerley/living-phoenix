@@ -44,8 +44,10 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 | [adsb.lol](https://adsb.lol/) (aircraft) | ODbL 1.0. The live site uses this one. Without `AIRCRAFT_PROVIDER=adsb.lol` a copy asks adsb.fi first, which is for personal, non-commercial use and must be cited and linked |
 | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (airline routes) | CC0 1.0 |
 | [OurAirports](https://ourairports.com/data/) (airports, runway ends) | Public domain |
-| [Open-Meteo](https://open-meteo.com/) (current weather, wind by the rivers) | CC BY 4.0; the free service is for non-commercial use |
+| [Open-Meteo](https://open-meteo.com/) (current weather, wind by the rivers and over the map) | CC BY 4.0; the free service is for non-commercial use |
 | National Weather Service (warnings, the Sky Harbor weather station, cloud cover), US Geological Survey (river gauges, earthquakes), NASA JPL (asteroids) | US Government work, public domain. River readings are provisional |
+| [NOAA GOES satellites](https://registry.opendata.aws/noaa-goes/) (where the clouds are, lightning) | US Government work, public domain; read from NOAA's open data on AWS |
+| [RainViewer](https://www.rainviewer.com/api.html) (rain on the weather radars) | Free for personal and educational use. The words "Weather data by RainViewer" with a link must be shown: they are in the credits, and the layer names it |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/disclaimer.php), Iowa State University (one recorded NOAA radar picture, shown only by an address with `?trial` in it) | Public domain; credit appreciated |
 | [National Interagency Fire Center](https://data-nifc.opendata.arcgis.com/) (the outline of the 2024 Wildcat Fire, shown only by an address with `?trial` in it) | Public; see [SOURCE_ACCESS.md](SOURCE_ACCESS.md), entry 14 |
 | [iNaturalist](https://www.inaturalist.org/) (wildlife) | Observations carry their observers' licenses. Only facts and links are shown, with photos only where they are free of copyright (CC0) |

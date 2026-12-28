@@ -17,6 +17,19 @@ export class Path {
   project(x: number, z: number, hint = -1): [number, number] { let bd = Infinity, bs = 0; const p = this.p; for (let i = 0; i < this.n - 1; i++) { const ax = p[i * 4], az = p[i * 4 + 1], dx = p[i * 4 + 4] - ax, dz = p[i * 4 + 5] - az, l2 = dx * dx + dz * dz || 1, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / l2)), ex = ax + dx * t - x, ez = az + dz * t - z, s = this.s[i] + Math.sqrt(l2) * t; let d = ex * ex + ez * ez; if (hint >= 0) d += Math.min(400, Math.abs(s - hint)) * 4; if (d < bd) { bd = d; bs = s; } } return [bs, Math.sqrt(bd)]; }
 }
 export interface RailRoute { color: string; name: string; type: string; lines: Path[] }
+/**
+ * The track a train is on. Its satellite fix is up to a block off, too coarse to tell two tracks 4 m apart, so the way it is heading decides:
+ * the lines run as their trains do. `sgn` is 1 along the line and -1 against it, and not given when the heading is not known.
+ */
+export function onRails(lines: Path[], x: number, z: number, heading?: number, now?: Path | null, s = -1, reach = 130): { path: Path; s: number; sgn?: number } | undefined {
+  const o = { x: 0, y: 0, z: 0, tx: 0, tz: 0, u: 0 }, h = heading === undefined ? undefined : (heading * Math.PI) / 180; let best: { path: Path; s: number; sgn?: number } | undefined, least = Infinity;
+  for (const path of lines) {
+    const [at, d] = path.project(x, z, path === now ? s : -1); if (d > reach) continue; path.at(at, o);
+    const along = h === undefined ? undefined : o.tx * Math.sin(h) - o.tz * Math.cos(h), k = d + (path === now ? -14 : 0) + (along !== undefined && along < -0.5 ? 40 : 0);
+    if (k < least) { least = k; best = { path, s: at, sgn: along === undefined ? undefined : along >= 0 ? 1 : -1 }; }
+  }
+  return best;
+}
 /** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
 export interface Track { e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
@@ -63,13 +76,17 @@ export class Fleet {
     if (!t) { t = { e, kind: e.kind, x, y: 0, z, hd: e.heading ?? 0, path: null, s: 0, s0: 0, s1: 0, x0: x, z0: z, y0: y, x1: x, z1: z, y1: y, t0: now, T: 1, sgn: 1, lastFix: e.t, gap: 8000, u: 0, vx: 0, vz: 0, vy: 0, seed: Math.random(), color: new THREE.Color(), model: '', born: now, trail: new Float32Array(0), tn: 0, ti: 0, tt: 0, fade: 0, speed: e.speed ?? 0, fixes: 1 }; this.tracks.set(e.id, t); this.style(t); this.snap(t, x, z); t.s = t.s0 = t.s1; if (air) t.y = y >= 0 ? skyY(y, 0, FIELD) : FIELD; return; }
     t.e = e; this.style(t); t.speed = e.speed ?? t.speed; if (e.t === t.lastFix && x === t.x1 && z === t.z1) return; const g = Math.max(800, e.t - t.lastFix); t.gap = t.gap * 0.6 + Math.min(g, 30000) * 0.4; t.lastFix = e.t; t.fixes++;
     if (DR.has(e.kind)) { const v = e.speed ?? 0, h = ((e.heading ?? t.hd) * Math.PI) / 180; t.vx = Math.sin(h) * v; t.vz = -Math.cos(h) * v; t.vy = Number(e.props.vr ?? 0) || 0; t.x1 = x; t.z1 = z; t.y1 = y; t.t0 = now; t.T = dur ?? Math.min(2500, t.gap); t.x0 = t.x; t.z0 = t.z; t.y0 = t.y; return; }
-    const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? Math.min(22000, Math.max(3000, t.gap * 1.08)); const op = t.path; this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
+    const ox = t.x, oz = t.z; t.x0 = ox; t.z0 = oz; t.x1 = x; t.z1 = z; t.t0 = now; t.T = dur ?? Math.min(22000, Math.max(3000, t.gap * 1.08)); const op = t.path, sure = this.snap(t, x, z); if (t.path && t.path === op) { t.s0 = t.s; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (sure) { if (ds * t.sgn < 0 && Math.abs(ds) < 150) t.s1 = t.s0; /* a train does not back up for a stray fix */ } else if (Math.abs(ds) > 12) t.sgn = Math.sign(ds); } else if (t.path) { const [s, d] = t.path.project(ox, oz); t.s0 = d < 260 ? s : t.s1; t.s = t.s0; const ds = t.s1 - t.s0; if (Math.abs(ds) > 2500) t.s0 = t.s1; else if (!sure && Math.abs(ds) > 6) t.sgn = Math.sign(ds); }
     if (Math.hypot(x - ox, z - oz) > 4000) { t.x = t.x0 = x; t.z = t.z0 = z; }
   }
-  private snap(t: Track, x: number, z: number) {
-    const r = String(t.e.props.route ?? ''), rr = this.rail[r], list = rr ? rr.lines : this.bus[r]; if (!list || t.kind === 'shuttle') { t.path = null; return; } const lim = rr ? (rr.type === 'ferry' ? 500 : 130) : 42, dir = t.e.props.dir as number; let best: Path | null = null, bd = Infinity, bs = 0;
-    for (const p of list) { const [s, d] = p.project(x, z, p === t.path ? t.s : -1); let k = d + (p === t.path ? -14 : 0) + (p.dir >= 0 && p.dir !== dir ? 9 : 0); if (k < bd) { bd = k; best = p; bs = s; } } if (!best || bd > lim) { t.path = null; return; }
+  /** Puts a vehicle on its line. True when that also settled which way along it the vehicle is going. */
+  private snap(t: Track, x: number, z: number): boolean {
+    const r = String(t.e.props.route ?? ''), rr = this.rail[r], list = rr ? rr.lines : this.bus[r]; if (!list || t.kind === 'shuttle') { t.path = null; return false; }
+    if (rr && rr.type !== 'ferry') { const on = onRails(list, x, z, t.e.heading, t.path, t.s); t.path = on?.path ?? null; if (!on) return false; t.s1 = on.s; if (on.sgn) t.sgn = on.sgn; return on.sgn !== undefined; }
+    const lim = rr ? 500 : 42, dir = t.e.props.dir as number; let best: Path | null = null, bd = Infinity, bs = 0;
+    for (const p of list) { const [s, d] = p.project(x, z, p === t.path ? t.s : -1); let k = d + (p === t.path ? -14 : 0) + (p.dir >= 0 && p.dir !== dir ? 9 : 0); if (k < bd) { bd = k; best = p; bs = s; } } if (!best || bd > lim) { t.path = null; return false; }
     const fresh = t.path !== best; t.path = best; t.s1 = bs; if (fresh) { const o = best.at(bs, this.o); if (t.fixes <= 1 || !t.sgn) { if (best.dir >= 0) t.sgn = best.dir === dir ? 1 : -1; else { const h = ((t.e.heading ?? t.hd) * Math.PI) / 180; t.sgn = o.tx * Math.sin(h) - o.tz * Math.cos(h) >= 0 ? 1 : -1; } } }
+    return false;
   }
   private style(t: Track) {
     const e = t.e, p = e.props, cs = String(p.callsign ?? ''); let c = String(p.color ?? '');

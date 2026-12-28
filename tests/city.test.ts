@@ -9,7 +9,7 @@ import { CENTER } from '../shared/model.ts';
 import { check, CITY, ENGINE } from '../shared/city.ts';
 import { phenology, sunMoon } from '../web/src/engine/sky.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
-import { Fleet, Path, aircraftModel, skyY } from '../web/src/live/fleet.ts';
+import { Fleet, Path, aircraftModel, onRails, skyY } from '../web/src/live/fleet.ts';
 import { decodeHeight, decodeTile } from '../web/src/engine/codec.ts';
 import { palette } from '../web/src/engine/ground.ts';
 import { KINDS, LOOKS } from '../web/src/engine/trees.ts';
@@ -275,4 +275,17 @@ describe('renderer portability', () => {
   it('avoids shader features that Direct3D emulates slowly or inexactly', () => { expect(src).not.toMatch(/flat varying/); expect(src).not.toMatch(/exp2\(/); });
   it('keeps the default display mode free of extra passes', async () => { const { MODES } = await import('../web/src/engine/modes.ts'); expect(MODES.default).toEqual({ id: 'default', edges: null, overlay: false, mono: false }); for (const [id, m] of Object.entries(MODES)) { expect(m.id).toBe(id); if (m.edges) { for (const c of [...m.edges.line, ...m.edges.back]) { expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(1); } expect(m.edges.keep).toBeLessThan(1); } } });
   it('orders quality tiers sensibly', async () => { const { SETTINGS, TIERS } = await import('../web/src/engine/device.ts'); for (let i = 1; i < TIERS.length; i++) { const a = SETTINGS[TIERS[i - 1]], b = SETTINGS[TIERS[i]]; expect(b.maxPx).toBeGreaterThan(a.maxPx); expect(b.city).toBeGreaterThan(a.city); expect(b.budget).toBeGreaterThan(a.budget); } expect(SETTINGS.high.refl && SETTINGS.high.ao).toBe(true); });
+});
+
+describe('trains on their tracks', () => {
+  // two tracks 4 m apart, as they are baked: each drawn the way its trains run. East on the south one, west on the north one.
+  const track = (z: number, west = false) => { const p: number[] = []; for (let i = 0; i <= 40; i++) p.push(west ? 1000 - i * 25 : i * 25, z, 5, 0); return new Path(Float32Array.from(p)); }, east = track(0), west = track(-4, true), both = [east, west];
+  it('takes the track that runs the way the train is heading, wherever its satellite fix lands', () => {
+    for (const z of [-30, -4, -2, 0, 12]) { expect(onRails(both, 300, z, 90)?.path).toBe(east); expect(onRails(both, 300, z, 271)?.path).toBe(west); }
+    const e = onRails(both, 300, -4, 88)!, w = onRails(both, 300, 0, 268)!; expect(e.s).toBeCloseTo(300); expect(w.s).toBeCloseTo(700); expect([e.sgn, w.sgn]).toEqual([1, 1]);
+  });
+  it('changes over when a train turns back at the end of the line, and not for a slip of its compass', () => {
+    expect(onRails(both, 300, 0, 270, east, 300)?.path).toBe(west); expect(onRails(both, 300, -3, 160, east, 300)?.path).toBe(east); expect(onRails(both, 300, -3, undefined, east, 300)?.path).toBe(east);
+  });
+  it('runs back along a line that has only one, and leaves alone what is far from any', () => { const w = onRails([east], 300, 3, 270)!; expect(w.path).toBe(east); expect(w.sgn).toBe(-1); expect(onRails(both, 300, 131, 90)).toBeUndefined(); });
 });

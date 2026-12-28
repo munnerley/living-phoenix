@@ -21,6 +21,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Getting around:** Valley Metro buses and light rail every few seconds, and airliners about every three minutes.
 - **River conditions:** the flow of the Salt and Verde rivers from four USGS gauges, with the last 24 hours, the wind and temperature by the water, seven places to
   reach the river and six named places along it.
+- **Weather by place:** clouds where NOAA's GOES satellites see them, rain where the weather radars see it, the wind, each flash of lightning seen from space, and the
+  outlines of storm, flood and dust warnings.
 - **Weather and sky:** current weather, warnings, the real sun, moon and planets, and satellites overhead.
 - **Nature:** wildlife seen in the last two days, and earthquakes.
 
@@ -77,13 +79,17 @@ What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities
 | City and village limits | US Census Bureau and City of Phoenix (CC BY) |
 | Buses and light rail | Valley Metro, published by the [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) |
 | Aircraft | [adsb.lol](https://adsb.lol/) (ODbL), with routes from Virtual Radar Server and airports from OurAirports |
-| Weather and warnings | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and the National Weather Service. The amount of cloud is what Sky Harbor and the Weather Service report; the shapes and places drawn are not real |
+| Weather and warnings | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and the National Weather Service |
+| Clouds and lightning | [NOAA GOES satellites](https://registry.opendata.aws/noaa-goes/) (public domain) |
+| Rain | [Weather data by RainViewer](https://www.rainviewer.com/) |
 | Rivers and river places | USGS gauges, OpenStreetMap, USDA photographs, the Tonto National Forest and paddling guides |
 | Wildlife, earthquakes, sky | [iNaturalist](https://www.inaturalist.org/), USGS, [CelesTrak](https://celestrak.org/), NASA JPL |
 | 3D models | [Next Lab](https://nextlab.asu.edu) at Arizona State University: [every one is listed](cities/phoenix/MODELS.md) |
 
 ## What is approximate
 
+- Clouds stand where the satellite sees them, to about 2 km, but their shapes are drawn. Rain comes from radar pictures up to 15 minutes old, and in dry air some of it never reaches
+  the ground. The wind is a weather model's. Lightning is placed to within about 10 km and shown some 100 seconds late. None of it is for safety.
 - The laser survey is from 2020 and does not reach Anthem, the far north or some desert edges. Newer buildings have recorded or estimated heights, and most newer trees are missing.
 - The models are simplified. Windows, trims, colors, signs and shop fronts are illustrative, and no real shop's name is used.
 - Outside the surveyed parks, streets and campuses, the kind of each tree is an estimate.

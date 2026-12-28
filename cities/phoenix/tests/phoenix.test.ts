@@ -57,4 +57,12 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== 'phoenix')('
     expect(tempe.palm).toBeGreaterThan(20); expect(tempe.broadleaf).toBeGreaterThan(50); expect(farm.saguaro ?? 0).toBeLessThan(15);
   });
   it('draws the light rail and streetcar on their own lines', () => { const s = JSON.parse(existsSync(city + '/shapes.json') ? readFileSync(city + '/shapes.json', 'utf8') : gunzipSync(readFileSync(city + '/shapes.json.gz')).toString()); for (const id of ['A', 'B', 'S']) expect(s.rail[id]?.lines.length).toBeGreaterThan(0); expect(Object.keys(s.bus).length).toBeGreaterThan(50); });
+  it('gives the trains a track each way, whole and side by side', () => {
+    const s = JSON.parse(existsSync(city + '/shapes.json') ? readFileSync(city + '/shapes.json', 'utf8') : gunzipSync(readFileSync(city + '/shapes.json.gz')).toString()); type P = [number, number]; const pts = (l: number[]) => Array.from({ length: l.length / 4 }, (_, i): P => [l[i * 4], l[i * 4 + 1]]), far = (a: P, b: P) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    for (const [id, km] of [['A', 27], ['B', 25], ['S', 4]] as const) {
+      const ls = (s.rail[id].lines as number[][]).map(pts).filter((l) => l.reduce((d, p, i) => (i ? d + far(p, l[i - 1]) : 0), 0) > km * 1000); expect(ls, id).toHaveLength(2); const [a, b] = ls;
+      expect(far(a[0], b.at(-1)!), id).toBeLessThan(600); expect(far(a.at(-1)!, b[0]), id).toBeLessThan(600);  // the one sets out from where the other arrives
+      const gap = a.filter((_, i) => i % 20 === 0).map((p) => Math.min(...b.map((q) => far(p, q)))).sort((x, y) => x - y); if (id !== 'S') { expect(gap[gap.length >> 1], id).toBeGreaterThan(2); expect(gap[gap.length >> 1], id).toBeLessThan(12); }  // the streetcar goes round by other streets
+    }
+  });
 });

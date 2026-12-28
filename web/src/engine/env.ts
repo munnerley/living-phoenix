@@ -9,7 +9,7 @@ export const U = {
   uYear: f(9999), uNight: f(0), uLamps: f(0), uTime: f(0), uHour: f(12), uWet: f(0), uSnow: f(0), uLeaf: f(1), uAutumn: f(0), uSpring: f(0), uGrass: f(1),
   uShadowMap: { value: null as THREE.Texture | null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: f(1), uShadowTexel: f(1 / 4096), uShadowWorld: f(1),
   uNoise: { value: null as THREE.Texture | null }, uHeight: { value: null as THREE.Texture | null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
-  uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uWave: f(0.4),
+  uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), /** where the sky has cloud, once a feed says (live/skymap.ts): deck in red, veil in green, over a box of x, z, width and depth */ uSkyMap: { value: null as THREE.Texture | null }, uSkyOn: f(0), uSkyBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uWave: f(0.4),
   uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficOn: f(1), /** the part of a day's traffic that passes in an hour, now */ uShare: f(0.05), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0), uOpenSea: f(1),
 };
 
@@ -18,9 +18,9 @@ export const FAR_MASKED = /* glsl */ `bool farMasked(vec2 L,float mask){ vec2 c=
 export const COMMON_FRAG = /* glsl */ `
 precision highp float; precision highp sampler2D; precision highp sampler2DShadow;
 uniform vec3 uSunDir,uSunCol,uSkyCol,uGndCol,uHorizon,uZenith,uFogCol,uMoonDir;
-uniform float uFogDen,uHaze,uFocusDist,uNight,uLamps,uTime,uHour,uWet,uSnow,uLeaf,uAutumn,uSpring,uGrass,uShadowOn,uShadowTexel,uShadowWorld,uCloud,uXray,uPx,uMoon,uFlash,uPlain,uTraffic,uTrafficOn,uShare,uTide,uWave,uRefl,uReflOn,uOpenSea;
-uniform vec2 uCloudOff,uWind; uniform vec4 uHeightBox;
-uniform sampler2DShadow uShadowMap; uniform sampler2D uNoise,uHeight; uniform mat4 uShadowMat;
+uniform float uFogDen,uHaze,uFocusDist,uNight,uLamps,uTime,uHour,uWet,uSnow,uLeaf,uAutumn,uSpring,uGrass,uShadowOn,uShadowTexel,uShadowWorld,uCloud,uXray,uPx,uMoon,uFlash,uPlain,uTraffic,uTrafficOn,uShare,uTide,uWave,uRefl,uReflOn,uOpenSea,uSkyOn;
+uniform vec2 uCloudOff,uWind; uniform vec4 uHeightBox,uSkyBox;
+uniform sampler2DShadow uShadowMap; uniform sampler2D uNoise,uHeight,uSkyMap; uniform mat4 uShadowMat;
 // true where a 4 km far tile must give way to a loaded 1 km tile. Integer maths, because floating-point powers of two are not exact on every GPU.
 ${FAR_MASKED}
 // the mirrored pass for water reflections keeps only what stands above the water
@@ -40,11 +40,13 @@ float shadowAt(vec3 wp, vec3 N){
   for(int i=0;i<7;i++){float t=(float(i)+.5)/7.;vec2 o=R*(vec2(cos(float(i)*2.4),sin(float(i)*2.4))*sqrt(t)*2.1);r+=texture(uShadowMap,vec3(s.xy+o*uShadowTexel,s.z));}
   return mix(1.,r/7.,fade);
 }
+// how much deck and veil stand over a spot: one amount all over, or as a satellite and the radar see it
+vec2 skyOver(vec2 xz,float veil){ return uSkyOn<.5?vec2(uCloud,veil):texture(uSkyMap,(xz-uSkyBox.xy)/uSkyBox.zw).rg; }
 float cloudAt(vec2 xz){
-  vec2 p=xz*.000055+uCloudOff; float n=noise(p)*.62+noise(p*2.7+.3)*.26+noise(p*7.1+.7)*.12;
-  return smoothstep(.74-uCloud*.5,.98-uCloud*.42,n+.06);
+  vec2 p=xz*.000055+uCloudOff; float n=noise(p)*.62+noise(p*2.7+.3)*.26+noise(p*7.1+.7)*.12, a=skyOver(xz,0.).r;
+  return smoothstep(.74-a*.5,.98-a*.42,n+.06)*(uSkyOn<.5?1.:smoothstep(.02,.3,a));
 }
-float cloudShadow(vec3 wp){ return 1.-.5*cloudAt(wp.xz-uSunDir.xz/max(uSunDir.y,.25)*1400.)*smoothstep(0.,.15,uCloud)*(1.-smoothstep(.8,1.,uCloud)); }
+float cloudShadow(vec3 wp){ vec2 p=wp.xz-uSunDir.xz/max(uSunDir.y,.25)*1400.; return 1.-.5*cloudAt(p)*(uSkyOn<.5?smoothstep(0.,.15,uCloud):1.)*(1.-smoothstep(.8,1.,uCloud)); }
 vec3 sky(vec3 d){ float h=max(d.y,0.); vec3 c=mix(uHorizon,uZenith,1.-exp(-h*3.6)); float s=max(dot(d,uSunDir),0.); c+=uSunCol*(pow(s,350.)*1.2+pow(s,9.)*.055)*(1.-uCloud*.85); return c; }
 vec3 lit(vec3 alb, vec3 N, vec3 wp, float ao){
   float ndl=max(dot(N,uSunDir),0.); float sh=ndl>0.?shadowAt(wp,N)*cloudShadow(wp):0.;

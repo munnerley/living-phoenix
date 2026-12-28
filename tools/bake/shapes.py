@@ -2,12 +2,14 @@
 
 bake.json:  "gtfs": ["https://.../gtfs.zip", ...]   (tools/bake/world.sh downloads them to .geo/<city>/misc/gtfs_<n>.zip)
 Rail, metro and tram routes are keyed by route_id, buses by their short name: a vehicle feed that reports the same
-route_id has its trains drawn on these lines."""
+route_id has its trains drawn on these lines. A shape in the files is a sketch of the way; the line drawn is made of the mapped tracks
+that it goes by (tracks.py), one line for each direction, in the direction its trains run."""
 import sys, os, re, json, csv, io, pickle, zipfile, gzip, collections, numpy as np, shapely
 from shapely.geometry import box
 from scipy import ndimage
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
+from tracks import Tracks, unfolded, whole
 
 GEO, OUT = sys.argv[1:3]
 _h = gzip.open(OUT + '/height.bin.gz').read()
@@ -43,15 +45,10 @@ def on_deck(tag, p, reach):
     return out
 
 LIMIT = box(X0 - 2000, N0 - 2000, X1 + 2000, N1 + 2000)
+# the mapped railways, tunnels too: trains run on these, each direction on its own track
+_osm = GEO + '/osm/layers.pkl'
+TRACKS = Tracks([(r[0], r[1], r[6]) for r in pickle.load(open(_osm, 'rb'))['rail']]) if os.path.exists(_osm) else None
 rail, bus = {}, {}
-
-def clip_ls(g):
-    r = shapely.intersection(g, LIMIT)
-    for p in shapely.get_parts(r):
-        if p.geom_type == 'LineString' and p.length > 80:
-            yield p
-        elif p.geom_type in ('MultiLineString', 'GeometryCollection'):
-            yield from clip_ls(p)
 
 # GTFS route_type (basic and extended) -> how the line is drawn. Ferries and cable cars are left to their positions.
 def kind(t):
@@ -61,6 +58,7 @@ def kind(t):
     if t == 2 or 100 <= t < 200: return 'commuter'
     if t in (3, 11) or 200 <= t < 300 or 700 <= t < 900: return 'bus'
     return None
+RAIL = .4  # m: how far above the ground, or the deck, a train stands
 DEFAULT = dict(lightrail='#2a9d5c', subway='#d1495b', commuter='#7a5ea8')
 
 def load_gtfs(zip_path):
@@ -98,7 +96,8 @@ def load_gtfs(zip_path):
             continue
         x, n = fwd(a[:, 1], a[:, 2])
         raw = shapely.LineString(np.column_stack([x, n]))
-        for seg in clip_ls(raw):
+        for seg in whole(raw, LIMIT):
+            if seg.length <= 80: continue
             g = seg.simplify(4)
             for rname, d, rid in want[sid]:
                 if any(g.hausdorff_distance(o) < 40 for o in seen[rname, d]) or len(seen[rname, d]) >= 3:
@@ -106,9 +105,12 @@ def load_gtfs(zip_path):
                 seen[rname, d].append(g)
                 r = routes[rid]; mode = kind(r.get('route_type'))
                 if mode != 'bus':
-                    m = max(2, int(g.length / 40) + 1)
-                    p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, g.length, m)))
-                    yy = ndimage.gaussian_filter1d(height(p[:, 0], p[:, 1]) + 0.4, 1.5, mode='nearest'); up = on_deck('t', p, 8); yy = np.where(np.isfinite(up), up + .4, yy)
+                    on = TRACKS and TRACKS.follow(unfolded(seg), mode)
+                    if on is None:  # no tracks mapped there: along the timetable's own line
+                        print('  no tracks for', rid, d, round(seg.length), 'm', flush=True); p = shapely.get_coordinates(shapely.line_interpolate_point(g, np.linspace(0, g.length, max(2, int(g.length / 40) + 1))))
+                    else: p = shapely.get_coordinates(shapely.segmentize(on.simplify(.1), 20))[:, :2]
+                    q = shapely.LineString(p); at = shapely.line_locate_point(q, shapely.points(p)) if q.is_simple else np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))]); even = np.arange(0, q.length + 5, 5.).clip(0, q.length); e = shapely.get_coordinates(shapely.line_interpolate_point(q, even))
+                    yy = np.interp(at, even, ndimage.gaussian_filter1d(height(e[:, 0], e[:, 1]), 2, mode='nearest')) + RAIL; up = on_deck('t', p, 8); yy = np.where(np.isfinite(up), up + RAIL, yy)
                     col = '#' + r['route_color'] if re.fullmatch(r'[0-9A-Fa-f]{6}', r.get('route_color') or '') else DEFAULT[mode]
                     R = rail.setdefault(rid, dict(color=col, name=r.get('route_long_name') or r.get('route_short_name') or rid, type=mode, lines=[]))
                     R['lines'].append([round(float(val), 1) for row in zip(p[:, 0], -p[:, 1], yy, np.zeros(len(p), int)) for val in row])
