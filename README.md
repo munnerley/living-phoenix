@@ -34,8 +34,11 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   parking structures around them, with Palm Walk between them.
 - **Other ASU campuses:** 530 buildings at Polytechnic, Downtown Phoenix, West Valley and SkySong, from the Cronkite School and the Beus Center to
   Fletcher Library and the houses of the Polytechnic campus.
-- **Traffic:** each road carries as many cars as Arizona DOT counted there in 2024, more at rush hour and fewer at night and on weekends. The cars are simulated:
-  it is an average day, not live traffic.
+- **Roads:** street names along the main roads, and the shields of interstates, US routes, state routes and loops.
+- **Live traffic (with a TomTom key):** how fast traffic moves now, as colors along the same roads, bridges and ramps, each direction its own. Without a key in
+  `.env` there is no such layer. `npx tsx tools/sample-traffic.ts` stands in for TomTom with invented speeds, to try it.
+- **Simulated cars:** off at first; switch them on under Layers. Each road then carries as many as Arizona DOT counted there in 2024, more at rush hour and fewer
+  at night and on weekends. It is an average day, not live traffic.
 - **Hospitals and schools:** 108 hospitals and 1,710 schools, colleges and preschools on their real outlines, with their fields and courts
   ([list](cities/phoenix/CAMPUSES.md)).
 - **Parks and churches:** 1,501 churches on their real outlines, and in 2,499 parks the buildings, open shelters, playgrounds, courts and ball diamonds, with

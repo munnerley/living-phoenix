@@ -902,5 +902,27 @@
   "tested": null,
   "limitations": "Not used: no ships sail in the desert. Switched off on phoenix.nextlab.bot with DISABLE_ADAPTERS.",
   "adapter": "server/src/adapters/sea/ais.ts"
+ },
+ {
+  "id": "tomtom-flow",
+  "name": "Live traffic speeds (TomTom)",
+  "provider": "TomTom, Orbis Maps",
+  "category": "traffic",
+  "docs": "https://docs.tomtom.com/traffic-api/documentation/tomtom-orbis-maps/v2/traffic-flow/vector-flow-tiles",
+  "endpoint": "https://api.tomtom.com/maps/orbis/traffic/flow/vector/tile/{z}/{x}/{y}",
+  "dataType": "Speed on each road against its free flow, and closures, as Mapbox vector tiles",
+  "coverage": "Freeways, ramps and main roads of the valley, and some smaller streets",
+  "auth": "free API key, limited to the site's address, since each visitor's browser uses it",
+  "pricing": "free up to 200,000 tiles a month",
+  "rateLimit": "at most 12 tiles for a view, asked for again every 2 minutes while it is looked at",
+  "updateFrequency": "minutes",
+  "observedLatency": "not measured yet",
+  "license": "TomTom terms and conditions; credit TomTom and OpenStreetMap",
+  "class": "live",
+  "status": "needs-key",
+  "tested": null,
+  "limitations": "Not tried with a real key yet: only with invented speeds in the same form. Whether TomTom's terms allow this use has to be settled with TomTom before it is public. Speeds are matched to our own roads by place and direction, so stacked ramps can take each other's. Speeds are not counts of cars.",
+  "adapter": "web/src/live/livetraffic.ts",
+  "activation": "TOMTOM_BROWSER_KEY (free from TomTom)"
  }
 ]

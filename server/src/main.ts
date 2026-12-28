@@ -80,8 +80,10 @@ const DIST = join(ROOT, 'dist'), PUB = join(tilesDir(), '..');
 const stats = new Map<string, Stats | null>(); const brs = new Map<string, Buffer>(); const tiles = new BodyCache(+(process.env.TILE_CACHE_MB ?? 96) * 1e6);
 const stat = (p: string) => { let x = stats.get(p); if (x === undefined) { try { x = statSync(p); if (!x.isFile()) x = null; } catch { x = null; } if (stats.size > 20000) stats.clear(); stats.set(p, x); } return x; };
 const SECURITY = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(), microphone=(), geolocation=(self)', 'x-frame-options': 'SAMEORIGIN' };
+// Live traffic (web/src/live/livetraffic.ts): each visitor's browser asks the maker for it, so this key is handed to them all. It is one made for browsers, limited to this site's address where the maker keeps its keys, and never one that a feed of the server uses.
+const TOMTOM = 'https://api.tomtom.com', FLOW = process.env.TOMTOM_BROWSER_KEY ? { key: process.env.TOMTOM_BROWSER_KEY, base: (process.env.TOMTOM_BASE || TOMTOM).replace(/\/+$/, '') } : null;
 // a form may post nowhere, unless the city has an email signup: then to that one address
-const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'none'; form-action " + (CITY.newsletter ? new URL(CITY.newsletter.action).origin : "'none'");
+const CSP = "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; connect-src 'self' https://cloudflareinsights.com" + (FLOW ? ' ' + new URL(FLOW.base).origin : '') + "; frame-ancestors 'self'; base-uri 'none'; form-action " + (CITY.newsletter ? new URL(CITY.newsletter.action).origin : "'none'");
 /** Absolute URLs for link previews need the public address. */
 const PUBLIC_URL = (process.env.PUBLIC_URL ?? '').replace(/\/+$/, '');
 let indexHtml: Buffer | null = null;
@@ -100,7 +102,7 @@ function file(req: IncomingMessage, res: ServerResponse, u: URL) {
   for (const root of city ? [PUB] : [DIST]) for (const enc of ['gzip', ''] as const) {
     const f = join(root, rel), p = enc ? f + '.gz' : f; if (!p.startsWith(root)) continue; const st = stat(p); if (!st) continue;
     const tag = `"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`, versioned = rel.startsWith('assets/') || (city && u.searchParams.has('v'));
-    const head: Record<string, string> = { ...SECURITY, 'content-type': MIME[extname(f)] ?? 'application/octet-stream', etag: tag, 'accept-ranges': 'none', 'cache-control': versioned ? 'public, max-age=31536000, immutable' : rel === 'city/meta.json' || rel === 'city/r/meta.json' || rel === 'city/o/meta.json' || rel === 'city/past/maps.json' || rel === 'city/future/meta.json' || rel === 'city/years/meta.json' || rel === 'city/tours/tours.json' ? 'public, max-age=60, must-revalidate' : 'public, max-age=3600' };
+    const head: Record<string, string> = { ...SECURITY, 'content-type': MIME[extname(f)] ?? 'application/octet-stream', etag: tag, 'accept-ranges': 'none', 'cache-control': versioned ? 'public, max-age=31536000, immutable' : rel === 'city/meta.json' || rel === 'city/r/meta.json' || rel === 'city/o/meta.json' || rel === 'city/w/meta.json' || rel === 'city/past/maps.json' || rel === 'city/future/meta.json' || rel === 'city/years/meta.json' || rel === 'city/tours/tours.json' ? 'public, max-age=60, must-revalidate' : 'public, max-age=3600' };
     if (req.headers['if-none-match'] === tag) { res.writeHead(304, head).end(); return; }
     if (!enc && /\.(js|css|svg|json|webmanifest)$/.test(f) && st.size < 3e6 && /\bbr\b/.test(String(req.headers['accept-encoding'] ?? ''))) { let b = brs.get(p); if (!b) brs.set(p, (b = brotliCompressSync(readFileSync(p), { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }))); res.writeHead(200, { ...head, 'content-encoding': 'br', vary: 'accept-encoding', 'content-length': String(b.length) }); res.end(req.method === 'HEAD' ? undefined : b); return; }
     // video needs ranges for Safari
@@ -142,6 +144,7 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
         return gz(JSON.stringify(registry.map((r) => { const h = store.health.get(r.id), p = past.get(r.id); return { ...r, health: h ?? null, lastSuccess: h?.lastSuccess ?? p?.last_success ?? null, reliability: p && p.ok + p.fail ? p.ok / (p.ok + p.fail) : null }; })));
       }), 'public, max-age=10');
     }
+    case '/api/live-traffic': return send(req, res, FLOW ? { ...FLOW, ...(FLOW.base === TOMTOM ? {} : { sample: true }) } : {}, 200, 'public, max-age=60');
     case '/api/near': {
       const lat = num(q.get('lat'), NaN), lon = num(q.get('lon'), NaN), r = Math.min(num(q.get('r'), 800), 5000);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(req, res, { error: 'lat, lon required' }, 400);

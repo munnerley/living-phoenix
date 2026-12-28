@@ -1,8 +1,8 @@
 # Data sources
 
-Generated 2026-12-27 22:51 UTC by `npm run registry` from the registry files and a running server. Do not edit by hand; edit the registry.
+Generated 2026-12-28 16:53 UTC by `npm run registry` from the registry files and a running server. Do not edit by hand; edit the registry.
 
-**45 sources investigated.** 15 integrated with no credentials, 1 integrated but waiting for a key, 26 baked into the city, 0 verified but not integrated, 0 restricted by terms or access, 0 unavailable, 3 rejected. At generation time 13 adapters were healthy and 0 were failing.
+**46 sources investigated.** 15 integrated with no credentials, 2 integrated but waiting for a key, 26 baked into the city, 0 verified but not integrated, 0 restricted by terms or access, 0 unavailable, 3 rejected. At generation time 11 adapters were healthy and 2 were failing.
 
 Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulated*. "Age" is how old the newest observation was when we last heard from the source. Full fields (endpoints, limits, licenses, caveats) are in the registry files and in the app under data sources.
 
@@ -11,26 +11,27 @@ Classes: *live*, *near-real-time*, *scheduled*, *historical*, *static*, *simulat
 | Source | What it adds | To activate |
 |---|---|---|
 | Birds (eBird) | Recent bird sightings at public hotspots, JSON | EBIRD_API_KEY (free from eBird) |
+| Live traffic speeds (TomTom) | Speed on each road against its free flow, and closures, as Mapbox vector tiles | TOMTOM_BROWSER_KEY (free from TomTom) |
 
 ## Integrated (15)
 
 | Source | Provider | Class | State | Age | Response | License | Known limitations |
 |---|---|---|---|---|---|---|---|
 | [Callsign routes and airlines (Virtual Radar Server)](https://github.com/vradarserver/standing-data) | Virtual Radar Server community | static | – | – | 0.19 s HTTP | CC0 1.0 (GitHub licence API) | Community-maintained schedules, not filed plans. Each leg is checked against the aircraft position; legs with unreasonable detour are dropp… |
-| [Live aircraft positions (adsb.lol)](https://www.adsb.lol/docs/open-data/api/) | adsb.lol | live | ok | 85 s | 627 ms | ODbL 1.0 | Positions are up to about 3 minutes old. Military, government, police, medical and privacy-flagged aircraft are withheld, and so is any air… |
+| [Live aircraft positions (adsb.lol)](https://www.adsb.lol/docs/open-data/api/) | adsb.lol | live | ok | 2 min | 153 ms | ODbL 1.0 | Positions are up to about 3 minutes old. Military, government, police, medical and privacy-flagged aircraft are withheld, and so is any air… |
 | [OurAirports airports and runways](https://ourairports.com/data/) | OurAirports | static | – | – | 0.4-0.8 s HTTP | Public domain | Large file, so only names/coords of medium and large airports are kept (cached 30 days). |
-| [Earthquakes](https://earthquake.usgs.gov/fdsnws/event/1/) | USGS | live | ok | 13 h | 199 ms | US Government work, public domain | Small events can appear hours later, after review. |
-| [Wildlife seen in the last 48 h](https://api.inaturalist.org/v2/docs/) | iNaturalist | near-real-time | ok | 9 min | 0.69 to 1.2 s | per observation, mostly CC BY-NC | People excluded by taxon. Positions rounded to 100 m, obscured ones to 0.1 degree and kept obscured. No observer names; photos only when CC… |
-| [Asteroid close approaches](https://ssd-api.jpl.nasa.gov/doc/cad.html) | NASA JPL CNEOS | scheduled | ok | 19 h | 0.36 to 0.64 s | US Government work, public domain | Sizes are a range inferred from brightness. |
+| [Earthquakes](https://earthquake.usgs.gov/fdsnws/event/1/) | USGS | live | ok | 3 h | 230 ms | US Government work, public domain | Small events can appear hours later, after review. |
+| [Wildlife seen in the last 48 h](https://api.inaturalist.org/v2/docs/) | iNaturalist | near-real-time | ok | 3 min | 0.69 to 1.2 s | per observation, mostly CC BY-NC | People excluded by taxon. Positions rounded to 100 m, obscured ones to 0.1 degree and kept obscured. No observer names; photos only when CC… |
+| [Asteroid close approaches](https://ssd-api.jpl.nasa.gov/doc/cad.html) | NASA JPL CNEOS | scheduled | ok | 17 h | 0.36 to 0.64 s | US Government work, public domain | Sizes are a range inferred from brightness. |
 | [Moon, planets, meteor showers, eclipses](https://www.imo.net/) | Computed (Meeus; JPL approximate elemen… | scheduled | ok | 0 s | – | own computation | Moon 0.02 degree, planets a few arcminutes; planet magnitudes rough. |
 | [Satellites overhead and ISS/Tiangong/Hubble passes](https://celestrak.org/NORAD/documentation/gp-data-formats.php) | CelesTrak + local SGP4 | live | ok | 0 s | 0.46 to 3.8 s | free, credit CelesTrak (as commonly published by the provid… | Basis is estimated. Near-Earth orbits only. Elements refreshed every 6 h (limit 1 per 2 h). Reboosts shift passes by seconds to minutes unt… |
-| [Valley Metro buses and light rail](https://www.phoenixopendata.com/dataset/general-transit-feed-specification) | Valley Metro, published by the City of … | live | ok | 10 s | 401 ms | Creative Commons Attribution (feed); Open Data Commons Attr… | The address carries an access key that the City of Phoenix prints in its public listing; it is not a private one. The listing says the feed… |
-| [Lower Salt River landmarks](https://www.openstreetmap.org/copyright) | OpenStreetMap contributors, USDA, Tonto… | static | ok | 2 d | – | Map data ODbL; positions read from USDA NAIP photographs, p… | Checked against maps, photographs and guides, not on the river. Past hazards are quoted as history, not as current conditions. |
-| [Salt and Verde River gauges](https://api.waterdata.usgs.gov/ogcapi/v0/) | USGS Water Data | near-real-time | ok | 17 min | 0.5 s; newest reading a… | US Government work, public domain | Provisional data. No gauge measures the Salt River between the mouth of the Verde and Granite Reef Dam, so no flow is given there. The rive… |
-| [Current weather at the city's centre](https://open-meteo.com/en/docs) | Open-Meteo | near-real-time | ok | 6 min | 296 ms | CC BY 4.0, non-commercial free tier | A weather model, not a station: readings are marked estimated. A city with its own weather service replaces this feed with one of the same … |
-| [Weather station at Sky Harbor](https://www.weather.gov/documentation/services-web-api) | National Weather Service | near-real-time | ok | 21 min | 94 ms | US Government work, public domain | It speaks for the airport, not for the neighborhood of whoever asks: the panel gives the distance. Values the station leaves out, or that t… |
-| [Weather watches and warnings](https://www.weather.gov/documentation/services-web-api) | National Weather Service | live | ok | – | 172 ms | US Government work, public domain | Civil and AMBER messages are left out. Alerts issued for a whole zone have no position on the map. |
-| [Wind and temperature by the Salt and Verde rivers](https://open-meteo.com/en/docs) | Open-Meteo | near-real-time | ok | 2 min | – | CC BY 4.0, non-commercial free tier | A weather model, not a station: readings are marked estimated. In a canyon the wind on the water can differ. |
+| [Valley Metro buses and light rail](https://www.phoenixopendata.com/dataset/general-transit-feed-specification) | Valley Metro, published by the City of … | live | ok | 17 s | 477 ms | Creative Commons Attribution (feed); Open Data Commons Attr… | The address carries an access key that the City of Phoenix prints in its public listing; it is not a private one. The listing says the feed… |
+| [Lower Salt River landmarks](https://www.openstreetmap.org/copyright) | OpenStreetMap contributors, USDA, Tonto… | static | ok | 3 d | – | Map data ODbL; positions read from USDA NAIP photographs, p… | Checked against maps, photographs and guides, not on the river. Past hazards are quoted as history, not as current conditions. |
+| [Salt and Verde River gauges](https://api.waterdata.usgs.gov/ogcapi/v0/) | USGS Water Data | near-real-time | ok | 10 min | 0.5 s; newest reading a… | US Government work, public domain | Provisional data. No gauge measures the Salt River between the mouth of the Verde and Granite Reef Dam, so no flow is given there. The rive… |
+| [Current weather at the city's centre](https://open-meteo.com/en/docs) | Open-Meteo | near-real-time | ok | 5 min | 211 ms | CC BY 4.0, non-commercial free tier | A weather model, not a station: readings are marked estimated. A city with its own weather service replaces this feed with one of the same … |
+| [Weather station at Sky Harbor](https://www.weather.gov/documentation/services-web-api) | National Weather Service | near-real-time | error | – | 0.3 s; the newest readi… | US Government work, public domain | It speaks for the airport, not for the neighborhood of whoever asks: the panel gives the distance. Values the station leaves out, or that t… |
+| [Weather watches and warnings](https://www.weather.gov/documentation/services-web-api) | National Weather Service | live | error | – | 1.1 s | US Government work, public domain | Civil and AMBER messages are left out. Alerts issued for a whole zone have no position on the map. |
+| [Wind and temperature by the Salt and Verde rivers](https://open-meteo.com/en/docs) | Open-Meteo | near-real-time | ok | 10 min | – | CC BY 4.0, non-commercial free tier | A weather model, not a station: readings are marked estimated. In a canyon the wind on the water can differ. |
 
 ## Baked into the city (26)
 

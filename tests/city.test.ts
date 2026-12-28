@@ -90,10 +90,15 @@ describe('files', () => {
     const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (coast: unknown) => { try { check({ ...base, coast }, 'seattle'); return true; } catch { return false; } };
     expect([undefined, false, true, 'no'].map(ok)).toEqual([true, true, false, false]);
   });
+  it('may have layers start on or off, each said as true or false', () => {
+    const base = JSON.parse(readFileSync(join(ROOT, 'cities/seattle/city.json'), 'utf8')), ok = (layers: unknown) => { try { check({ ...base, layers }, 'seattle'); return true; } catch { return false; } };
+    expect([undefined, {}, { traffic: false }, { traffic: 'off' }, ['traffic'], null].map(ok)).toEqual([true, true, true, false, false, false]);
+  });
   it('dries open country in a desert, and only there', () => {
     const plain = palette(false), dry = palette(true), green = (c: string) => { const n = parseInt(c.slice(1), 16); return ((n >> 8) & 255) > (n >> 16); };
     expect(dry.map(([n]) => n)).toEqual(plain.map(([n]) => n));
-    expect(dry.filter(([, c], i) => c !== plain[i][1]).map(([n]) => n)).toEqual(['rock', 'aerodrome', 'scrub', 'reserve']);
+    expect(dry.filter(([, c], i) => c !== plain[i][1]).map(([n]) => n)).toEqual(['rock', 'aerodrome', 'scrub', 'reserve', 'street', 'avenue', 'highway']);
+    const light = (l: [string, string][], n: string) => parseInt(l.find((p) => p[0] === n)![1].slice(1, 3), 16); for (const n of ['street', 'avenue', 'highway']) expect(light(dry, n)).toBeLessThan(light(plain, n)); // on pale ground a road has to be darker to be seen
     for (const n of ['scrub', 'reserve']) { expect(green(plain.find((p) => p[0] === n)![1])).toBe(true); expect(green(dry.find((p) => p[0] === n)![1])).toBe(false); }
   });
   it('numbers the kinds of tree as the bake does', () => { const m = /^KINDS = \[(.*)\]$/m.exec(readFileSync(join(ROOT, 'tools/bake/fetch_trees.py'), 'utf8'))!; expect(m[1].split(', ').map((s) => s.replaceAll("'", ''))).toEqual(KINDS); });

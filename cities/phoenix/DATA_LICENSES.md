@@ -50,6 +50,7 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 | [National Interagency Fire Center](https://data-nifc.opendata.arcgis.com/) (the outline of the 2024 Wildcat Fire, shown only by an address with `?trial` in it) | Public; see [SOURCE_ACCESS.md](SOURCE_ACCESS.md), entry 14 |
 | [iNaturalist](https://www.inaturalist.org/) (wildlife) | Observations carry their observers' licenses. Only facts and links are shown, with photos only where they are free of copyright (CC0) |
 | [CelesTrak](https://celestrak.org/) (satellites) | Free, credit CelesTrak |
+| [TomTom](https://docs.tomtom.com/legal/terms-and-conditions) (live traffic speeds, only where a copy has its own key) | TomTom's terms and conditions. © TomTom and © OpenStreetMap are shown on the map, and TomTom's full notice in About. Speeds go from TomTom straight to each visitor's browser, and none are stored or passed on. See below |
 
 The places along the Lower Salt River come from OpenStreetMap (ODbL), USDA aerial photographs, the Tonto National Forest's pages, and facts from the paddling guides
 RiverBrain, Kayaking the Salt River and Simply Wander. Each place names its own sources when you click it. Nothing was taken from a GPS track.
@@ -62,6 +63,8 @@ They are included because they are openly published and this is a small non-comm
   terms. Permission, or the City's own copy, is still needed.
 - **Arboretum lists** of Mesa Community College and Arizona State University.
 - **Arizona DOT's traffic counts:** openly published with a disclaimer of warranty, but no license.
+- **TomTom's live traffic:** its terms are stated, but written for apps that manage moving things. Ask TomTom whether a public map like this one is covered before
+  switching it on for visitors.
 - **AZGeo's photograph service:** the photographs are public domain, but the service states no terms of its own.
 
 Living Phoenix is an independent experiment, not affiliated with or endorsed by any data provider. Names and marks belong to their owners.

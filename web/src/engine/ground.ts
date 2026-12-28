@@ -9,8 +9,8 @@ const PAL: [string, string][] = [
   ['pier', '#b39f84'], ['seawall', '#a1988a'], ['track', '#b56a50'], ['playground', '#cdb58b'], ['scrub', '#9ba878'], ['reserve', '#9fb07c'], ['pool', '#6fb7c4'], ['sidewalk', '#c3bbac'], ['footpath', '#d6cbb4'], ['service', '#a19b90'],
   ['street', '#86837f'], ['avenue', '#7a7774'], ['highway', '#6f6d6b'], ['runway', '#6e6f72'], ['taxiway', '#8a8987'], ['rail', '#8d8274'], ['breakwater', '#9c948a'], ['water', '#4f7f8e'], ['deckside', '#b2aca2'], ['busway', '#a0685a'], ['concourse', '#c8c0b0'], ['paint', '#e9e5da'], ['court', '#6f9288'],
 ];
-/** open country in a desert: what is not watered is sand and rock */
-const DESERT: Record<string, string> = { scrub: '#bba68c', reserve: '#b19b82', rock: '#a08570', aerodrome: '#c6b598' };
+/** open country in a desert: what is not watered is sand and rock. Its roads are darker, since pale ones are lost on pale ground */
+const DESERT: Record<string, string> = { scrub: '#bba68c', reserve: '#b19b82', rock: '#a08570', aerodrome: '#c6b598', street: '#77736e', avenue: '#5c5a59', highway: '#4a4a4c' };
 /** the day colour of every material, in the order of MAT */
 export const palette = (desert = CITY.ground === 'desert'): [string, string][] => (desert ? PAL.map(([n, c]) => [n, DESERT[n] ?? c]) : PAL);
 const col = palette().map(([, c]) => { const k = new THREE.Color(c); return new THREE.Vector3(k.r, k.g, k.b); });
@@ -23,6 +23,12 @@ void main(){ vec4 A=floor(attr*255.+.5); vVol=0.; if(A.x>63.5){ float q=A.x-64.,
   ;
 
 const FRAG = COMMON_FRAG + /* glsl */ `
+// the double yellow line in the middle: not on the small streets of a desert city, which have none
+#ifdef DESERT
+#define CENTER step(30.5,float(m))
+#else
+#define CENTER 1.
+#endif
 varying vec3 vW; varying float vAlong; varying float vMat; varying float vW8; varying float vInfo; varying float vAcross; varying vec2 vL; varying float vVol;
 uniform vec3 uPal[${PAL.length}]; uniform float uMode; uniform vec2 uFarO; uniform float uMaskLo;
 float band(float x,float c,float w,float aa){return 1.-smoothstep(w,w+aa,abs(x-c));}
@@ -75,7 +81,7 @@ void main(){
     if(m>=30&&m<=32&&!bare){
       float vis=smoothstep(1.3,.25,px), dash=step(.6,fract(vAlong/12.)); vec3 wl=vec3(.93,.91,.86), yl=vec3(.86,.66,.2);
       float lw=(hw*2.-(m==32?2.4:m==31?1.6:2.))/max(n,1.);
-      if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*step(30.5,float(m)+.6)); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
+      if(n>1.5){ for(float k=1.;k<n;k++){ float c=-lw*n*.5+lw*k; bool ctr=one<.5&&abs(k-floor(n*.5))<.1; if(ctr) alb=mix(alb,yl,(band(d,c-.16,.05,aa)+band(d,c+.16,.05,aa))*.8*vis*CENTER); else alb=mix(alb,wl,band(d,c,.07,aa)*dash*.75*vis); } }
       if(m>=31) alb=mix(alb,wl,band(abs(d),hw-.55,.07,aa)*.5*vis);
     } else if(m==33){ float c=band(d,0.,.45,aa)*step(.45,fract(vAlong/60.)); alb=mix(alb,vec3(.95),max(c,band(abs(d),hw-1.2,.4,aa))*.8*smoothstep(6.,1.,px)); float el=step(.93,fract(vAlong/60.))*step(.96,ax); emit+=vec3(1.,.95,.7)*el*uLamps*6.; }
     else if(m==34){ alb=mix(alb,vec3(.8,.62,.15),band(d,0.,.18,aa)*.8*smoothstep(2.5,.5,px)); float el=step(.9,fract(vAlong/30.))*step(.93,ax); emit+=vec3(.15,.35,1.)*el*uLamps*3.; }

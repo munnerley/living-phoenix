@@ -51,9 +51,12 @@ for (const l of LAYERS) { for (const k of l.kinds ?? []) eMap.set(k, [...(eMap.g
 const choose = (ls: Layer[] | undefined, src: string) => ls?.find((l) => (!l.sources || l.sources.test(src)) && (!l.notSources || !l.notSources.test(src)));
 export const layerOfEntity = (e: Entity) => choose(eMap.get(e.kind), e.source);
 export const layerOfEvent = (e: CityEvent) => choose(vMap.get(e.kind), e.source);
-const KEY = 'lb.layers';
-try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ }
+const KEY = 'lb.layers', OURS = JSON.stringify(CITY.layers ?? {});
+for (const l of LAYERS) l.on = CITY.layers?.[l.id] ?? l.on;
+/** What the visitor chose before. All switches are saved together, so where the city has since changed how one starts, what was saved for that one is not a choice. */
+const saved = (): Record<string, boolean> => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if ((localStorage.getItem(KEY + '.city') ?? '{}') !== OURS) for (const id in CITY.layers) delete s[id]; return s; } catch { return {}; /* private mode */ } };
+{ const s = saved(); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; }
 export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
-/** A layer that arrives after start (a baked overlay): placed before the last group, with the choice the visitor saved for it. */
-export function addLayer(l: Layer) { if (LAYERS.some((x) => x.id === l.id)) return; try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if (l.id in s) l.on = !!s[l.id]; } catch { /* private mode */ } const i = LAYERS.findIndex((x) => x.group === 'World'); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
-export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); } catch { /* ignore */ } };
+/** A layer that arrives after start (a baked overlay, live traffic): placed before another one or before the last group, with the choice the visitor saved for it. */
+export function addLayer(l: Layer, before?: string) { if (LAYERS.some((x) => x.id === l.id)) return; const s = saved(); if (l.id in s) l.on = !!s[l.id]; const i = LAYERS.findIndex((x) => (before ? x.id === before : x.group === 'World')); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
+export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); localStorage.setItem(KEY + '.city', OURS); } catch { /* ignore */ } };

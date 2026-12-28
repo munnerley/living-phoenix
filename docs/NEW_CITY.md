@@ -92,6 +92,11 @@ Then check what it guessed:
   `{ "weekday": [24 parts that add up to 1], "weekend": [...], "days": [1.067, 0.832] }`, the last two being a weekday and a weekend day against the average one.
   The counts are laid along the roads by [`traffic.py`](../tools/bake/traffic.py), which also says what a road without a count gets. The names of its routes
   are read as Arizona writes them: `I`, `U` or `S` and a number for a state route, with a letter at the end for a ramp.
+- **Names along the roads, route shields and live traffic.** The bake writes the line of every road and ramp to `w/` ([`roadlines.py`](../tools/bake/roadlines.py));
+  `bake.py <data> <city folder> lines` writes only that, in a city already baked. Names and shields need nothing more. For live speeds on the same
+  lines put a TomTom key for browsers in `.env` as `TOMTOM_BROWSER_KEY`, limited to your site's address, and read TomTom's terms first. To try it without a key
+  run `npx tsx tools/sample-traffic.ts` and start the server with `TOMTOM_BROWSER_KEY=sample TOMTOM_BASE=http://localhost:8809`: the speeds are invented, and the page says so.
+- **`"layers"` in `city.json`.** Which layers start on or off, by their id: `{ "traffic": false }` starts without the simulated cars.
 - **`"below"` and `"plain"` in `bake.json`.** Points `[lat, lon]`, each in an outline: under `"below"`, of a building that lies under the
   ground, which is then not drawn; under `"plain"`, of one whose model in `campuses.json` is wrong, which then stands as the maps and the survey have it.
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as

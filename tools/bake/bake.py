@@ -22,14 +22,14 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-import airfields, campuses, crossings, crowns, infrastructure, junctions, landmarks, mouths, traffic
+import airfields, campuses, crossings, crowns, infrastructure, junctions, landmarks, mouths, roadlines, traffic
 from aerial import Photos, roof_code
 from roofs import Heights, measure, surface
 
 GEO, OUT = sys.argv[1], sys.argv[2]
 # what only someone local knows, all optional: {"fresh": [names of dammed or fresh water], "dense": [area names], "landmarks": [[regex, style, tint]]}
 BAKE = json.load(open(os.path.join(CITY_DIR, 'bake.json'), encoding='utf8')) if os.path.exists(os.path.join(CITY_DIR, 'bake.json')) else {}
-# 'core', or, in a city already baked, what to bake again: boxes of tile numbers "x0,y0,x1,y1;...", widened to whole 4 km squares, or 'infrastructure', the squares that infrastructure.json touches
+# 'core', or, in a city already baked, what to bake again: boxes of tile numbers "x0,y0,x1,y1;...", widened to whole 4 km squares, or 'infrastructure', the squares that infrastructure.json touches, or 'lines', the middle lines of the roads alone, which takes a few minutes and changes nothing else
 ONLY = sys.argv[3] if len(sys.argv) > 3 else ''
 GROUND = len(sys.argv) > 4 and sys.argv[4] == 'ground'  # the ground alone, near and far: the buildings and trees of a city already baked stand as they are
 for k_, f_, by_ in (('junctions', '/osm/crossings.pkl', 'osm_crossings.py'), ('traffic', '/traffic/counts.json', 'fetch_traffic.py')):  # without them the map would lose its crossings, or its traffic, and say nothing
@@ -62,7 +62,7 @@ DEFL = {0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 1, 7: 2, 8: 1, 9: 1}
 def lanes(s, d):
     try: return max(1, min(6, int(float(s.split(';')[0]))))
     except Exception: return d
-ROADS, TUNNELS = [], []
+ROADS, REFS, TUNNELS = [], [], []  # REFS: the route numbers of each road
 for g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit in L['road']:
     if tn: TUNNELS.append((g, c)); continue
     one = ow in ('yes', '1', '-1')
@@ -79,7 +79,7 @@ for g, c, link, br, tn, ly, name, ln, ow, svc, ref, sw, hw, ms, lit in L['road']
     try: lyr = int(float(ly))
     except Exception: lyr = 0
     if hw == 'footway' and g.length < 4: continue
-    ROADS.append((g, c, MAT[mat], w, br, lyr, one, n, name, link, lit))
+    ROADS.append((g, c, MAT[mat], w, br, lyr, one, n, name, link, lit)); REFS.append(ref)
 MOUTHS = mouths.spots(CITY_DIR, fwd) if LASER else []  # where a freeway goes underground: the roads that do so end at a wall
 _cut, FRONTS = mouths.find(MOUTHS, LASER, [(r[0], r[1], r[3], r[4]) for r in ROADS], TUNNELS)
 for k, g in _cut.items(): ROADS[k] = (g, *ROADS[k][1:])
@@ -675,9 +675,11 @@ if INFRA.on:
         PROF[(tag, k)] = v; A_ = ROADS if tag == 'r' else RAILS; j = 4 if tag == 'r' else 2; r = A_[k]
         if (tag, k) in INFRA.split:  # the rest of it stays on the ground
             a_, b_ = INFRA.split[(tag, k)]; A_ += [(p, *r[1:]) for p in (substring(r[0], 0, a_), substring(r[0], b_, r[0].length)) if p.length > 1]; r = (substring(r[0], a_, b_), *r[1:])
+            if tag == 'r': REFS += [REFS[k]] * (len(ROADS) - len(REFS))
         A_[k] = (*r[:j], r[j] or 2, *r[j + 1:])  # 2: raised on a bank, not a bridge
     rd_tree, rl_tree = STRtree([r[0] for r in ROADS]), STRtree([r[0] for r in RAILS])
     INFRA.keep(GEO + '/decks.pkl'); log('infrastructure', len(INFRA.pieces), 'pieces,', len(INFRA.decks), 'decks from the survey')
+if ONLY == 'lines': roadlines.bake(OUT, ROADS, REFS, PROF, height, LIMIT.bounds, log); sys.exit()  # what lies over the roads alone (roadlines.py): the city stands as it was
 BEDS = in_bytes([q for line, near, far in INFRA.beds for q in PHOTOS.beds(line, near, far)]) if INFRA.on and PHOTOS else []  # the planting beside such a walk as the photographs show it
 # how busy each road is, if bake.json names counts under "traffic" and fetch_traffic.py has been run: its material then carries the number of vehicles, and its measure starts at a place of its own
 BUSY = traffic.Counts(GEO + '/traffic/counts.json', ROADS) if BAKE.get('traffic') and os.path.exists(GEO + '/traffic/counts.json') else None
@@ -1089,6 +1091,7 @@ if __name__ == '__main__':
                 if mn: man['m'].append((tx, ty))
                 if tn or ln: man['t'].append((tx, ty))
                 far[(math.floor(tx / 4), math.floor(ty / 4))] += keep
+    roadlines.bake(OUT, ROADS, REFS, PROF, height, LIMIT.bounds, log)
     if GROUND: log('done, the ground only', dict(tot), len(man['g'])); sys.exit()
     for (tx, ty), items in far.items():
         B = BMesh(); ox, on = tx * 4000 + 2000, ty * 4000 + 2000
