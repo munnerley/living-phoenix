@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLOSED, coded, Flow, flowLines, tilesOver, type FlowLine } from '../shared/flow.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
-import { encode, traffic } from '../tools/sample-traffic.ts';
+import { encode, traffic } from './invented-traffic.ts';
 import { lay, LINK, ONE, RAISED, ribbon, speeds } from '../web/src/live/ribbon.ts';
 
 const line = (p: number[], r: number, o: Partial<FlowLine> = {}): FlowLine => ({ p: Float64Array.from(p), r, closed: false, cl: 0, link: false, half: false, ...o });
