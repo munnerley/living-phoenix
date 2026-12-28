@@ -230,11 +230,18 @@ def drape(mesh, g, cells, ctree, mat, hf, rnd=0, rgb=None, road=False):
                 z = hf(v[:, 0], v[:, 1]); mesh.add(np.column_stack([v, np.ceil(z * Q - .01) / Q if road else z, np.zeros(len(v))]), np.tile(at, (len(v), 1)), t)
 @functools.lru_cache(None)
 def fields(k):
-    """What the photographs show of a piece of farmland or grass: its parts, each with its colour as bytes. Of a park or a ball field: the whole of it, as it is drawn without them, and what in it is bare. Always of the whole area, so that tiles agree along their edges."""
+    """What the photographs show of a piece of farmland or grass: its parts, each with its colour as bytes. Of a park or a ball field: the whole of it, as it is drawn without them, and what in it is bare. Of a running track: what in it is grass; one that is grass all over is a field with a path around it. Always of the whole area, so that tiles agree along their edges."""
     p, c = AREAS[k]; ball = k in EARTHEN and k not in FLOORS
+    if PHOTOS is not None and c == 'track': share, green = PHOTOS.turf(p); return in_bytes(PHOTOS.worn(p if p.is_valid else p.buffer(0)) if share > LAWN else [(p, None)] + green)
     if PHOTOS is None or not (ball or c == 'park' and p.area > 600 or c == 'grass' and p.area >= 4000): return []
-    p = p if p.is_valid else p.buffer(0); got = PHOTOS.fields(p) if c == 'grass' else [(p, None)] + (PHOTOS.bare(p, 1, 40) if ball else PHOTOS.bare(p))
-    return [(q, None if rgb is None else [int(np.clip(round(float(v) * 255), 1, 255)) for v in rgb]) for q, rgb in got]
+    p = p if p.is_valid else p.buffer(0); got = PHOTOS.fields(p) if c == 'grass' else [(p, None)] + (PHOTOS.bare(p, 1, 40) if ball else PHOTOS.bare(p, survey=LASER))
+    return in_bytes(got)
+def in_bytes(got): return [(q, None if rgb is None else [int(np.clip(round(float(v) * 255), 1, 255)) for v in rgb]) for q, rgb in got]
+LAWN = .8  # how much of a running track is grass if it is no track
+@functools.lru_cache(None)
+def on_lawn(k):
+    """Whether this is a pitch marked out on such a field: its lines are drawn, and the field shows between them as the photograph has it."""
+    p, c = AREAS[k]; return PHOTOS is not None and c == 'pitch' and k not in FLOORS and any(AREAS[j][1] == 'track' and AREAS[j][0].intersection(p).area > .9 * p.area and PHOTOS.turf(AREAS[j][0])[0] > LAWN for j in ar_tree.query(p, predicate='intersects'))
 def densify(c, step):
     d = np.hypot(*np.diff(c, axis=0).T); n = np.maximum(1, np.ceil(d / step).astype(int)); out = [c[0]]
     for k in range(len(d)):
@@ -440,13 +447,16 @@ def ground_tile(tx, ty):
         drape(wa, q.buffer(0), cells, ct, MAT['water'], hf)
     seen_land = land if land.area < TILE * TILE - 1 else None
     byc = collections.defaultdict(list)
-    for k in ar_tree.query(bx, predicate='intersects'): byc[AREAS[k][1]].append(k)
+    for k in ar_tree.query(bx, predicate='intersects'):
+        if not on_lawn(k): byc[AREAS[k][1]].append(k)
     for c in area_order:
         for k in sorted(byc.get(c, [])):
             for g, rgb in fields(k) or [(AREAS[k][0], None)]:
                 q = shapely.intersection(g, bx)
                 if seen_land is not None and not q.is_empty: q = shapely.intersection(q, seen_land)
                 drape(ov_, q, cells, ct, MAT[FLOORS.get(k, c) if rgb is None else 'grass'], drawn, rnd=k % 256, rgb=rgb)
+    for g, rgb in BEDS:
+        if g.intersects(bx): drape(ov_, shapely.intersection(g, bx), cells, ct, MAT['grass'], drawn, rgb=rgb)
     for g, w, on in SITES.paint(bx):  # the lines of the fields and courts of a school or a park: 16 is paint on grass, 32 on a court, 56 on earth or sand
         for p in clip_lines(g, bx): ribbon(ov_, densify(shapely.get_coordinates(p)[:, :2], 8), w, MAT['paint'], None, on, cap=False)
     rk = [k for k in rd_tree.query(bx.buffer(20), predicate='intersects')]
@@ -540,7 +550,7 @@ def far_tile(tx, ty):
         drape(wa, q.simplify(5).buffer(0), cells, ct, MAT['water'], hf)
     byc = collections.defaultdict(list)
     for k in ar_tree.query(bx, predicate='intersects'):
-        if AREAS[k][0].area > 4000 and AREAS[k][1] not in ('parking', 'pitch', 'track', 'playground', 'pool') or AREAS[k][0].area > 15000: byc[AREAS[k][1]].append(k)
+        if AREAS[k][0].area > 4000 and AREAS[k][1] not in ('parking', 'pitch', 'track', 'playground', 'pool') or AREAS[k][0].area > 15000 and not on_lawn(k): byc[AREAS[k][1]].append(k)
     for c in area_order:
         for k in byc.get(c, []):
             for a, rgb in fields(k) or [(AREAS[k][0], None)]:
@@ -668,6 +678,7 @@ if INFRA.on:
         A_[k] = (*r[:j], r[j] or 2, *r[j + 1:])  # 2: raised on a bank, not a bridge
     rd_tree, rl_tree = STRtree([r[0] for r in ROADS]), STRtree([r[0] for r in RAILS])
     INFRA.keep(GEO + '/decks.pkl'); log('infrastructure', len(INFRA.pieces), 'pieces,', len(INFRA.decks), 'decks from the survey')
+BEDS = in_bytes([q for line, near, far in INFRA.beds for q in PHOTOS.beds(line, near, far)]) if INFRA.on and PHOTOS else []  # the planting beside such a walk as the photographs show it
 # how busy each road is, if bake.json names counts under "traffic" and fetch_traffic.py has been run: its material then carries the number of vehicles, and its measure starts at a place of its own
 BUSY = traffic.Counts(GEO + '/traffic/counts.json', ROADS) if BAKE.get('traffic') and os.path.exists(GEO + '/traffic/counts.json') else None
 paved = lambda k, m=None: BUSY.mat(k, m) if BUSY else ROADS[k][2] if m is None else m

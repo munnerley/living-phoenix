@@ -19,7 +19,7 @@ The outlines, names, courts and fields are © OpenStreetMap contributors and © 
 The park models are whole scenes on a flat plate. The map already had the trees, lakes, paths and lawns of these parks, so only what it lacked was taken from them.
 
 - **Trees, water and paths** are the map's own. Its trees stand where the laser survey found them.
-- **Lawn and bare ground** in the parks come from the 2025 aerial photographs, not from the models, which had about half of the grass.
+- **Lawn and bare ground** in the parks come from the 2025 aerial photographs, not from the models, which had about half of the grass. Under a tree, the ground is taken to be what lies next to it, so an orchard on bare earth is not drawn as a lawn. The 2020 laser survey shows where the trees stand.
 - **Ball diamonds** lie where the photographs show the infield. In the models they stood in a corner that was often the wrong one. 66 fields where no infield could be made out have no diamond.
 - **Church roofs** keep the shape the laser survey found, but its raw points made them look crumpled. They were calmed to a few planes, usually moving a roof by less than 15 cm. Branches and air conditioners went with the noise.
 - **Shelters** have their real outline and surveyed height. The models had a square of the same size.

@@ -140,4 +140,14 @@ class Room(unittest.TestCase):
         over = [(0, 300. + v, 1, 200., 6.4) for v in (-24., 0., 24.)] + [(0, 380., 2, 200., 6.4)]; room = lambda W: min(float(np.interp(a, W[0].s, W[0].deck) - np.interp(b, W[k].s, W[k].deck)) for _, a, k, b, _ in over)
         W = ways(); infrastructure.settle(W, over=over, wide0=20., trust=.45); old = room(W); W = ways(); infrastructure.roomy(W, over); s.assertGreater(room(W), 6.1); s.assertGreater(room(W), old)
 
+class Walks(unittest.TestCase):
+    """A walk with planting beside it, laid along a line."""
+    def test_its_planting_is_left_to_the_photographs(s):
+        d = folder({'corridors': [], 'places': [{'name': 'W', 'model': 'w', 'along': [[0, 0], [0, 200]], 'lay': True, 'beds': 4}]}); os.mkdir(os.path.join(d, 'infrastructure')); b = infrastructure.Build()
+        slab = lambda x0, x1, z, c: b.quads(*(np.array([[x, n, z]], float) for x, n in ((x0, -25), (x1, -25), (x1, 25), (x0, 25))), c)
+        slab(-14, 14, .125, (90, 110, 60)); b.quads(*(np.array([[14, n, z]], float) for n, z in ((-25, 0), (25, 0), (25, .125), (-25, .125))), (90, 110, 60)); slab(-3.9, 3.9, .1875, (170, 120, 80)); b.column(6, 0, .125, 1.125, .5, (60, 60, 60)); q = b.piece('w'); v = np.round(q.P.reshape(-1, 3) * 16).astype('i2')
+        np.savez(os.path.join(d, 'infrastructure', 'w.npz'), p=v, i=np.arange(len(v)).reshape(-1, 3), c=q.C[:, :3], part=np.zeros(len(q.P), int), names=np.array(['w']))
+        I = infrastructure.Infrastructure(d, fwd, lambda x, n: np.full(np.shape(x), 100.), Survey(lambda x, n: 100.)); P = np.concatenate([p.P for p in I.pieces]); off = np.abs(P[..., 1])
+        s.assertEqual(len(I.beds), 1); s.assertEqual(I.beds[0][1:], (4, 14.)); s.assertTrue((off[P[..., 2].max(1) < 100.3] <= 4).all()); s.assertGreater(P[..., 2].min(), 99.9); s.assertLessEqual(P[off.min(1) > 4][..., 2].min(), 100.01); s.assertGreater(P[off.min(1) > 4][..., 2].max(), 100.9)
+
 if __name__ == '__main__': unittest.main()

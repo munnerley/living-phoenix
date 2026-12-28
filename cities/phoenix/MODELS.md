@@ -46,6 +46,8 @@ The ASU Tempe Revised pack (December 26, 2026) replaced 121 of the 157 models. T
 
 One of the 121, Wilson Hall, was made again for this map. The laser survey saw the older, smaller building on its site, and so did the model. It now follows the mapped outline, and its height of about 25 m is estimated from its shadow on the 2025 aerial photograph.
 
+The planting beside Palm Walk is not the model's, which had a green strip along the whole walk. It is drawn only where the 2025 aerial photograph is green, and in that color. The recreation field south of Creativity Commons also takes its grass and its worn patches from the photograph. OpenStreetMap marks the whole field as a running track, and it was drawn brick red before.
+
 Window patterns, canopies, entrances and colors are interpretations. Some roof details are suggested by the laser survey and the aerial photograph, and may be shade or equipment screens.
 
 - 777 Tower at Novus

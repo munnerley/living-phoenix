@@ -40,7 +40,45 @@ class Bare(unittest.TestCase):
     def test_a_path_is_no_bare_ground(s):
         im = ground(); im[500:540, 300:360] = EARTH; im[600:604, 250:450] = EARTH; got = Sheet(im).bare(shapely.box(250, 300, 450, 600)); s.assertEqual(len(got), 1); s.assertGreater(got[0][0].bounds[1], 450)
     def test_leaves_a_lawn_alone(s): s.assertEqual(Sheet(ground()).bare(shapely.box(250, 400, 450, 600)), [])
+    def test_the_crown_of_a_tree_is_not_the_ground_under_it(s):
+        im = ground(); im[400:600, 250:350] = EARTH; r, c = np.mgrid[:1000, :1000]; trees = shapely.union_all([shapely.Point(x, n).buffer(5) for x in (270, 300, 330, 380, 420) for n in range(404, 600, 8)]); im[shapely.contains_xy(trees, c + .5, 999.5 - r)] = GRASS; poly = shapely.box(250, 400, 450, 600)
+        s.assertLess(sum(p.area for p, _ in Sheet(im).bare(poly)), 90 * 200); got = Sheet(im).bare(poly, survey=Survey(trees, lambda x, n: 6.)); s.assertEqual(len(got), 1); s.assertAlmostEqual(got[0][0].area, 100 * 200, delta=900); s.assertTrue(np.allclose(got[0][1], np.array(EARTH[:3]) / 255, atol=.02))
     def test_says_nothing_where_there_is_no_photograph(s): s.assertEqual(Sheet(ground()).bare(shapely.box(2250, 400, 2450, 600)), [])
+
+class Turf(unittest.TestCase):
+    """What OpenStreetMap calls a running track is often the whole field with a path around it."""
+    BLUE, RED = (82, 128, 172, 200), (170, 95, 80, 105)
+    def test_a_field_with_a_path_around_it_is_grass(s):
+        im = ground(); im[500:520, 300:320] = EARTH; share, parts = Sheet(im).turf(shapely.box(250, 400, 450, 600)); s.assertGreater(share, .95); s.assertAlmostEqual(sum(p.area for p, _ in parts), 200 * 200 - 400, delta=300)
+        s.assertTrue(np.allclose(parts[0][1], np.array(GRASS[:3]) / 255, atol=.02))
+    def test_the_grass_inside_a_track_is_found_and_the_track_is_not(s):
+        im = ground(); im[:] = s.RED; im[430:570, 280:420] = GRASS; share, parts = Sheet(im).turf(shapely.box(250, 400, 450, 600)); s.assertAlmostEqual(share, .49, delta=.02); s.assertEqual(len(parts), 1); s.assertAlmostEqual(parts[0][0].area, 140 * 140, delta=900)
+    def test_blue_paint_is_no_grass_though_it_shines_in_the_infrared(s):
+        im = ground(); im[:] = s.BLUE; s.assertEqual(Sheet(im).turf(shapely.box(250, 400, 450, 600)), (0, []))
+    def test_says_nothing_of_a_sliver(s): s.assertEqual(Sheet(ground()).turf(shapely.box(250, 400, 260, 410)), (0, []))
+    def test_says_nothing_where_there_is_no_photograph(s): s.assertEqual(Sheet(ground()).turf(shapely.box(2250, 400, 2450, 600)), (0, []))
+
+class Worn(unittest.TestCase):
+    def test_a_worn_patch_fades_into_the_grass(s):
+        im = ground(); r, c = np.mgrid[:1000, :1000]; k = np.clip(np.hypot(c - 350, 999 - r - 500) / 20, 0, 1)[..., None]; im[:] = np.array(EARTH) * (1 - k) + np.array(GRASS) * k; poly = shapely.box(250, 400, 450, 600); got = Sheet(im).worn(poly)
+        s.assertEqual(got[0][0], poly); s.assertTrue(np.allclose(got[0][1], np.array(GRASS[:3]) / 255, atol=.02)); s.assertGreaterEqual(len(got), 4); a = [p.area for p, _ in got]; s.assertEqual(a, sorted(a, reverse=True)); red = [c[0] - c[1] for _, c in got]; s.assertEqual(red, sorted(red))
+        s.assertTrue(all(p.distance(shapely.Point(350, 500)) == 0 and p.within(shapely.Point(350, 500).buffer(20)) for p, _ in got[1:]))
+    def test_a_lawn_stays_one(s): s.assertEqual(len(Sheet(ground()).worn(shapely.box(250, 400, 450, 600))), 1)
+
+class Beds(unittest.TestCase):
+    """The planting on both sides of a walk, from 4 to 14 metres away from its middle."""
+    WALK = shapely.LineString([(500, 200), (500, 600)])
+    def test_only_where_the_photograph_is_green(s):
+        im = ground(); im[:] = EARTH; im[600:720, 486:496] = GRASS; got = Sheet(im).beds(s.WALK, 4, 14); s.assertEqual(len(got), 1); x0, n0, x1, n1 = got[0][0].bounds
+        s.assertLess(x1, 496.1); s.assertAlmostEqual(x0, 486, delta=.2); s.assertAlmostEqual(n0, 280, delta=8); s.assertAlmostEqual(n1, 400, delta=8); s.assertTrue(np.allclose(got[0][1], np.array(GRASS[:3]) / 255, atol=.02))
+    def test_the_crowns_of_palms_over_paving_are_no_bed(s):
+        im = ground(); im[:] = EARTH
+        for r in range(402, 800, 8): im[r:r + 4, 504:510] = GRASS
+        s.assertEqual(Sheet(im).beds(s.WALK, 4, 14), [])
+    def test_one_tree_is_no_bed(s):
+        im = ground(); im[:] = EARTH; im[600:612, 504:512] = GRASS; s.assertEqual(Sheet(im).beds(s.WALK, 4, 14), [])
+    def test_a_lawn_beyond_paving_is_not_the_walks(s):
+        im = ground(); im[:] = EARTH; im[:, 509:600] = GRASS; s.assertEqual(Sheet(im).beds(s.WALK, 4, 14), [])
 
 class Shelters(unittest.TestCase):
     def test_is_a_roof_of_its_outline_on_posts(s):

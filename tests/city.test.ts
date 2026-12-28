@@ -253,6 +253,11 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('ba
     for (const [x, y] of meta.infrastructure ?? []) if (at(read('b', x, y).lp, 3)) cut.push(`b ${x}_${y}`);
     expect(cut).toEqual([]);
   }, 60000);
+  it('draws a field as grass though the maps call it a running track', () => {  // the recreation field south of Creativity Commons in Tempe was brick red around its pitches
+    if (CITY.id !== 'phoenix') return; const z = gunzipSync(readFileSync(`${city}/g/13_-4.bin.gz`)), { s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer);
+    const on = (x: number, southing: number) => { let top = -1; const a = (x - 13500) * 16, b = (southing - 3500) * 16; for (let i = 0; i < s.oi.length; i += 3) { const [p, q, r] = [0, 1, 2].map((k) => s.oi[i + k] * 4), side = (u: number, v: number) => (s.op[v] - s.op[u]) * (b - s.op[u + 2]) - (s.op[v + 2] - s.op[u + 2]) * (a - s.op[u]), e = [side(p, q), side(q, r), side(r, p)]; if (e.some((v) => v) && (e.every((v) => v >= 0) || e.every((v) => v <= 0))) top = s.oa[p]; } return meta.mats[top]; };
+    expect([[13165, 3520], [13225, 3452], [13320, 3508], [13207, 3521]].map(([x, q]) => on(x, q))).toEqual(['grass', 'grass', 'grass', 'grass']);
+  });
   it('decodes tiles into geometry inside their own bounds', () => { const z = gunzipSync(readFileSync(city + '/b/0_0.bin.gz')), { s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer); let far = 0; for (let i = 0; i < s.p.length; i += 4) far = Math.max(far, Math.abs(s.p[i] / 16)); expect(far).toBeGreaterThan(450); expect(far).toBeLessThan(1200); expect(Math.max(...Array.from(s.i.subarray(0, 3000) as Uint16Array))).toBeLessThan(s.p.length / 4); });
 });
 
