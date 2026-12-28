@@ -71,11 +71,18 @@ export const NONE = 255, CLOSED = 254;
 /** A speed as a byte: 0 to 200 for none to free flow, CLOSED, or NONE where nothing is known. */
 export const coded = (l: { r: number; closed: boolean }) => (l.closed ? CLOSED : Math.round(l.r * 200));
 
-const CELL = 60, REACH = 26, ALONG = Math.cos((32 * Math.PI) / 180);
+/**
+ * How far from a road, in metres, a line may lie and still be that road's. TomTom's lines and ours both come from OpenStreetMap: up
+ * close they lie within a metre of each other, and what is further off is another road. The tiles of the whole city are rougher.
+ */
+export const reachOf = (zoom: number) => (zoom >= 12 ? 8 : 26);
+/** the cost, in metres and what is added for another kind of road, from which a line is not taken */
+const WORST = 27;
+const CELL = 60, ALONG = Math.cos((32 * Math.PI) / 180);
 /** Looks up the speed of a piece of road among the lines of the tiles. */
 export class Flow {
   private cells = new Map<number, number[]>(); private seg: number[] = []; private of: FlowLine[] = [];
-  constructor(lines: Iterable<FlowLine>) { for (const l of lines) this.add(l); }
+  constructor(lines: Iterable<FlowLine>, private reach = reachOf(0)) { for (const l of lines) this.add(l); }
   private key(i: number, j: number) { return (i + 32768) * 65536 + (j + 32768); }
   private add(l: FlowLine) {
     for (let i = 0; i + 3 < l.p.length; i += 2) {
@@ -90,11 +97,11 @@ export class Flow {
    * goes one way. Close by counts most; then the same kind, for where a ramp runs beside a freeway or over it.
    */
   at(x: number, z: number, dx: number, dz: number, cl: number, link: boolean, one: boolean): FlowLine | null {
-    const i0 = Math.floor(x / CELL), j0 = Math.floor(z / CELL), S = this.seg; let best: FlowLine | null = null, least = REACH + 1;
+    const i0 = Math.floor(x / CELL), j0 = Math.floor(z / CELL), S = this.seg; let best: FlowLine | null = null, least = WORST;
     for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const s of this.cells.get(this.key(i, j)) ?? []) {
       const o = s * 5, ux = S[o + 2]!, uz = S[o + 3]!, c = ux * dx + uz * dz, l = this.of[s]!;
       if (c < ALONG && !(c < -ALONG && !one && !l.half && l.cl > 1)) continue; // a line for both directions together stands for the other one as well
-      const px = x - S[o]!, pz = z - S[o + 1]!, t = Math.min(S[o + 4]!, Math.max(0, px * ux + pz * uz)), d = Math.hypot(px - ux * t, pz - uz * t); if (d > REACH) continue;
+      const px = x - S[o]!, pz = z - S[o + 1]!, t = Math.min(S[o + 4]!, Math.max(0, px * ux + pz * uz)), d = Math.hypot(px - ux * t, pz - uz * t); if (d > this.reach) continue;
       const cost = d + (l.link === link ? 0 : 12) + Math.min(12, Math.abs(Math.min(l.cl, 6) - cl) * 4) + (1 - Math.abs(c)) * 60 + (c < 0 ? 10 : 0);
       if (cost < least) { least = cost; best = l; }
     }

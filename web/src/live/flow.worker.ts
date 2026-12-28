@@ -1,5 +1,5 @@
 /** Off the main thread: reads the squares of road lines and the tiles of traffic, and finds the speed of the traffic on each piece of road. */
-import { Flow, flowLines, type FlowLine } from '../../../shared/flow.ts';
+import { Flow, flowLines, reachOf, type FlowLine } from '../../../shared/flow.ts';
 import { toX, toZ } from '../../../shared/geo.ts';
 import { decodeTile } from '../engine/codec.ts';
 import { ribbon, speeds, type Ribbon } from './ribbon.ts';
@@ -15,7 +15,7 @@ onmessage = async (e: MessageEvent<Ask>) => {
   if (m.t === 'flow') {
     for (const [x, y, b] of m.add) try { tiles.set(`${m.z}/${x}/${y}`, flowLines(new Uint8Array(b), m.z, x, y, toX, toZ)); } catch { /* a tile that is broken is one that is missing */ }
     const keep = new Set(m.keep); for (const k of tiles.keys()) if (!keep.has(k)) tiles.delete(k);
-    flow = new Flow([...tiles.values()].flat()); let known = 0, pieces = 0; const list: [string, Uint8Array][] = [];
+    flow = new Flow([...tiles.values()].flat(), reachOf(m.z)); let known = 0, pieces = 0; const list: [string, Uint8Array][] = [];
     for (const [k, s] of squares) { const f = speeds(s, flow); list.push([k, f.data]); known += f.known; pieces += s.of.length; }
     post({ t: 'flow', list, lines: flow.size, known, pieces }, list.map((l) => l[1].buffer)); return;
   }

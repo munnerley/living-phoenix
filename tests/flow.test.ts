@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLOSED, coded, Flow, flowLines, tilesOver, type FlowLine } from '../shared/flow.ts';
+import { CLOSED, coded, Flow, flowLines, reachOf, tilesOver, type FlowLine } from '../shared/flow.ts';
 import { toLat, toLon, toX, toZ } from '../shared/geo.ts';
 import { encode, traffic } from './invented-traffic.ts';
 import { lay, LINK, ONE, RAISED, ribbon, speeds } from '../web/src/live/ribbon.ts';
@@ -31,6 +31,10 @@ describe('the speed on a piece of road', () => {
     const f = new Flow([line([0, 0, 500, 0], 0.9), line([500, -20, 0, -20], 0.2)]); expect(f.at(250, 3, 1, 0, 0, false, true)!.r).toBe(0.9); expect(f.at(250, -17, -1, 0, 0, false, true)!.r).toBe(0.2); expect(f.at(250, -10, 0, 1, 0, false, true)).toBeNull();
   });
   it('is not taken from a crossing road or from one far away', () => { const f = new Flow([line([0, -500, 0, 500], 0.1), line([0, 80, 900, 80], 0.3)]); expect(f.at(0, 0, 1, 0, 0, false, true)).toBeNull(); expect(f.at(300, 0, 1, 0, 0, false, true)).toBeNull(); });
+  it('of a quiet street is unknown, and not that of the busy road beside it', () => {
+    const l = [line([0, 0, 500, 0], 0.4, { cl: 3, half: true })]; expect(new Flow(l, reachOf(14)).at(250, 14, 1, 0, 5, false, false)).toBeNull(); expect(new Flow(l, reachOf(12)).at(250, 11, 1, 0, 5, false, false)).toBeNull();
+    expect(new Flow(l, reachOf(14)).at(250, 2, 1, 0, 3, false, false)!.r).toBe(0.4); expect(new Flow(l, reachOf(10)).at(250, 14, 1, 0, 3, false, false)!.r).toBe(0.4); // the tiles of the whole city are drawn more roughly
+  });
   it('of a ramp is that of the ramp, though the freeway beneath it is as near', () => {
     const f = new Flow([line([0, 0, 500, 0], 1), line([0, 9, 500, 9], 0.2, { link: true })]); expect(f.at(200, 4, 1, 0, 0, true, true)!.r).toBe(0.2); expect(f.at(200, 5, 1, 0, 0, false, true)!.r).toBe(1);
   });
