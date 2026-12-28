@@ -81,7 +81,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   the trains and buses running on them.
 - **Simulated cars:** off at first; switch them on under Layers. Each road then carries as many as Arizona DOT counted there in 2024, more at rush hour and fewer
   at night and on weekends. It is an average day, not live traffic.
-- **Live traffic (needs a TomTom key, not switched on at phoenix.nextlab.bot):** how fast traffic moves now, as colors along the same roads, bridges and ramps,
+- **Live traffic from TomTom (your own copy needs a key):** how fast traffic moves now, as colors along the same roads, bridges and ramps,
   each direction its own. It updates for five minutes, then again when a visitor presses Refresh, so that a page left open does not use up the free allowance.
 
 **The river**
