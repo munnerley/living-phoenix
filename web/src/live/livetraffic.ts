@@ -51,9 +51,11 @@ void main(){
   // traffic keeps to the right: the right half of a two-way road is the traffic along the line, the left half that against it. Too thin for two, it shows the slower
   vec2 one=vF.xy, two=vF.zw, f=one; if(vOne<.5){ f=vA>0.?one:two; vec2 slow=two.y<.1?one:one.y<.1?two:(one.y>.9||two.y>.9?(one.y>two.y?one:two):one.x<two.x?one:two); f=mix(f,slow,thin); }
   float known=smoothstep(.12,.4,f.y); float edge=mix(1.-smoothstep(.80-aa,.80+aa,a),1.-smoothstep(1.-aa,1.,a)*.6,thin); float mid=vOne>.5?1.:mix(smoothstep(.05,.05+aa*1.5,a),1.,thin);
-  float al=known*edge*mid*.92*(1.-.8*uXray); if(al<.02) discard;
-  vec3 c=ramp(f.x*255./200.); float shut=smoothstep(.62,.88,f.y); vec3 bars=mix(vec3(.14,.02,.03),vec3(.80,.78,.75),step(.62,fract((vW.x+vW.z)/9.))*smoothstep(2.,5.,vPx)); c=mix(c,bars,shut);
-  c*=mix(1.15,.62,uNight); gl_FragColor=vec4(fog(c,vW,cameraPosition),al);
+  // see-through, so that the road and its lane marks show beneath; less so where the line is too thin to see anything through
+  float shut=smoothstep(.62,.88,f.y), al=known*edge*mid*mix(mix(.34,.6,shut),.72,thin)*(1.-.8*uXray); if(al<.02) discard;
+  vec3 c=ramp(f.x*255./200.); vec3 bars=mix(vec3(.14,.02,.03),vec3(.80,.78,.75),step(.62,fract((vW.x+vW.z)/9.))*smoothstep(2.,5.,vPx)); c=mix(c,bars,shut);
+  // by day the dark road beneath would turn slow into brown and stopped into black: the thinner the color, the brighter
+  c*=mix(mix(mix(2.1,1.3,shut),1.15,thin),.62,uNight); gl_FragColor=vec4(fog(c,vW,cameraPosition),al);
 }`;
 
 export class LiveTraffic {
