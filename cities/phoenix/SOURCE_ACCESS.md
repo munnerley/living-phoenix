@@ -365,7 +365,7 @@ A page that refused the automated check may still open for a person; those were 
 - **Changes allowed:** Units may be converted.
 - **Limits:** Not published. The map asks every 10 minutes.
 - **Last real sample:** 26 Dec 2026: 67 °F and clear at Sky Harbor, observed at 4:51 PM. The service runs behind: at 6:26 PM it still gave that report, while entry 26 already had the one from 5:51 PM.
-- **What blocks it:** Nothing. Since 29 December 2026 the map takes the airports from entry 26, and from here the Salt River Project's stations. The service also lists about 200 of the county's flood gauges (see entry 09) and about 90 stations at people's homes, whose call signs name their owners: neither is used. NOAA's MADIS, where these readings come from, [asks to be told](https://madis.ncep.noaa.gov/madis_restrictions.shtml) when they are shown on a web page.
+- **What blocks it:** Nothing. Since 29 December 2026 the map takes the airports from entry 26, and from here the Salt River Project's stations. The service also lists about 200 of the county's flood gauges (see entry 09) and about 90 stations at people's homes, whose call signs name their owners: neither is used. NOAA's MADIS, where these readings come from, [asks to be told](https://madis.ncep.noaa.gov/madis_restrictions.shtml) when they are shown on a web page. It was told, and agreed by email on 29 December 2026: these seven stations may be shown on the public map, the credit the map gives is enough, and no other notice is needed. The answer covers these seven only.
 
 <a id="25"></a>
 
