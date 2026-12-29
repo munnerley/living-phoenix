@@ -2,7 +2,7 @@
 import os, sys, unittest, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gates import Gates, docked, splice, stands
-from landmarks import refit
+from landmarks import refit, sections, used
 
 class Stands(unittest.TestCase):
     gate = [('A5', 0, 108), ('A6', 50, 108), ('', 5, 104)]
@@ -19,6 +19,9 @@ class Bridges(unittest.TestCase):
     def test_its_model_stands_on_the_ground_and_faces_out(s):
         g = Gates((0, 0), [(np.array([(20., 130.), (10, 120), (-2.3, 100)]), 0.)], lambda x, n: np.full(np.shape(x), 340.)); s.assertEqual(g.z, 340.); s.assertLess(g.p[:, 2].min(), 0); s.assertLess(g.top, 9); s.assertEqual(len(g.p), len(g.nn)); s.assertLess(g.i.max(), len(g.p))
         T = g.p[g.i]; n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); s.assertGreater((n * g.nn[g.i[:, 0]]).sum(1).min(), 0)
+    def test_one_that_crosses_the_edge_of_its_tile_is_whole(s):
+        g = Gates((5, -2), [(np.array([(5985., -1900.), (6024., -1900.)]), None)], lambda x, n: np.zeros(np.shape(x))); (h,), q = sections([g], 5, -2); x = q['lp'][:, 0] / 64 + h['at'][0] + 5500
+        s.assertLess(np.abs(q['lp'].astype(int)).max(), 32767); s.assertAlmostEqual(x.max(), 6024, delta=.1); s.assertAlmostEqual(x.min(), 5985 - 2.3, delta=.1)
     def test_it_goes_into_a_tile_beside_what_is_there(s):
         g = Gates((0, 0), [(np.array([(20., 130.), (-2.3, 100)]), 0.)], lambda x, n: np.zeros(np.shape(x))); old = {'lp': np.arange(9, dtype='i2').reshape(3, 3), 'ln': np.zeros((3, 4), 'u1'), 'lc': np.zeros((3, 4), 'u1'), 'li': np.arange(3, dtype='u4'), 'info': np.zeros(2, 'i2')}
         h, q = splice({'names': [''], 'marks': [{'n': 'Hall', 'v': [0, 3], 'i': [0, 3]}]}, old, [g], 0, 0); s.assertEqual([m['n'] for m in h['marks']], ['Hall', 'Boarding bridges']); s.assertEqual(q['lp'][:3].tolist(), old['lp'].tolist()); s.assertEqual(sum(h['marks'][1]['v']), len(q['lp'])); s.assertEqual(sum(h['marks'][1]['i']), len(q['li']))
@@ -27,4 +30,5 @@ class Refit(unittest.TestCase):
     def test_pieces_go_and_move(s):
         tri = np.array([(0, 0, 0), (10, 0, 0), (0, 20, 5)], float); P = np.concatenate([tri, tri + (50, 0, 0), tri + (100, 0, 0)]); I = np.arange(9).reshape(3, 3)
         Q, J = refit(P, I, [[45, -5, 65, 25]], [[0, 0, 10, 20, 2, 0, 8, 40]]); s.assertEqual(J.tolist(), [[0, 1, 2], [6, 7, 8]]); np.testing.assert_allclose(Q[:3], [(2, 0, 0), (8, 0, 0), (2, 40, 5)]); np.testing.assert_allclose(Q[6:], P[6:])
+    def test_no_corner_is_left_over(s): P, N, C, I = used(np.arange(12.).reshape(4, 3), np.arange(4), np.arange(4) * 2, np.array([[0, 3, 1]])); s.assertEqual((P[:, 0].tolist(), N.tolist(), C.tolist(), I.tolist()), ([0, 3, 9], [0, 1, 3], [0, 2, 6], [[0, 2, 1]]))
 if __name__ == '__main__': unittest.main()
