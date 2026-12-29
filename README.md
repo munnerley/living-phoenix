@@ -110,7 +110,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Follow or ride along:** pick any train, bus or plane and follow it, or ride just behind it as it turns. A double click rides along at once, and you can turn, pan and zoom without letting go of it.
 - **Compass:** one click turns north up, a double click looks straight down, and another goes back to 3D.
 - **Conditions near a place:** pick a place on the map, from the list, or by your own location if you ask for it. The panel shows the newest reading from the
-  nearest of 17 weather stations, at ten airports and seven Salt River Project sites, how far away it is, and whether it is current.
+  nearest of ten airport weather stations, how far away it is, and whether it is current. Seven more, of the Salt River Project, are ready and wait for NOAA's word.
 - **Search** for a building, a park, a route, a neighborhood or a river place.
 - **Views:** 24 ready-made ones, your own saved ones, and every city and Phoenix village by name. The address in your browser always holds the view, so you can send it to someone.
 - **Go back in time:** replay the last 48 hours of trains, buses and planes.

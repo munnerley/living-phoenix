@@ -78,8 +78,11 @@ function entity(s: Station, { t, obs: o }: Reading): Entity {
 export default defineAdapter({
   id: 'nws-observations',
   intervalMs: 10 * 60e3,
+  /** set to 1 once NOAA has answered that the Salt River Project's readings may be shown; until then those stations are not asked */
+  optional: ['SRP_STATIONS'],
   async poll(ctx) {
-    let got = 0; const why: { what: string; e: any }[] = [];
+    let got = 0; const others = ctx.secret('SRP_STATIONS') === '1' ? OTHERS : [], why: { what: string; e: any }[] = [];
+    if (!others.length) for (const s of OTHERS) ctx.setEntities([], s.id);
     // each station by itself: one that does not answer keeps its last reading, which grows old on the map
     const put = (s: Station, r: Reading | null) => { if (r) { ctx.setEntities([entity(s, r)], s.id); got++; } };
     const fail = (what: string) => (e: any) => { why.push({ what, e }); };
@@ -88,7 +91,7 @@ export default defineAdapter({
         if (!Array.isArray(d)) throw new Error('no list of reports');
         for (const s of AIRPORTS) put(s, d.filter((r: any) => r?.icaoId === s.id).map((r: any) => airport(r, Date.now())).sort((a: Reading | null, b: Reading | null) => (b?.t ?? 0) - (a?.t ?? 0))[0] ?? null);
       }).catch(fail('airports')),
-      ...OTHERS.map((s) => ctx.json(`https://api.weather.gov/stations/${s.id}/observations?limit=12`, { headers: { accept: 'application/geo+json' } }).then((d) => put(s, newest(d, Date.now()))).catch(fail(s.id))),
+      ...others.map((s) => ctx.json(`https://api.weather.gov/stations/${s.id}/observations?limit=12`, { headers: { accept: 'application/geo+json' } }).then((d) => put(s, newest(d, Date.now()))).catch(fail(s.id))),
     ]);
     if (!got) throw why[0]?.e ?? new Error('no usable observation from any station'); // the error itself, for it may say when to ask again
     if (why.length) ctx.log('not answering: ' + why.map((w) => `${w.what}: ${String(w.e?.message ?? w.e).slice(0, 80)}`).join('; '));

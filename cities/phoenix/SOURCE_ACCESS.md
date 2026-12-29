@@ -51,7 +51,7 @@ Four things here differ from the scope:
 | [21](#21) | Glendale street closures | Needs permission | No license found; the layer holds contact details |
 | [22](#22) | Chandler street restrictions | Needs permission | License text not found; the layer holds contact details |
 | [23](#23) | NASA FIRMS | Needs a key | Dan to request a free map key |
-| [24](#24) | NWS stations | Built | None. Seven Salt River Project stations are on the map |
+| [24](#24) | NWS stations | Built, off | NOAA's answer. Seven Salt River Project stations are ready |
 | [25](#25) | AZ511 devices | Needs a key | Dan to make an account; picture rights to be asked |
 | [26](#26) | Airport weather | Built | None. Ten airports are on the map |
 | [27](#27) | Phoenix ShapePHX permits | Blocked | The layer stopped in June 2022 |
@@ -365,7 +365,7 @@ A page that refused the automated check may still open for a person; those were 
 - **Changes allowed:** Units may be converted.
 - **Limits:** Not published. The map asks every 10 minutes.
 - **Last real sample:** 26 Dec 2026: 67 °F and clear at Sky Harbor, observed at 4:51 PM. The service runs behind: at 6:26 PM it still gave that report, while entry 26 already had the one from 5:51 PM.
-- **What blocks it:** Nothing. Since 29 December 2026 the map takes the airports from entry 26, and from here the Salt River Project's stations. The service also lists about 200 of the county's flood gauges (see entry 09) and about 90 stations at people's homes, whose call signs name their owners: neither is used. NOAA's MADIS, where these readings come from, [asks to be told](https://madis.ncep.noaa.gov/madis_restrictions.shtml) when they are shown on a web page.
+- **What blocks it:** NOAA's answer on the Salt River Project's stations, asked on 29 December 2026. They are switched on with `SRP_STATIONS=1` in `.env`. The map takes the airports from entry 26. The service also lists about 200 of the county's flood gauges (see entry 09) and about 90 stations at people's homes, whose call signs name their owners: neither is used. NOAA's MADIS, where these readings come from, [asks to be told](https://madis.ncep.noaa.gov/madis_restrictions.shtml) when they are shown on a web page.
 
 <a id="25"></a>
 

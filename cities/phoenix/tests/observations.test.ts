@@ -55,7 +55,7 @@ describe('weather station: good, old, outage and back', () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: T + 20 * MIN }); vi.spyOn(console, 'warn').mockImplementation(() => {}); asked = [];
     vi.stubGlobal('fetch', async (url: string, o: { headers: Record<string, string> }) => { asked.push({ url, headers: o.headers }); return reply(url); });
-    store = new Store(); run = new Runner(feed, store, null, {});
+    store = new Store(); run = new Runner(feed, store, null, { SRP_STATIONS: '1' });
   });
   afterEach(() => { run.stop(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
@@ -89,6 +89,10 @@ describe('weather station: good, old, outage and back', () => {
   it('puts every station that answers on the map, and says who runs it', async () => {
     reply = (url) => new Response(JSON.stringify(url === REPORTS ? AIRPORTS.map((s) => report(s.id)) : { features: [answer()] })); run.start(); await go(10);
     expect(store.health.get('nws-observations')).toMatchObject({ state: 'ok', entities: AIRPORTS.length + OTHERS.length }); expect(store.entities.get('nws-observations:SRP40')?.props).toMatchObject({ owner: 'Salt River Project', obs: { tempC: 19.4 } });
+  });
+  it('does not ask the Salt River Project\'s stations, or keep them, until that is switched on', async () => {
+    run.stop(); store.setEntities('nws-observations', 'SRP40', [{ id: 'nws-observations:SRP40', kind: 'sensor', source: 'nws-observations', basis: 'observed', label: 'x', lat: 33.4, lon: -112, t: T, props: {} }]);
+    run = new Runner(feed, store, null, {}); reply = ok(report()); run.start(); await go(10); expect(asked.map((a) => a.url)).toEqual([REPORTS]); expect([...store.entities.keys()]).toEqual([ID]); expect(state()).toBe('current');
   });
   it('one part that does not answer takes nothing away: its last readings stay and grow old', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {}); const both = (url: string) => new Response(JSON.stringify(url === REPORTS ? [report()] : { features: [answer(Date.now())] })); reply = both; run.start(); await go(10);
