@@ -1,3 +1,4 @@
+import './analytics.ts';
 import { Tours } from './live/tours.ts';
 import { Future } from './live/future.ts';
 import { PastMaps } from './live/pastmaps.ts';
