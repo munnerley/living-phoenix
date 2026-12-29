@@ -24,15 +24,20 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 **Moving**
 
 - **Light rail and streetcar:** Valley Metro trains, asked for every 15 seconds, each on the real track of its own direction. Light rail is drawn at its real length with two cars, the average in federal figures for 2025.
-- **Buses:** Valley Metro buses on their routes, asked for every 15 seconds. Click a bus or train to see its number, route and destination, how far along its stops it is, whether it is late, and when it is due at the next stops. Ride along, and you can still pan, turn and zoom.
-- **Aircraft:** airliners over the valley, up to about three minutes behind, with where they come from and go to where it is known. Takeoffs and landings at Sky Harbor are timed as they are seen; other times are estimates and say so. No open source gives gates, so the airline's terminal is shown.
+- **Buses:** Valley Metro buses on their routes, asked for every 15 seconds, on the right-hand side of the road for the way they are heading. Click a bus or train to see its number, route and destination, how far along its stops it is, whether it is late, and when it is due at the next stops. Ride along, and you can still pan, turn and zoom.
+- **Aircraft:** airliners over the valley, up to about three minutes behind, with where they come from and go to where it is known. Takeoffs and landings at Sky Harbor are timed as they are seen; other times are estimates and say so. No open source gives gates, so the airline's terminal is shown. By day planes are drawn larger and darker, so that they stand out from the ground.
 
 **Streets and city**
 
 - **City activity:** Sky Harbor's temperature, wind and sky, which way planes are landing, the largest jets, how much of Valley Metro is running, closures in force, the latest wildlife, river flow and what is up in the night sky.
 - **Transit alerts:** Valley Metro's own notices of detours, moved stops and changed hours, at a stop each one names.
-- **Closures and street work:** what the City of Phoenix and the City of Mesa have permitted on their streets, for today and in Phoenix the next seven days. Closures start switched on, other street work off.
+- **Closures and street work:** what the City of Phoenix and the City of Mesa have permitted on their streets, for today and in Phoenix the next seven days. A closed street is a solid magenta band and a partly restricted one is dashed, apart from the colors of live traffic. Closures start switched on, other street work off.
 - **Building permits:** commercial permits issued in Mesa in the last 90 days. They start switched off, and permits for people's homes are left out.
+- **Stadiums, theaters, music halls and museums:** 86 venues to click.
+- **Charging and parking:** 1,103 places to charge a car, with their plugs and speeds, and Phoenix's parking meters with their prices. Not whether one is free. Off at first.
+- **Traffic counts:** how many vehicles Phoenix and Tempe counted on a street, and when. Off at first.
+- **Public art:** Tempe's collection, with artists and years. Off at first.
+- **Fire calls and crashes:** Phoenix fire calls, a day or more old and by the block, without medical calls; and crashes in Tempe, from the newest 90 days the city has published, which end months ago. Off at first.
 
 **Weather**
 
@@ -51,7 +56,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 **Sky and nature**
 
 - **Sky:** the real sun, moon and planets, meteor showers, eclipses, satellites overhead, and asteroids that pass close to Earth.
-- **Wildlife** seen in the last two days, and **earthquakes**.
+- **Wildlife** seen in the last two days, with a photo of the sighting or the species where its license allows, and **earthquakes**.
 
 ## What is on the map
 
@@ -75,6 +80,8 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   ([list](cities/phoenix/PARKS-AND-CHURCHES.md)).
 - **Golf courses:** 207 courses with their greens, tees, bunkers and fairways, and 2,301 flags that tell the hole when clicked
   ([list](cities/phoenix/GOLF.md)).
+- **What a park or golf course offers:** click one of 1,756 parks, preserves, gardens and golf courses, or search for it, to see its outline, size, address, hours, facilities,
+  holes and par, telephone and website, as far as OpenStreetMap or the lists of Phoenix and Tempe say. A building tells which park it stands in.
 - **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers
   ([list](cities/phoenix/AIRFIELDS-AND-MALLS.md)).
 
@@ -100,10 +107,11 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 ## What you can do
 
 - **Click anything** to see what it is, where the information comes from, how old it is, and whether it is *observed, estimated, scheduled, historical* or *simulated*.
-- **Follow or ride along:** pick any train, bus or plane and follow it, or ride just behind it as it turns. A double click rides along at once.
+- **Follow or ride along:** pick any train, bus or plane and follow it, or ride just behind it as it turns. A double click rides along at once, and you can turn, pan and zoom without letting go of it.
+- **Compass:** one click turns north up, a double click looks straight down, and another goes back to 3D.
 - **Conditions near a place:** pick a place on the map, from the list, or by your own location if you ask for it. The panel shows the newest reading from the
   Sky Harbor station, how far away it is, and whether it is current.
-- **Search** for a building, a route, a neighborhood or a river place.
+- **Search** for a building, a park, a route, a neighborhood or a river place.
 - **Views:** 24 ready-made ones, your own saved ones, and every city and Phoenix village by name. The address in your browser always holds the view, so you can send it to someone.
 - **Go back in time:** replay the last 48 hours of trains, buses and planes.
 - **Change the light:** any hour of the day, a season, or snow, rain or fog, always marked as a preview.
@@ -126,7 +134,7 @@ Drag to move, right-drag to turn and tilt, scroll or pinch to zoom. Click the co
 
 ## Sources
 
-51 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
+68 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
 What each one asks for is in **[DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.md)**.
 What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities/phoenix/SOURCE_ACCESS.md)**.
 
@@ -143,12 +151,17 @@ What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities
 | Buses, light rail and their alerts | Valley Metro, published by the [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) |
 | Street closures and street work | [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) and [City of Mesa](https://data.mesaaz.gov/) |
 | Building permits | [City of Mesa](https://data.mesaaz.gov/) |
+| Parks and golf courses | OpenStreetMap, [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) and [City of Tempe](https://data.tempe.gov/) (CC BY 4.0) |
+| Parking meters, fire calls | [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) |
+| Traffic counts | City of Phoenix (CC BY) and City of Tempe (CC BY 4.0) |
+| Crashes, public art | [City of Tempe](https://data.tempe.gov/) (CC BY 4.0) |
+| Charging stations | [Alternative Fuels Data Center](https://afdc.energy.gov/stations/), US Department of Energy |
 | Aircraft | [adsb.lol](https://adsb.lol/) (ODbL), with routes from Virtual Radar Server and airports from OurAirports |
 | Weather and warnings | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and the National Weather Service |
 | Clouds and lightning | [NOAA GOES satellites](https://registry.opendata.aws/noaa-goes/) (public domain) |
 | Rain | [Weather data by RainViewer](https://www.rainviewer.com/) |
 | Rivers and river places | USGS gauges, OpenStreetMap, USDA photographs, the Tonto National Forest and paddling guides |
-| Wildlife, earthquakes, sky | [iNaturalist](https://www.inaturalist.org/), USGS, [CelesTrak](https://celestrak.org/), NASA JPL |
+| Wildlife and its photos, earthquakes, sky | [iNaturalist](https://www.inaturalist.org/) (each photo with its own credit), USGS, [CelesTrak](https://celestrak.org/), NASA JPL |
 | 3D models | [Next Lab](https://nextlab.asu.edu) at Arizona State University: [every one is listed](cities/phoenix/MODELS.md) |
 
 ## What is approximate
