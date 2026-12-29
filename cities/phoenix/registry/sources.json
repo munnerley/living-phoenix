@@ -6,11 +6,11 @@
   "category": "transit",
   "docs": "https://www.phoenixopendata.com/dataset/general-transit-feed-specification",
   "endpoint": "https://mna.mecatran.com/utw/ws/gtfsfeed/vehicles/valleymetro",
-  "dataType": "GTFS-realtime vehicle positions",
+  "dataType": "GTFS-realtime vehicle positions and trip updates",
   "coverage": "Phoenix metropolitan area",
   "auth": "none",
   "pricing": "free",
-  "rateLimit": "not published; polled every 15 s",
+  "rateLimit": "not published; positions polled every 15 s, trip updates at most every 20 s and only while someone has a vehicle selected",
   "updateFrequency": "seconds",
   "observedLatency": "newest position 14 s old, median about 30 s",
   "license": "Creative Commons Attribution (feed); Open Data Commons Attribution (schedule), as stated on phoenixopendata.com",
@@ -20,7 +20,31 @@
    "at": "2026-12-23",
    "result": "HTTP 200, 62 kB of protobuf; 511 buses and 25 light rail trains inside the bounds, with route names from the static GTFS"
   },
-  "limitations": "The address carries an access key that the City of Phoenix prints in its public listing; it is not a private one. The listing says the feed is limited to buses, but light rail lines A and B were in it when checked.",
+  "limitations": "The address carries an access key that the City of Phoenix prints in its public listing; it is not a private one. The listing says the feed is limited to buses, but light rail lines A and B were in it when checked. Stop times and delays are the agency’s own predictions, from its trip updates. The feed does not say how many cars a train has: two are drawn, the average of the 2025 figures in the National Transit Database (3,197,138 car miles over 1,582,136 train miles), each 27.9 m long as in Siemens’ data sheet for the S700. The streetcar is one car of 20.3 m.",
+  "adapter": "server/src/adapters/transit/gtfs-rt.ts"
+ },
+ {
+  "id": "transit-valleymetro-alerts",
+  "name": "Valley Metro service alerts",
+  "provider": "Valley Metro, published by the City of Phoenix",
+  "category": "transit",
+  "docs": "https://www.phoenixopendata.com/dataset/general-transit-feed-specification",
+  "endpoint": "https://mna.mecatran.com/utw/ws/gtfsfeed/alerts/valleymetro",
+  "dataType": "GTFS-realtime service alerts",
+  "coverage": "Phoenix metropolitan area",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not published; polled every minute",
+  "updateFrequency": "as issued",
+  "observedLatency": "under 1 s",
+  "license": "Creative Commons Attribution (feed); Open Data Commons Attribution (stops), as stated on phoenixopendata.com",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-28",
+   "result": "HTTP 200, 7 kB of protobuf; 12 alerts, 10 of them in force, most naming a stop"
+  },
+  "limitations": "The wording is the agency's own, cut only when very long. The marker stands at one of the stops the alert names; an alert for a whole route has no position on the map, nor does one whose effect the agency gives as unknown. The address carries an access key that the City of Phoenix prints in its public listing.",
   "adapter": "server/src/adapters/transit/gtfs-rt.ts"
  },
  {
@@ -263,6 +287,78 @@
   },
   "limitations": "A weather model, not a station: readings are marked estimated. In a canyon the wind on the water can differ.",
   "adapter": "cities/phoenix/adapters/env/river.ts"
+ },
+ {
+  "id": "phoenix-streets",
+  "name": "Phoenix street restrictions",
+  "provider": "City of Phoenix",
+  "category": "roads",
+  "docs": "https://www.phoenixopendata.com/",
+  "endpoint": "https://maps.phoenix.gov/pub/rest/services/Public/TrafficRestrictions/MapServer",
+  "dataType": "ArcGIS JSON",
+  "coverage": "City of Phoenix",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "2,000 records a request; polled every 30 min",
+  "updateFrequency": "hourly",
+  "observedLatency": "under 2 s",
+  "license": "Creative Commons Attribution, as stated on phoenixopendata.com",
+  "class": "scheduled",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-28",
+   "result": "HTTP 200; 668 street restrictions for the next week, 13 of them full closures"
+  },
+  "limitations": "What the city has permitted, not what is on the street. Only entries for today and the next seven days; sidewalk and parking meter permits are left out. The city gives no key to its short work codes, so they are shown as written.",
+  "adapter": "cities/phoenix/adapters/roads/phoenix-streets.ts"
+ },
+ {
+  "id": "mesa-mtrac",
+  "name": "Mesa street work and closures (mTrac)",
+  "provider": "City of Mesa",
+  "category": "roads",
+  "docs": "https://data.mesaaz.gov/stories/s/2dcd-j2nx/",
+  "endpoint": "https://gis.mesaaz.gov/s_mesaaz/rest/services/Transportation/mTrac/MapServer",
+  "dataType": "ArcGIS JSON",
+  "coverage": "City of Mesa",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "1,000 records a request; polled every 30 min",
+  "updateFrequency": "not published",
+  "observedLatency": "under 2 s",
+  "license": "City of Mesa open data license: use, change and publication allowed, with the City of Mesa named as the source",
+  "class": "scheduled",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-28",
+   "result": "HTTP 200; 102 approved entries in force, 2 of them full closures"
+  },
+  "limitations": "Approved entries in force now. Notices that forbid work on a street are left out. The customer, contractor and comment fields are never requested.",
+  "adapter": "cities/phoenix/adapters/roads/mesa-mtrac.ts"
+ },
+ {
+  "id": "mesa-permits",
+  "name": "Mesa commercial building permits",
+  "provider": "City of Mesa",
+  "category": "development",
+  "docs": "https://data.mesaaz.gov/d/m2kk-w2hz",
+  "endpoint": "https://data.mesaaz.gov/resource/m2kk-w2hz.json",
+  "dataType": "Socrata JSON",
+  "coverage": "City of Mesa",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "shared limits without a token; polled every 6 hours",
+  "updateFrequency": "daily",
+  "observedLatency": "under 2 s",
+  "license": "City of Mesa open data license: use, change and publication allowed, with the City of Mesa named as the source",
+  "class": "historical",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-28",
+   "result": "HTTP 200; 294 commercial permits in 90 days"
+  },
+  "limitations": "Commercial permits issued in the last 90 days. Permits for people's homes are left out. Applicants, contractors, addresses and the free text description are never requested.",
+  "adapter": "cities/phoenix/adapters/civic/mesa-permits.ts"
  },
  {
   "id": "phoenix-villages",
@@ -957,6 +1053,30 @@
   },
   "limitations": "Large file, so only names/coords of medium and large airports are kept (cached 30 days).",
   "adapter": "aircraft"
+ },
+ {
+  "id": "phx-flight-list",
+  "name": "Sky Harbor flight list",
+  "provider": "City of Phoenix Aviation Department",
+  "category": "air",
+  "docs": "https://www.phoenixopendata.com/dataset/aviation-flight-information",
+  "endpoint": "https://www.phoenixopendata.com/dataset/aviation-flight-information",
+  "dataType": "CSV, one file a month",
+  "coverage": "Phoenix Sky Harbor",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "not applicable; read once",
+  "updateFrequency": "monthly",
+  "observedLatency": "months",
+  "license": "Open Data Commons Attribution, as stated on phoenixopendata.com",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-28",
+   "result": "August 2026: every one of 22 airlines used a single terminal all month"
+  },
+  "limitations": "Used only for which terminal an airline uses. The list has no clock times. Its gates are not shown: a flight’s most common gate held on 29% of days. Airlines that fly for several others, such as SkyWest, are left out.",
+  "adapter": "cities/phoenix/city.json (airport.terminals)"
  },
  {
   "id": "ebird",

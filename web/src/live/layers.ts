@@ -56,7 +56,10 @@ for (const l of LAYERS) l.on = CITY.layers?.[l.id] ?? l.on;
 /** What the visitor chose before. All switches are saved together, so where the city has since changed how one starts, what was saved for that one is not a choice. */
 const saved = (): Record<string, boolean> => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if ((localStorage.getItem(KEY + '.city') ?? '{}') !== OURS) for (const id in CITY.layers) delete s[id]; return s; } catch { return {}; /* private mode */ } };
 { const s = saved(); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; }
-export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
+// what the city leaves out goes from the list, but stays known and switched off, so that nothing of its kind is drawn as if it had no layer
+const GONE = LAYERS.filter((l) => CITY.without?.includes(l.id));
+for (const l of GONE) { l.on = false; LAYERS.splice(LAYERS.indexOf(l), 1); }
+export const layer = (id: string) => (LAYERS.find((l) => l.id === id) ?? GONE.find((l) => l.id === id))!;
 /** A layer that arrives after start (a baked overlay, live traffic): placed before another one or before the last group, with the choice the visitor saved for it. */
 export function addLayer(l: Layer, before?: string) { if (LAYERS.some((x) => x.id === l.id)) return; const s = saved(); if (l.id in s) l.on = !!s[l.id]; const i = LAYERS.findIndex((x) => (before ? x.id === before : x.group === 'World')); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
 export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); localStorage.setItem(KEY + '.city', OURS); } catch { /* ignore */ } };

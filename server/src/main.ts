@@ -129,7 +129,7 @@ let predictBudget = 3; setInterval(() => { predictBudget = Math.min(3, predictBu
 const num = (v: string | null, d: number) => { const n = Number(v); return v && Number.isFinite(n) ? n : d; };
 async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
   const q = u.searchParams;
-  const key = clientKey(req, TRUST), P = u.pathname, cls = P === '/api/stream' ? 'stream' : P.startsWith('/api/history/') || P === '/api/snapshot' ? 'history' : P === '/api/predictions' || P === '/api/img' ? 'lookup' : 'api';
+  const key = clientKey(req, TRUST), P = u.pathname, cls = P === '/api/stream' ? 'stream' : P.startsWith('/api/history/') || P === '/api/snapshot' ? 'history' : P === '/api/predictions' || P === '/api/trip' || P === '/api/img' ? 'lookup' : 'api';
   if (P !== '/api/health' && !allow(key, cls)) return tooMany(res);
   switch (u.pathname) {
     case '/api/stream': if (streams.open(req, res, key) === 'full') tooMany(res, 30); return;
@@ -171,6 +171,12 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       const p = await cityHelper<{ adapter: string; run(ctx: AdapterContext, stop: string): Promise<unknown> }>('adapters/transit/_predictions.ts', 'PREDICTIONS');
       const r = p && runners.find((x) => x.adapter.id === p.adapter); if (!p || !r) return send(req, res, []);
       return send(req, res, await cached('p:' + id, 25000, () => { predictBudget--; return p.run(r.ctx, id); }));
+    }
+    case '/api/trip': {
+      // the way ahead of one bus or train: its feed answers, from a file it keeps for everyone
+      const e = store.entities.get(q.get('id') ?? ''), r = e && runners.find((x) => x.adapter.id === e.source);
+      if (!e || !r?.adapter.trip || !e.props.trip) return send(req, res, null);
+      try { return send(req, res, await r.adapter.trip(r.ctx, e)); } catch { return send(req, res, { error: 'the agency did not answer' }, 502); }
     }
     case '/api/img': return image(req, res, q);
   }

@@ -40,10 +40,13 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 
 | Source | Terms |
 |---|---|
-| Valley Metro, published by the City of Phoenix (buses, light rail) | Creative Commons Attribution for the live positions, Open Data Commons Attribution for the schedule |
+| Valley Metro, published by the City of Phoenix (buses, light rail, stop times, service alerts) | Creative Commons Attribution for the live positions, the stop times and the alerts, Open Data Commons Attribution for the schedule |
+| [City of Phoenix](https://www.phoenixopendata.com/) (street closures and restrictions) | Creative Commons Attribution |
+| City of Mesa (street work and closures from mTrac, commercial building permits) | City of Mesa [open data license](https://data.mesaaz.gov/stories/s/2dcd-j2nx/): use, change and publication allowed, and the City of Mesa must be named as the source |
 | [adsb.lol](https://adsb.lol/) (aircraft) | ODbL 1.0. The live site uses this one. Without `AIRCRAFT_PROVIDER=adsb.lol` a copy asks adsb.fi first, which is for personal, non-commercial use and must be cited and linked |
 | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (airline routes) | CC0 1.0 |
 | [OurAirports](https://ourairports.com/data/) (airports, runway ends) | Public domain |
+| [City of Phoenix Aviation Department](https://www.phoenixopendata.com/dataset/aviation-flight-information) (which terminal an airline uses) | Open Data Commons Attribution |
 | [Open-Meteo](https://open-meteo.com/) (current weather, wind by the rivers and over the map) | CC BY 4.0; the free service is for non-commercial use |
 | National Weather Service (warnings, the Sky Harbor weather station, cloud cover), US Geological Survey (river gauges, earthquakes), NASA JPL (asteroids) | US Government work, public domain. River readings are provisional |
 | [NOAA GOES satellites](https://registry.opendata.aws/noaa-goes/) (where the clouds are, lightning) | US Government work, public domain; read from NOAA's open data on AWS |

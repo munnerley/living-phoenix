@@ -98,6 +98,7 @@ Then check what it guessed:
   run `npx tsx tools/sample-traffic.ts` and start the server with `TOMTOM_BROWSER_KEY=sample TOMTOM_BASE=http://localhost:8809`: the speeds are invented, and the page says so.
   If a rail line's own color could be taken for slow traffic, give it another for as long as the traffic is shown: `"trafficRail": { "B": "#c060ff" }` in `city.json`.
 - **`"layers"` in `city.json`.** Which layers start on or off, by their id: `{ "traffic": false }` starts without the simulated cars.
+- **`"without"` in `city.json`.** Layers that have no place in the city, by their id: `["sea", "buoys"]` takes boats and tides out of the Layers panel.
 - **`"below"` and `"plain"` in `bake.json`.** Points `[lat, lon]`, each in an outline: under `"below"`, of a building that lies under the
   ground, which is then not drawn; under `"plain"`, of one whose model in `campuses.json` is wrong, which then stands as the maps and the survey have it.
 - **`golf.json`.** The golf courses, one by one, with their names; [`golf.py`](../tools/bake/golf.py) writes it from a pack of models and puts the flags in
@@ -179,7 +180,10 @@ If an agency publishes GTFS-realtime vehicle positions, it needs no code. Add it
 ```
 
 `vehicles` is the positions feed and `gtfs` is the agency's static GTFS zip, used for route names, colours and kinds. The feed is
-named `transit-kcm`, and needs a source record of that name (next section). Put the same zip under `"gtfs"` in `bake.json` and
+named `transit-kcm`, and needs a source record of that name (next section). If the agency publishes service alerts, give their address as `"alerts"`: they become a second feed, `transit-kcm-alerts`, with its own record. With `"trips"`, the address of its trip updates, the panel
+of a selected vehicle shows its next stops, how far along it is and whether it is late. If the agency writes where a vehicle is going in the
+field meant for its number, add `"labels": "destination"`. To draw light rail at its real length, list its routes under `"trains"`:
+`{ "A": { "name": "Light rail", "cars": 2, "carM": 27.9 } }`. Put the same zip under `"gtfs"` in `bake.json` and
 bake again, and trains run on their own lines. [The Mobility Database](https://mobilitydatabase.org/) lists feeds by place.
 
 Check it against the real service before you start the server:

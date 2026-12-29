@@ -23,9 +23,16 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 **Moving**
 
-- **Light rail and streetcar:** Valley Metro trains, asked for every 15 seconds, each on the real track of its own direction.
-- **Buses:** Valley Metro buses on their routes, asked for every 15 seconds. Click one to see which route it is.
+- **Light rail and streetcar:** Valley Metro trains, asked for every 15 seconds, each on the real track of its own direction. Light rail is drawn at its real length with two cars, the average in federal figures for 2025.
+- **Buses:** Valley Metro buses on their routes, asked for every 15 seconds. Click a bus or train to see its number, route and destination, how far along its stops it is, whether it is late, and when it is due at the next stops. Ride along, and you can still pan, turn and zoom.
 - **Aircraft:** airliners over the valley, up to about three minutes behind, with their route where it is known.
+
+**Streets and city**
+
+- **City activity:** Sky Harbor's temperature, wind and sky, which way planes are landing, the largest jets, how much of Valley Metro is running, closures in force, the latest wildlife, river flow and what is up in the night sky.
+- **Transit alerts:** Valley Metro's own notices of detours, moved stops and changed hours, at a stop each one names.
+- **Closures and street work:** what the City of Phoenix and the City of Mesa have permitted on their streets, for today and in Phoenix the next seven days. Closures start switched on, other street work off.
+- **Building permits:** commercial permits issued in Mesa in the last 90 days. They start switched off, and permits for people's homes are left out.
 
 **Weather**
 
@@ -132,7 +139,9 @@ What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities
 | Kinds of tree and desert plant | City of Tempe (CC BY 4.0), City of Mesa, Mesa Community College, ASU, a public copy of a Phoenix park tree list, and LANDFIRE |
 | How busy each road is | Arizona Department of Transportation counts for 2024, spread over the day as the US EPA measured it |
 | City and village limits | US Census Bureau and City of Phoenix (CC BY) |
-| Buses and light rail | Valley Metro, published by the [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) |
+| Buses, light rail and their alerts | Valley Metro, published by the [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) |
+| Street closures and street work | [City of Phoenix](https://www.phoenixopendata.com/) (CC BY) and [City of Mesa](https://data.mesaaz.gov/) |
+| Building permits | [City of Mesa](https://data.mesaaz.gov/) |
 | Aircraft | [adsb.lol](https://adsb.lol/) (ODbL), with routes from Virtual Radar Server and airports from OurAirports |
 | Weather and warnings | [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and the National Weather Service |
 | Clouds and lightning | [NOAA GOES satellites](https://registry.opendata.aws/noaa-goes/) (public domain) |
