@@ -81,6 +81,10 @@ Then check what it guessed:
   Where a model is a plain box and the real building is not, give its entry a `"dress"`, as [`dress.py`](../tools/bake/dress.py)
   describes, and run `CITY=<id> python tools/bake/dress.py .geo/<id> <folder of .glb files>`: the walls then follow the mapped outline
   and rise to each roof the survey measured, in the model's colours, with its kind of windows, fins and eaves.
+- **`stands.json`.** Where planes stand at the gates of the airport, and the lines of its boarding bridges: `CITY=<id> python tools/bake/gates.py
+  stands <region.osm.pbf>` writes it from OpenStreetMap. The bake then builds the bridges, and a plane parked there is drawn on its stand and shows its gate.
+- **`"airfields"` in `city.json`.** The hours of each airfield and what its runway lights do after them, from the FAA's records; `Airfield` in
+  [`shared/airfields.ts`](../shared/airfields.ts) says how. Runways that are not in the list then have no lights. Without the list, all have.
 - **`"buildings"` in `bake.json`.** Buildings that the maps leave out: `{"name", "ring": [[lat, lon], ...], "holes", "class", "height"}`.
   With a laser survey the height comes from there.
 - **`"junctions": true` in `bake.json`.** Draws every place where streets meet as one: bare asphalt in the middle, kerbs that turn the

@@ -79,7 +79,7 @@ for o in fp:
         if nat == 'water' or t.get('waterway') in ('riverbank', 'dock') or lu in ('reservoir', 'basin'):
             if t.get('intermittent') != 'yes': L['water'].append((g, t.get('water', ''), t.get('name', ''), t.get('salt', ''), t.get('tidal', '')))
         elif mm in ('pier', 'breakwater', 'quay', 'groyne'): L['pier'].append((g, mm, t.get('floating', '')))
-        elif cls: L['area'].append((g, cls, t.get('name', ''), t.get('sport', '')))
+        elif cls: L['area'].append((g, cls, t.get('name', ''), ('private' if t.get('access') == 'private' or lu == 'military' or 'military' in t else '') if cls == 'aerodrome' else t.get('sport', '')))
         if 'building:part' in t: L['part'].append((g, dict((x.k, x.v) for x in t)))
         elif b:
             nm = t.get('name', '')

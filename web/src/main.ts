@@ -25,10 +25,11 @@ import { App, VIEWS, type Poi } from './ui/app.ts';
 import { Clock } from './ui/clock.ts';
 import { Labels, type Place } from './ui/labels.ts';
 import { toX, toZ } from '../../shared/geo.ts';
-import { dayIn, h, hourIn } from './ui/dom.ts';
+import { dateIn, dayIn, h, hourIn } from './ui/dom.ts';
 import { dayShare } from './live/traffic.ts';
 import { CITY } from '../../shared/city.ts';
 import { cover } from '../../shared/cloud.ts';
+import { lightsOf } from '../../shared/airfields.ts';
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
 
 const boot = document.querySelector('.boot') as HTMLElement, ink = boot.querySelector('.ink') as SVGPathElement;
@@ -94,7 +95,10 @@ live.start(); void fleet.load().catch(() => {});
 const S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; const cur = { snow: 0, wet: 0, cloud: 0.3, veil: 0, precip: 0, snowf: 0, vis: 16000 };
 const PREV: Record<string, any> = { snow: { wx: 'snow', snowMmH: 3, precipMmH: 2, cloud: 0.72, visibilityM: 11000, snowDepthM: 0.15, tempC: -3, windMps: 5 }, rain: { wx: 'rain', precipMmH: 5, rainMmH: 5, cloud: 1, visibilityM: 8000, tempC: 11, windMps: 7 }, fog: { wx: 'fog', visibilityM: 700, cloud: 1, tempC: 8, windMps: 1 }, spring: { cloud: 0.25 }, summer: { cloud: 0.2 }, autumn: { cloud: 0.2 } };
 let typical = 0.5; const TRAFFIC = [0.10, 0.06, 0.05, 0.05, 0.08, 0.2, 0.46, 0.78, 0.84, 0.66, 0.58, 0.6, 0.64, 0.64, 0.7, 0.8, 0.9, 0.92, 0.76, 0.58, 0.46, 0.38, 0.28, 0.18];
+/** the runway lights that are on at the hour shown */
+let fieldT = 0; function airfields() { const t = clock.lightTime(), l = CITY.airfields; if (!l || Math.abs(t - fieldT) < 20e3) return; fieldT = t; const day = dayIn(t), hr = hourIn(t), date = dateIn(t); U.uFields.value = Math.min(16, l.length); l.slice(0, 16).forEach((f, i) => { const [a, b] = f.line; U.uFieldAt.value[i].set(toX(a[1]), toZ(a[0]), toX(b[1]), toZ(b[0])); U.uFieldLit.value[i].set(f.r, lightsOf(f, day, hr, date).level); }); }
 let skyT = 0; function sky(dt: number) {
+  airfields();
   const w: any = { ...(clock.weather() ?? {}), ...(clock.preview ? { cloudLow: undefined, cloudMid: undefined, cloudHigh: undefined, ...PREV[clock.preview] } : {}) }, sheets = cover(w), f: any = clock.env('forecast'), t = clock.lightTime(), k = 1 - Math.exp(-dt * 1.2); const ph = phenology(t), recent = (f?.historyDays ?? []).slice(-5).reduce((s: number, d: any) => s + (d.snowMm ?? d.snow ?? 0), 0); const depth = w.snowDepthM ?? 0, snowing = (w.snowMmH ?? 0) > 0 || w.wx === 'snow'; let snow = clock.preview && clock.preview !== 'snow' ? 0 : Math.max(S(0.0, 0.07, depth), snowing && (w.tempC ?? 5) < 1 ? 0.35 : 0, depth > 0 ? Math.min(0.5, recent / 80) : 0); skymap.set(clock.preview ? undefined : clock.recent('clouds', 45 * 60e3), clock.recent('radar', 45 * 60e3), sheets.deck); storm.flashes(clock.env<any>('lightning')?.flashes); wind.set(clock.recent('wind', 3 * 3600e3));
   // where the radar can say, it rains as it does over the spot in view, and not everywhere at once; from high up the radar and the curtains of rain show it instead of drops
   const here = clock.preview || snowing ? undefined : skymap.rainAt(en.rig.focus.x, en.rig.focus.z); if (here !== undefined) { w.precipMmH = here * (1 - S(6000, 16000, en.rig.pose.dist)); w.wx = w.wx === 'rain' || w.wx === 'thunder' ? 'cloudy' : w.wx; }

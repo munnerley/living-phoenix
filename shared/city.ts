@@ -3,6 +3,7 @@
  * CITY=<id> picks the folder (phoenix when unset). The browser bundle and the tests get the file inlined by
  * Vite (`__CITY__`); the server reads it from disk.
  */
+import type { Airfield } from './airfields.ts';
 export interface Pose { x: number; z: number; dist: number; az: number; tilt: number }
 export type RunwayPair = [a: string, alat: number, alon: number, b: string, blat: number, blon: number];
 export interface City {
@@ -39,6 +40,11 @@ export interface City {
     /** which terminal each airline uses here, by the three letters its callsigns begin with, and where that is from */
     terminals?: { by: Record<string, string>; note: string };
   };
+  /**
+   * The airfields with runway lights, and when these are lit. Lights are then drawn at these alone, and only when they are on.
+   * Left out, every runway has its lights on all night. `airfieldsNote` says where the hours are from.
+   */
+  airfields?: Airfield[]; airfieldsNote?: string;
   /**
    * Transit agencies that publish GTFS-realtime vehicle positions. Each becomes a feed named transit-<id>, with no code:
    * the engine reads `vehicles` every 15 seconds and `gtfs` (the agency's static GTFS zip) once a day for route names.

@@ -31,8 +31,15 @@ function wind(o: StationObs): string {
 /** Stations measure no further than ten miles, so the top of the scale means "at least". */
 const sight = (m: number) => (m >= 16000 ? `${distance(16093)} or more` : distance(m));
 
-/** The station nearest to a place that has reported in the last day, and how far it is. */
-const station = (live: Feeds, at: { lat: number; lon: number }, now: number) => nearest([...live.entities.values()].filter((e) => e.source === STATIONS && e.props.obs && !(e.expires && e.expires < now)), at.lat, at.lon);
+/**
+ * The nearest station with a temperature that is not old, and how far it is: some airports send no reports at night. Where no station has one,
+ * the nearest that has reported in the last day. `quiet` is the nearer one that was passed over.
+ */
+function station(live: Feeds, at: { lat: number; lon: number }, now: number) {
+  const all = [...live.entities.values()].filter((e) => e.source === STATIONS && e.props.obs && !(e.expires && e.expires < now)), first = nearest(all, at.lat, at.lon);
+  const good = nearest(all.filter((e) => (e.props.obs as StationObs).tempC !== undefined && readingState(e.t, undefined, now) === 'current'), at.lat, at.lon);
+  return good && first && good.of !== first.of ? { ...good, quiet: first.of } : first && { ...first, quiet: undefined };
+}
 
 /** The latest reading of the nearest weather station. */
 export function stationTopic(live: Feeds): Topic {
@@ -43,15 +50,15 @@ export function stationTopic(live: Feeds): Topic {
       if (!inBounds(spot.lat, spot.lon)) return [{ state: 'none', title, headline: 'Outside this map', rows: [], warning: `This map covers ${CITY.region}. It has no reading for this place.` }];
       const near = station(live, spot, now), e = near?.of, state = readingState(e?.t, live.health.get(STATIONS), now), agency = String(e?.props.agency ?? AGENCY);
       if (!near || !e) return [{ state, title, headline: 'No reading', rows: [], warning: state === 'outage' ? `The ${agency} is not answering, and there is no earlier reading to show. It is tried again every few minutes.` : 'No weather station has reported here in the last day.' }];
-      const o = e.props.obs as StationObs, since = ago(now - e.t), url = safeUrl(e.props.url);
+      const o = e.props.obs as StationObs, since = ago(now - e.t), url = safeUrl(e.props.url), q = near.quiet, owner = typeof e.props.owner === 'string' ? e.props.owner : '';
       return [{
         state, title, headline: o.tempC === undefined ? 'Temperature not reported' : temp(o.tempC) + DEG, sub: o.sky,
         rows: [
           ['Humidity', o.humidity === undefined ? NOT : `${Math.round(o.humidity)}%`], ['Wind', wind(o)], ...(o.visibilityM === undefined ? [] : [['Visibility', sight(o.visibilityM)] as [string, string]]),
-          ['Observed', `${fHere(e.t, now)}, ${since} ago`], ['Station', e.label], ['Distance', near.m < 50 ? 'At this place' : `${distance(near.m)} from ${spot.ref ?? spot.name}`], ['Agency', agency],
+          ['Observed', `${fHere(e.t, now)}, ${since} ago`], ['Station', e.label], ['Distance', near.m < 50 && !e.props.rough ? 'At this place' : `${e.props.rough ? 'About ' : ''}${distance(near.m)} from ${spot.ref ?? spot.name}`], ['Agency', owner ? `${owner}, by way of the ${agency}` : agency],
         ],
         warning: state === 'outage' ? `The ${agency} is not answering. This is the last reading it gave, ${since} ago.` : state === 'old' ? `This station last reported ${since} ago. Conditions may have changed since.` : undefined,
-        caution: near.m > FAR_M ? `This is the nearest station the map follows, ${distance(near.m)} away. The weather in between may differ.` : undefined,
+        caution: near.m > FAR_M ? `This is the nearest station the map follows, ${distance(near.m)} away. The weather in between may differ.` : q ? `${q.label} is nearer, but ${readingState(q.t, undefined, now) === 'old' ? `its last reading is ${ago(now - q.t)} old` : 'it reports no temperature now'}.` : undefined,
         link: url ? { url, text: `Station page at the ${agency}` } : undefined,
       }];
     },
