@@ -41,7 +41,7 @@ export const AIRLINE = /^([A-Z]{3})(\d{1,4}[A-Z]{0,2})$/;
 /** Scheduled and cargo carriers (the list began with those seen at Boston; add yours): the only ones shown when a source lacks owner and privacy data. */
 export const CARRIERS = new Set(('JBU DAL AAL UAL SWA ASA NKS FFT HAL RPA EDV JIA ENY GJS SKW ASH PDT QXE KAP TCN MXY VXP SCX ACA JZA ROU WJA POE ' +
   'BAW VIR AFR KLM DLH SWR AUA BEL IBE TAP EIN ICE SAS FIN LOT ITY AZA DLA AEA THY UAE QTR ETD ELY JAL KAL HAL AMX CMP AVA LAN TAM GTI FDX UPS CLX GEC ' +
-  'ISR ETH RAM TVF CFG NBT PGT SIA CPA CSN CES CHH HVN SVA EVA ANA').split(' '));
+  'ISR ETH RAM TVF CFG NBT PGT SIA CPA CSN CES CHH HVN SVA EVA ANA AAY VTE JSX FLE VOI VIV ATN ABX CKS PAC AMF').split(' '));
 
 /** Private aircraft get a salted id so neither the registration nor the ICAO address is published. */
 const salt = randomBytes(16);
