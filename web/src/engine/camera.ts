@@ -62,6 +62,11 @@ export class CameraRig {
     const a = { ...this.pose }, b = { ...this.goal, ...p }; b.az = a.az + ((((b.az - a.az) % 360) + 540) % 360) - 180; const d = Math.hypot(b.x - a.x, b.z - a.z), hop = Math.max(0, d * 1.1 - Math.max(a.dist, b.dist)) * 0.8;
     this.follow = null; this.fly = { a, b, t: 0, T: T ?? clamp(0.9 + Math.log10(1 + d / 400) * 0.9, 0.9, 4), hop }; this.goal = { ...b };
   }
+  /** Turns or tilts the view where it is, the short way round. What is followed stays followed. */
+  look(p: { az?: number; tilt?: number }) { this.user(true); if (p.az !== undefined) this.turn(((((p.az - this.goal.az) % 360) + 540) % 360) - 180); if (p.tilt !== undefined) this.goal.tilt = clamp(p.tilt, 12, 89); }
+  /** whether the view is from straight above */ get overhead() { return this.goal.tilt > 80; } private slant = 45;
+  /** From the view across the city to the one straight down, and back to how it was. */
+  flip() { if (this.overhead) this.look({ tilt: this.slant }); else { this.slant = this.goal.tilt; this.look({ tilt: 89 }); } }
   startFollow(fn: () => THREE.Vector3 | null, hold = false) { this.follow = fn; this.fly = null; this.followBlend = 0; this.hold = hold; this.turned = 0; this.aside = { r: 0, f: 0 }; }
   snap(p: Partial<Pose>) { Object.assign(this.pose, p); Object.assign(this.goal, p); this.fly = null; }
   private place() {

@@ -119,9 +119,10 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 | `C` | Conditions near a place | `N` | Face north |
 | `T` | Time of day and playback | `U` | See under the ground |
 | `M` | Ambient mode | `H` | Hide the buttons and panels |
-| `?` | About, and all sources with their status | `Esc` | Close |
+| `V` | Straight down, or 3D | `Esc` | Close |
+| `?` | About, and all sources with their status | | |
 
-Drag to move, right-drag to turn and tilt, scroll or pinch to zoom.
+Drag to move, right-drag to turn and tilt, scroll or pinch to zoom. Click the compass for north up; double-click it to look straight down, and again for 3D.
 
 ## Sources
 
