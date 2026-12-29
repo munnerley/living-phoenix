@@ -83,6 +83,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   at night and on weekends. It is an average day, not live traffic.
 - **Live traffic from TomTom (your own copy needs a key):** how fast traffic moves now, as colors along the same roads, bridges and ramps,
   each direction its own. It updates for five minutes, then again when a visitor presses Refresh, so that a page left open does not use up the free allowance.
+  Hide it, or bring it back, with the button in its key or under Layers.
 
 **The river**
 

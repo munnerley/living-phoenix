@@ -59,8 +59,8 @@ void main(){
 }`;
 
 export class LiveTraffic {
-  group = new THREE.Group(); ready = false; /** told when the traffic comes into view, or goes */ onShow: (on: boolean) => void = () => {}; /** when the speeds in view arrived, and what is wrong if they did not */ at = 0; trouble = ''; stats = { asked: 0, lines: 0, known: 0, pieces: 0 };
-  private set!: Settings; private v = ''; private has = new Set<string>(); private size = 4000; private worker!: Worker; private squares = new Map<string, Square>(); private tick = 0; private view = ''; private since = 0; private asked = ''; private got = new Map<string, number>(); private busy = false; private quiet = 0; private box!: HTMLElement; private button!: HTMLElement; private words = ''; private spell = new Spell(SPELL); private shown = false; private fresh = false;
+  group = new THREE.Group(); ready = false; /** told when the traffic comes into view, or goes */ onShow: (on: boolean) => void = () => {}; /** told when a visitor shows or hides it from its key */ onSwitch: (on: boolean) => void = () => {}; /** when the speeds in view arrived, and what is wrong if they did not */ at = 0; trouble = ''; stats = { asked: 0, lines: 0, known: 0, pieces: 0 };
+  private set!: Settings; private v = ''; private has = new Set<string>(); private size = 4000; private worker!: Worker; private squares = new Map<string, Square>(); private tick = 0; private view = ''; private since = 0; private asked = ''; private got = new Map<string, number>(); private busy = false; private quiet = 0; private box!: HTMLElement; private button!: HTMLElement; private hide!: HTMLElement; private words = ''; private spell = new Spell(SPELL); private shown = false; private fresh = false;
   private u = { uNear: { value: 1e9 }, uRise: { value: 6 } }; private near: THREE.ShaderMaterial; private far: THREE.ShaderMaterial;
   constructor(private en: Engine, private clock: Pick<Clock, 'isLive'>) {
     // drawn after the roads and the decks and before what stands on them, so it is blended by hand: what three.js calls transparent comes last of all
@@ -77,16 +77,18 @@ export class LiveTraffic {
       const meta = (await m.json()) as { v: string; size: number; tiles: [number, number][]; far: boolean }; this.set = (await s.json()) as Settings; if (!this.set.key || !this.set.base) return false;
       this.v = meta.v; this.size = meta.size; for (const [x, y] of meta.tiles) this.has.add(`${x}_${y}`); if (meta.far) this.has.add('far');
     } catch { return false; }
-    addLayer({ id: 'flow', name: 'Live traffic', group: 'Streets', on: true, icon: 'car', color: '#2f9a55', far: 99, note: this.set.sample ? 'sample speeds, not real' : 'speeds from TomTom' }, 'roads');
+    addLayer({ id: 'flow', name: this.set.sample ? 'Live traffic' : 'Live traffic (TomTom)', group: 'Streets', on: true, icon: 'car', color: '#2f9a55', far: 99, note: this.set.sample ? 'sample speeds, not real' : 'speeds now' }, 'roads');
     this.worker = new Worker(new URL('./flow.worker.ts', import.meta.url), { type: 'module' }); this.worker.onmessage = (e: MessageEvent<Told>) => this.told(e.data);
     const sw = (c: string, t: string) => h('li', {}, h('i', { style: `background:${c}` }), t);
-    this.box = h('div', { id: 'flowkey', hidden: true }, h('ul', {}, sw('#3f9e5b', 'Fast'), sw('#f0a92e', 'Slowing'), sw('#d8452f', 'Slow'), sw('#a3202f', 'Stopped'), sw('repeating-linear-gradient(115deg,#f2eee5 0 2px,#4a0f16 2px 5px)', 'Closed')), h('div', {}, h('p', {}), (this.button = h('button', { hidden: true, title: 'Show live speeds for another 5 minutes', 'aria-label': 'Refresh live traffic for another 5 minutes', onclick: () => this.again() }, 'Refresh')))); root.append(this.box);
+    this.box = h('div', { id: 'flowkey', hidden: true }, h('ul', {}, sw('#3f9e5b', 'Fast'), sw('#f0a92e', 'Slowing'), sw('#d8452f', 'Slow'), sw('#a3202f', 'Stopped'), sw('repeating-linear-gradient(115deg,#f2eee5 0 2px,#4a0f16 2px 5px)', 'Closed')), h('div', {}, h('p', {}), (this.button = h('button', { hidden: true, title: 'Show live speeds for another 5 minutes', 'aria-label': 'Refresh live traffic for another 5 minutes', class: 'again', onclick: () => this.again() }, 'Refresh')), (this.hide = h('button', { onclick: () => this.onSwitch(!layer('flow').on) })))); root.append(this.box); this.key(layer('flow').on);
     this.ready = true; return true;
   }
+  /** The key while the traffic is shown; while it is hidden, only the button that brings it back. */
+  private key(on: boolean) { this.box.classList.toggle('off', !on); this.hide.textContent = on ? 'Hide' : 'Show live traffic'; this.hide.title = on ? 'Hide live traffic' : 'Show live traffic'; this.hide.setAttribute('aria-label', this.hide.title); }
   private ask(m: Ask, t: Transferable[] = []) { this.worker.postMessage(m, t); }
 
   update() {
-    if (!this.ready) return; const on = layer('flow').on && this.clock.isLive; this.group.visible = on; this.box.hidden = !on; if (on !== this.shown) { this.shown = on; this.fresh = on; this.onShow(on); } if (!on || document.hidden) return;
+    if (!this.ready) return; const want = layer('flow').on, on = want && this.clock.isLive; this.group.visible = on; this.box.hidden = !this.clock.isLive; if (want === this.box.classList.contains('off')) this.key(want); if (on !== this.shown) { this.shown = on; this.fresh = on; this.onShow(on); } if (!on || document.hidden) return;
     this.u.uNear.value = this.en.city.nearGround || 1e9; const now = performance.now(); if (now - this.tick < 250) return; this.tick = now; if (this.fresh) { this.fresh = false; this.spell.begin(now); } this.plan(now); this.say(now);
   }
 
