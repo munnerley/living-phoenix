@@ -4,6 +4,7 @@ import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_priv
 import { airlineName, route, warm } from './_routes.ts';
 import { AIRPORT, classify, RunwayLog } from './_runways.ts';
 import { Movements } from './_movements.ts';
+import { atStands, loadStands, Standing } from './_stands.ts';
 import { CITY } from '../../../../shared/city.ts';
 
 /** Where to ask around: the city's own choice, or 40 nautical miles about its centre. */
@@ -15,7 +16,9 @@ const LOL_EVERY = { keyless: 175e3, keyed: 90e3 };
 const GEOID = AIRPORT?.geoidM ?? 0;
 
 const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined as unknown };
-const log = new RunwayLog(), moves = new Movements();
+/** large and heavy planes, by the class they send */
+const AIRLINER = /^A[345]$/;
+const log = new RunwayLog(), moves = new Movements(), stands = loadStands(), standing = new Standing();
 /** hex → last time adsb.fi (which carries owners and privacy flags) showed it may be published */
 const cleared = new Map<string, number>();
 const typeTitle = (s: string) => s.replace(/(?<![\w-])([A-Z])([A-Z]{2,})(?![\w-])/g, (_, a, b) => a + b.toLowerCase()).replace(/\b(Airbus A)-(\d)/, '$1$2');
@@ -96,6 +99,12 @@ export default defineAdapter({
           runway: rw?.rwy, phase: rw ? (rw.op === 'arr' ? `Landing runway ${rw.rwy}` : `Departing runway ${rw.rwy}`) : undefined, via,
         },
       });
+    }
+    if (stands.length) {
+      const by = new Map(out.map((e) => [e.id, e])), still = out.filter((e) => e.props.onGround && e.kind === 'aircraft' && (e.props.airline || AIRLINER.test(String(e.props.category ?? '')))); // one waiting for its next flight has no flight number yet
+      // the position stays as it was heard; the page draws the plane on the stand
+      for (const [id, { stand, gate }] of atStands(still.map((e) => standing.see({ id: e.id, lat: e.lat, lon: e.lon, hdg: e.heading, speed: e.speed }, t0)), stands)) { const e = by.get(id)!; if (gate) e.props.gate = gate; e.props.stand = stand.slice(1); }
+      standing.tidy(t0);
     }
     ctx.setEntities(out);
     const low = out.filter((e) => inBounds(e.lat, e.lon, 0.2) && (e.alt ?? 0) < 3000).sort((x, y) => distM(x.lat, x.lon, HUB.lat, HUB.lon) - distM(y.lat, y.lon, HUB.lat, HUB.lon));

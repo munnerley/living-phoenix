@@ -1,6 +1,7 @@
 """Airfields as they are painted: runway numbers and stripes, the lines to a stand, and helicopter pads, on the ground or on a roof.
 
   airfields.py <folder of the pack>    writes cities/<CITY>/airfields.json from the pack's Data/Ground.geojson.gz
+  airfields.py trees <folder of a map> <layers.pkl>    takes the trees off the airports of a map that is baked already (then run codec.py on it)
 
 airfields.json holds "runways" {"line" [[lat, lon], ...], "ref" (its numbers, "07R/25L"), "width" in metres if it is known, "kind" (dirt, or closed: neither has lights or
 paint)}, "lines" (taxilanes and the way in to a stand) and "pads" {"at", "r", "turn"}. Without the file the bake draws runways and taxiways as the maps have them.
@@ -45,6 +46,29 @@ def prepare(folder, out, fwd):
         seen.add(p['record'])
     j = lambda v: json.dumps(v, ensure_ascii=False); note = 'Runways, taxilanes, stands and helicopter pads: (c) OpenStreetMap contributors (ODbL), by way of the airfields and malls pack; tools/bake/airfields.py says what each entry means'
     open(out + '/airfields.json', 'w', encoding='utf8').write('{\n "note": ' + j(note) + ',\n' + ',\n'.join(f' "{k}": [\n  ' + ',\n  '.join(map(j, v)) + '\n ]' for k, v in (('runways', R), ('lines', N), ('pads', P))) + '\n}\n'); print(len(R), 'runways,', len(N), 'lines,', len(P), 'pads')
+
+def treeless(areas, runs):
+    """Where no tree stands: all the ground of an airport. A private or a military field has homes and streets on it too, whose trees stay: there it is only what lies along a runway, a taxiway or an apron.
+    areas are [(outline, class, name, 'private' or '')], runs [(line, width)]."""
+    ports = [(shapely.union_all([Polygon(p.exterior) for p in shapely.get_parts(shapely.make_valid(g)) if p.geom_type == 'Polygon']), s) for g, c, _, s in areas if c == 'aerodrome'];  # its terminals are in a hole of some
+    own = [g for g, s in ports if s == 'private']; out = [g for g, s in ports if s != 'private']
+    if own: way = shapely.union_all([g.buffer(w / 2 + 25) for g, w in runs] + [g.buffer(15) for g, c, *_ in areas if c == 'apron']); out += [shapely.intersection(g, way) for g in own]
+    g = shapely.union_all(out) if out else Polygon(); shapely.prepare(g); return g
+
+def clear_trees(city, layers):
+    """Takes them out of the tiles of a map, and says how many went from which tile."""
+    import codec, pickle
+    with open(layers, 'rb') as f, open(city + '/meta.json') as m: L, size = pickle.load(f), json.load(m)['tile']
+    num = lambda w, d: float(w) if w.replace('.', '').isdigit() else d; none = treeless(L['area'], [(g, num(w, 45 if k == 'runway' else 22)) for g, k, _, w in L['runway']]); gone = {}
+    for x, y in sorted({(x, y) for p in shapely.get_parts(none) for b in [[math.floor(v / size) for v in p.bounds]] for x in range(b[0], b[2] + 1) for y in range(b[1], b[3] + 1)}):
+        f = f'{city}/t/{x}_{y}.bin'
+        if not os.path.exists(f + '.gz'): continue
+        head, s = codec.read(f + '.gz')
+        if 't' not in s: continue
+        t = s['t']; stay = ~shapely.contains_xy(none, t[:, 0] / 16 + (x + .5) * size, (y + .5) * size - t[:, 2] / 16)
+        if stay.all(): continue
+        gone[x, y] = int((~stay).sum()); codec.write(f, head, {k: (v[stay] if stay.any() else None) if k in ('t', 'w', 'x') else v for k, v in s.items()})
+    return gone
 
 class Airfields:
     """What is painted on the airfields of a city."""
@@ -102,4 +126,5 @@ class Airfields:
 if __name__ == '__main__':
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from geo import CITY_DIR, fwd
-    prepare(sys.argv[1], CITY_DIR, fwd)
+    if sys.argv[1] == 'trees': g = clear_trees(sys.argv[2], sys.argv[3]); print(sum(g.values()), 'trees gone from', len(g), 'tiles')
+    else: prepare(sys.argv[1], CITY_DIR, fwd)

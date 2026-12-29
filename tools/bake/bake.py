@@ -22,7 +22,7 @@ from rasterio.transform import Affine
 from multiprocessing import Pool
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
-import airfields, campuses, codec, crossings, crowns, golf, infrastructure, junctions, landmarks, lanes, mouths, roadlines, traffic
+import airfields, campuses, codec, crossings, crowns, gates, golf, infrastructure, junctions, landmarks, lanes, mouths, roadlines, traffic
 from aerial import Photos, roof_code
 from roofs import Heights, measure, surface
 
@@ -93,6 +93,7 @@ rl_tree = STRtree([r[0] for r in RAILS])
 FIELD = airfields.Airfields(CITY_DIR, fwd)  # what is painted on its airfields (airfields.json), and how wide their runways are
 RUN = [(g, k, *(FIELD.runway(g, max(w, 30)) if k == 'runway' else (w, 'taxiway'))) for g, k, w in ((g, k, float(w) if w.replace('.', '').isdigit() else 45 if k == 'runway' else 22) for g, k, _, w in L['runway'])]
 rn_tree = STRtree([r[0] for r in RUN])
+TREELESS = airfields.treeless(L['area'], [(r[0], r[2]) for r in RUN])  # the ground of its airports
 log('roads', len(ROADS), 'rails', len(RAILS), 'runways', len(RUN))
 
 # height grid: smooth DTM from Terrarium, water filled from nearest shore
@@ -696,6 +697,7 @@ def shell(nm, g):
     return next((n for n, k, at in SHELLS if (g.contains(at) if at is not None else k == (nm or '').lower())), None)
 # Famous buildings with a model of their own (landmarks.json), which stand in the near tiles in place of what is made here; further off the building made here stands for them
 MARKS = landmarks.load(CITY_DIR, fwd, height)
+GATES = gates.load(CITY_DIR, fwd, height)  # the boarding bridges of its airports, by tile
 # Bridges, interchanges, raised railways, stations and rocks from models (infrastructure.json). The decks take their heights from the survey, and what runs on them follows
 _big = np.where(BAREA > 900)[0]
 ROADS, stubs_ = lanes.level(ROADS); log('stubs', stubs_, 'short pieces as wide as the road they are part of')
@@ -987,7 +989,7 @@ def building_tile(tx, ty):
             emit_mid(p, z0, z0 + (h if sty else h * .9), sty, r, tint)
     near_ = B; bld_geoms += [getattr(m, 'whole', m.solid) for m in mine]  # a goalpost is not a tree
     for m in own: rec(*m.box())
-    own = own + SITES.marks(tx, ty)
+    own = own + SITES.marks(tx, ty) + ([GATES[tx, ty]] if (tx, ty) in GATES else [])
     for b_ in SITES.named(tx, ty): rec(*b_)
     for m in SITES.tiles.get((tx, ty), ()):
         for p in polys(m.solid) if m.new else []: emit_mid(p, m.z, m.z + m.top, STY['civic'], rnd01(m.x, m.n))  # the maps have no building there yet
@@ -1085,6 +1087,7 @@ def building_tile(tx, ty):
         pts = crowns.sized(pts, (tx + 100) * 1000 + ty + 100, bare | (told[0] < .2) & shapely.contains_xy(shapely.union_all([AREAS[k][0] for k in ar_tree.query(bx, predicate='intersects') if AREAS[k][1] == 'reserve']), pts[:, 0] + x0, pts[:, 1] + n0)); code = pts[:, 3].astype(int); leaf = crowns.pack(crowns.model(code % 8, code // 8), *told); leaf[pts[:, 4] <= 0] = 0; stay = ~(cable & (pts[:, 5] == 2)); pts, leaf = pts[stay], leaf[stay]  # a power line is not a row of palms, but a tree on a city's own list is a tree
     if len(pts):  # none grows in a lane
         at_ = LANES.beside(pts[:, :2] + (x0, n0), rd_tree, RAISED); ok = ~np.isnan(at_[:, 0]) & (np.abs(at_ - (x0 + 500, n0 + 500)) <= 500).all(1); pts = pts[ok]; pts[:, :2] = at_[ok] - (x0, n0); leaf = leaf[ok] if leaf is not None else None
+    if len(pts): ok = ~shapely.contains_xy(TREELESS, pts[:, 0] + x0, pts[:, 1] + n0); pts = pts[ok]; leaf = leaf[ok] if leaf is not None else None
     tr = np.zeros((len(pts), 4), 'i2')
     if len(pts):
         z = height(pts[:, 0] + x0, pts[:, 1] + n0)

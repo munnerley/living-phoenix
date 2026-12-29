@@ -25,7 +25,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 - **Light rail and streetcar:** Valley Metro trains, asked for every 15 seconds, each on the real track of its own direction. Light rail is drawn at its real length with two cars, the average in federal figures for 2025.
 - **Buses:** Valley Metro buses on their routes, asked for every 15 seconds, on the right-hand side of the road for the way they are heading. Click a bus or train to see its number, route and destination, how far along its stops it is, whether it is late, and when it is due at the next stops. Ride along, and you can still pan, turn and zoom.
-- **Aircraft:** airliners over the valley, up to about three minutes behind, with where they come from and go to where it is known. Takeoffs and landings at Sky Harbor are timed as they are seen; other times are estimates and say so. No open source gives gates, so the airline's terminal is shown. By day planes are drawn larger and darker, so that they stand out from the ground.
+- **Aircraft:** airliners over the valley, up to about three minutes behind, with where they come from and go to where it is known. Takeoffs and landings at Sky Harbor are timed as they are seen; other times are estimates and say so. A plane parked at Sky Harbor stands on its real stand, and its card names the gate. No open source says which gate a plane in the air will use, so until then the airline's terminal is shown. By day planes are drawn larger and darker, so that they stand out from the ground.
 
 **Streets and city**
 
@@ -33,7 +33,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Transit alerts:** Valley Metro's own notices of detours, moved stops and changed hours, at a stop each one names.
 - **Closures and street work:** what the City of Phoenix and the City of Mesa have permitted on their streets, for today and in Phoenix the next seven days. A closed street is a solid magenta band and a partly restricted one is dashed, apart from the colors of live traffic. Closures start switched on, other street work off.
 - **Building permits:** commercial permits issued in Mesa in the last 90 days. They start switched off, and permits for people's homes are left out.
-- **Stadiums, theaters, music halls and museums:** 86 venues to click.
+- **Stadiums, theaters, music halls and museums:** 86 venues to click. Those with a stage link to their own page of shows; with a free Ticketmaster key in your own copy, the card lists who is playing.
 - **Charging and parking:** 1,103 places to charge a car, with their plugs and speeds, and Phoenix's parking meters with their prices. Not whether one is free. Off at first.
 - **Traffic counts:** how many vehicles Phoenix and Tempe counted on a street, and when. Off at first.
 - **Public art:** Tempe's collection, with artists and years. Off at first.
@@ -41,7 +41,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 **Weather**
 
-- **Now:** the reading of the National Weather Service station at Sky Harbor, or a weather model's estimate, marked as one, when that is over two hours old.
+- **Now:** the reading of the weather station nearest downtown, usually Sky Harbor, or a weather model's estimate, marked as one, when that is over two hours old.
 - **Clouds:** where NOAA's GOES satellite sees them, every five minutes.
 - **Rain:** where the weather radars see it, every ten minutes, falling in the scene and coloring the ground from above.
 - **Wind:** streaks that follow the wind over 20 places in the valley.
@@ -82,7 +82,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
   ([list](cities/phoenix/GOLF.md)).
 - **What a park or golf course offers:** click one of 1,756 parks, preserves, gardens and golf courses, or search for it, to see its outline, size, address, hours, facilities,
   holes and par, telephone and website, as far as OpenStreetMap or the lists of Phoenix and Tempe say. A building tells which park it stands in.
-- **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, and 604 malls and shopping centers
+- **Airfields and malls:** 19 airfields with their hangars, runway numbers and helipads, 111 boarding bridges at Sky Harbor, and runway lights that go out when the field closes for the night, and 604 malls and shopping centers
   ([list](cities/phoenix/AIRFIELDS-AND-MALLS.md)).
 
 **Roads and rails**
@@ -110,7 +110,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 - **Follow or ride along:** pick any train, bus or plane and follow it, or ride just behind it as it turns. A double click rides along at once, and you can turn, pan and zoom without letting go of it.
 - **Compass:** one click turns north up, a double click looks straight down, and another goes back to 3D.
 - **Conditions near a place:** pick a place on the map, from the list, or by your own location if you ask for it. The panel shows the newest reading from the
-  Sky Harbor station, how far away it is, and whether it is current.
+  nearest of 17 weather stations, at ten airports and seven Salt River Project sites, how far away it is, and whether it is current.
 - **Search** for a building, a park, a route, a neighborhood or a river place.
 - **Views:** 24 ready-made ones, your own saved ones, and every city and Phoenix village by name. The address in your browser always holds the view, so you can send it to someone.
 - **Go back in time:** replay the last 48 hours of trains, buses and planes.
@@ -134,7 +134,7 @@ Drag to move, right-drag to turn and tilt, scroll or pinch to zoom. Click the co
 
 ## Sources
 
-68 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
+70 sources are listed, each with its license, limits and state, in **[DATA_SOURCES.md](cities/phoenix/DATA_SOURCES.md)** and on the site under About, All sources and their status.
 What each one asks for is in **[DATA_LICENSES.md](cities/phoenix/DATA_LICENSES.md)**.
 What the sources proposed for later would need is in **[SOURCE_ACCESS.md](cities/phoenix/SOURCE_ACCESS.md)**.
 

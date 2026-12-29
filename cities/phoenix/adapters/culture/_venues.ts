@@ -93,8 +93,50 @@ const ROWS: Row[] = [
   ['botanical', 'Desert Botanical Garden', 'garden', 33.46127, -111.94509],
   ['zoo', 'Phoenix Zoo', 'zoo', 33.44962, -111.94637],
 ];
-export interface Venue { key: string; name: string; kind: string; lat: number; lon: number }
-export const VENUES: Venue[] = ROWS.map(([key, name, kind, lat, lon]) => ({ key, name, kind, lat, lon }));
+/** Where each stage says who is playing: its own page, or the one its operator keeps for it. The map links to it and does not read it. */
+const SITES: Record<string, string> = {
+  'crescent': 'https://www.crescentphx.com/events/',
+  'van-buren': 'https://www.thevanburenphx.com/shows',
+  'arizona-financial': 'https://www.arizonafinancialtheatre.com/shows',
+  'marquee': 'https://www.marqueetheatreaz.com/',
+  'celebrity': 'https://www.celebritytheatre.com/events',
+  'nile': 'https://www.theniletheater.com/',
+  'nash': 'https://thenash.org/events/',
+  'trunk-space': 'https://www.thetrunkspace.com/',
+  'talking-stick-amp': 'https://www.livenation.com/venue/KovZpZAE6vJA/talking-stick-resort-amphitheatre-events',
+  'mesa-amp': 'https://www.mesaamp.com/',
+  'mortgage-matchup': 'https://www.mortgagematchupcenter.com/events/',
+  'desert-diamond': 'https://www.desertdiamondarena.com/events-tickets/',
+  'gcu-arena': 'https://www.gcuarena.com/',
+  'state-farm': 'https://www.statefarmstadium.com/events',
+  'symphony-hall': 'https://www.phoenixconventioncenter.com/events',
+  'orpheum': 'https://www.phoenixconventioncenter.com/events',
+  'convention-center': 'https://www.phoenixconventioncenter.com/events',
+  'herberger': 'https://herbergertheater.org/',
+  'gammage': 'https://www.asugammage.com/',
+  'asu-kerr': 'https://asukerr.com/',
+  'mesa-arts': 'https://www.mesaartscenter.com/',
+  'tempe-arts': 'https://www.tempecenterforthearts.com/',
+  'chandler-arts': 'https://www.chandlercenter.org/',
+  'scottsdale-arts': 'https://scottsdalearts.org/explore-scottsdale-arts/scottsdale-center-for-the-performing-arts/',
+  'phoenix-arts': 'https://phoenixcenterforthearts.org/',
+  'peoria-arts': 'https://theaterworks.org/',
+  'madison-arts': 'https://www.themadison.org/',
+  'higley-arts': 'https://higleycenter.org/',
+  'arizona-opera': 'https://azopera.org/',
+  'arizona-broadway': 'https://www.azbroadway.org/',
+  'hale': 'https://www.haletheatrearizona.com/',
+  'fountain-hills': 'https://fhtaz.org/',
+  'ravenscroft': 'https://ravenscrofthall.com/',
+  'puppet': 'https://azpuppets.org/',
+  'valley-youth': 'https://vyt.com/',
+  'don-bluth': 'https://donbluthfrontrowtheater.com/',
+  'tempe-improv': 'https://www.tempeimprov.com/',
+  'house-of-comedy': 'https://az.houseofcomedy.net/',
+  'mim': 'https://mim.org/events/',
+};
+export interface Venue { key: string; name: string; kind: string; lat: number; lon: number; site?: string }
+export const VENUES: Venue[] = ROWS.map(([key, name, kind, lat, lon]) => ({ key, name, kind, lat, lon, site: SITES[key] }));
 
 /** Text as it is compared: lower case, no accents or punctuation. */
 export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').replace(/&amp;|&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();

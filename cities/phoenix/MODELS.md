@@ -33,7 +33,7 @@ The roofs of Chase Field and State Farm Stadium open: click the building. Grady 
 - Mortgage Matchup Center
 - Old Main
 - Phoenix City Hall
-- Phoenix Sky Harbor Terminal 4
+- Phoenix Sky Harbor Terminal 4. Its concourses are moved onto their outlines in OpenStreetMap, and the evenly spaced boarding bridges of the model are left out: the bridges on the map follow the lines OpenStreetMap has for them ([`gates.py`](../../tools/bake/gates.py)). Their height, width and colors are a likeness.
 - State Farm Stadium
 - Tovrea Castle
 - Veterans Memorial Coliseum

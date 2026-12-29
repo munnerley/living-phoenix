@@ -30,6 +30,24 @@
       ["08", 33.44089889526367, -112.02999877929688, "26", 33.440799713134766, -111.99199676513672]
     ]
   },
+  "airfieldsNote": "FAA airport records of December 24, 2026",
+  "airfields": [
+    {"name": "Phoenix Sky Harbor International Airport", "line": [[33.43106, -112.0271], [33.43103, -111.99337]], "r": 1500},
+    {"name": "Phoenix Deer Valley Airport", "line": [[33.68683, -112.09628], [33.68841, -112.0694]], "r": 900, "open": [{"from": "06:00", "to": "24:00"}], "then": "on"},
+    {"name": "Scottsdale Airport", "line": [[33.61473, -111.91995], [33.63104, -111.90114]], "r": 700, "open": [{"from": "06:00", "to": "21:00"}], "then": "pilot"},
+    {"name": "Falcon Field", "part": "Runway 04R/22L", "line": [[33.4559, -111.7341], [33.46465, -111.72113]], "r": 700, "open": [{"season": ["05-15", "08-15"], "from": "05:30", "to": "21:00"}, {"from": "06:00", "to": "21:00"}], "then": "low"},
+    {"name": "Falcon Field", "part": "Runway 04L/22R", "line": [[33.4583, -111.7342], [33.46485, -111.7245]], "r": 95, "open": [{"season": ["05-15", "08-15"], "from": "05:30", "to": "21:00"}, {"from": "06:00", "to": "21:00"}], "then": "off"},
+    {"name": "Mesa Gateway Airport", "line": [[33.31761, -111.66593], [33.2976, -111.64256]], "r": 1300, "open": [{"from": "05:00", "to": "24:00"}], "then": "on"},
+    {"name": "Chandler Municipal Airport", "line": [[33.26572, -111.81415], [33.27437, -111.80202]], "r": 900, "open": [{"from": "06:00", "to": "21:00"}], "then": "pilot"},
+    {"name": "Glendale Municipal Airport", "line": [[33.51806, -112.30023], [33.53577, -112.29004]], "r": 600, "open": [{"days": [1, 2, 3, 4, 5], "from": "06:00", "to": "20:30"}, {"days": [0, 6], "from": "07:00", "to": "19:00"}], "then": "pilot"},
+    {"name": "Phoenix Goodyear Airport", "line": [[33.43247, -112.3668], [33.41409, -112.38396]], "r": 900, "open": [{"from": "06:00", "to": "21:00"}], "then": "on"},
+    {"name": "Luke Air Force Base", "line": [[33.54314, -112.37643], [33.52306, -112.39842]], "r": 1700, "open": [{"days": [1, 2, 3, 4], "from": "06:30", "to": "22:30"}, {"days": [5], "from": "06:30", "to": "18:30"}], "then": "off"},
+    {"name": "Buckeye Municipal Airport", "line": [[33.43009, -112.68594], [33.41499, -112.68655]], "r": 700, "open": [], "then": "pilot"},
+    {"name": "Stellar Air Park", "line": [[33.30472, -111.91579], [33.29281, -111.9158]], "r": 500, "open": [], "then": "pilot"},
+    {"name": "Pegasus Airpark", "line": [[33.20863, -111.62537], [33.20872, -111.60904]], "r": 500, "open": [], "then": "pilot"},
+    {"name": "Sky Ranch at Carefree", "line": [[33.82034, -111.89186], [33.81689, -111.90444]], "r": 400, "open": [], "then": "pilot"},
+    {"name": "Mobile Airport", "line": [[33.11351, -112.27629], [33.11039, -112.26221]], "r": 500, "open": [], "then": "pilot"}
+  ],
   "view": {
     "open": { "x": 46, "z": -177, "dist": 5200, "az": 20, "tilt": 30 },
     "openPhone": { "x": 46, "z": -177, "dist": 6800, "az": 20, "tilt": 32 }
