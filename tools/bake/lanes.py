@@ -31,6 +31,21 @@ def lines_of(q, many, left, right):
     if q.nl < 0: return [(half - q.lw * min(j, q.n), -half) for j in range(1, many)]
     c = half - q.lw * q.nl; return [(c, 1e9)] + [(c + q.lw * min(j, q.nl), half) for j in range(1, left)] + [(c - q.lw * min(j, q.n - q.nl), -half) for j in range(1, right)]
 
+def unlined(c, x, z, plain, most=1.):
+    """A line c, with its measures x and its heights z, but for what of it runs over plain asphalt at its own height, as where streets and ramps cross on one deck: [(points, measures)]. plain: (area, height there, ...) of each such place; a road beneath the deck or above it keeps its lines."""
+    g, own = LineString(c), run(c); rest = g
+    for area, high, *_ in plain:
+        if not g.intersects(area): continue
+        for p in shapely.get_parts(g.intersection(area)):
+            if p.length < .01: continue
+            q = p.interpolate(.5, normalized=True)
+            if abs(float(high(q.x, q.y)) - float(np.interp(g.project(q), own, z))) < most: rest = rest.difference(p.buffer(.01, cap_style='flat'))
+    out = []
+    for p in shapely.get_parts(rest):
+        if p.geom_type != 'LineString' or p.length < .5: continue
+        q = shapely.get_coordinates(p); out.append((q, np.interp(shapely.line_locate_point(g, shapely.points(q)), own, x)))
+    return out
+
 def level(roads):
     """The roads, but for the pieces no longer than they are wide: those are as wide as what they lie between."""
     s = Lanes.__new__(Lanes); s.roads, s.how, s.count = list(roads), {}, collections.Counter(); s._network(()); s._go_on(); s._stubs(); return s.roads, s.count['stubs']

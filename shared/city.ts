@@ -36,13 +36,24 @@ export interface City {
     geoidM?: number;
     /** threshold coordinates of each runway's two ends (OurAirports publishes them) */
     runways?: RunwayPair[];
+    /** which terminal each airline uses here, by the three letters its callsigns begin with, and where that is from */
+    terminals?: { by: Record<string, string>; note: string };
   };
   /**
    * Transit agencies that publish GTFS-realtime vehicle positions. Each becomes a feed named transit-<id>, with no code:
    * the engine reads `vehicles` every 15 seconds and `gtfs` (the agency's static GTFS zip) once a day for route names.
+   * With `alerts`, the address of its GTFS-realtime service alerts, there is a second feed named transit-<id>-alerts.
    * Each needs a source record of that name in the city's registry.
+   * With `trips`, the address of its GTFS-realtime trip updates, the panel shows a selected vehicle's next stops, how far
+   * along its trip it is and whether it is late. That file is fetched only while someone is looking at a vehicle.
+   * `labels: "destination"` is for an agency that writes where a vehicle is going in the field meant for its number.
    */
-  transit?: { id: string; name: string; vehicles: string; gtfs?: string }[];
+  transit?: { id: string; name: string; vehicles: string; gtfs?: string; alerts?: string; trips?: string; labels?: 'destination' }[];
+  /**
+   * The trains a rail route runs, by its route id: how many cars, how long one is over its couplers in metres, and what to
+   * call them. Left out, light rail is drawn as one car of 21 m and called a trolley.
+   */
+  trains?: Record<string, { name: string; cars: number; carM: number }>;
   /**
    * How leaves and grass follow the year. "north" is a northern temperate city, tuned on Boston, and is what a city gets
    * when this is left out. "south" is the same calendar six months on. "evergreen" has no seasons: trees stay in leaf and
@@ -67,6 +78,8 @@ export interface City {
   trafficRail?: Record<string, string>;
   /** layers that start on or off here, by their id in web/src/live/layers.ts, whatever the engine does. A visitor's own choice, once made, comes first. */
   layers?: Record<string, boolean>;
+  /** layers that have no place in this city (ferries, in a desert), by id: they are left out of the Layers panel and never drawn */
+  without?: string[];
   /** false for a place inland: the welcome and About then leave out ferries and the tide */
   coast?: false;
   /** how numbers and times are written: "us" (the default) is °F, mph, feet and a 12-hour clock with the month first;
@@ -168,7 +181,10 @@ export function check(c: any, id: string): City {
   if (c.seasons !== undefined && !['north', 'south', 'evergreen'].includes(c.seasons)) bad('"seasons" is "north", "south" or "evergreen"');
   if (c.ground !== undefined && c.ground !== 'desert') bad('"ground" is "desert", or left out');
   if (c.layers !== undefined && !(c.layers && typeof c.layers === 'object' && !Array.isArray(c.layers) && Object.values(c.layers).every((v) => typeof v === 'boolean'))) bad('"layers" is a list of layer ids, each true or false');
+  if (c.without !== undefined && !(Array.isArray(c.without) && c.without.every((v: unknown) => typeof v === 'string' && v))) bad('"without" is a list of layer ids');
   if (c.trafficRail !== undefined && !(c.trafficRail && typeof c.trafficRail === 'object' && !Array.isArray(c.trafficRail) && Object.values(c.trafficRail).every((v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)))) bad('"trafficRail" is a list of rail routes, each with a color such as "#c060ff"');
+  if (c.trains !== undefined && !(c.trains && typeof c.trains === 'object' && !Array.isArray(c.trains) && Object.values(c.trains).every((v: any) => typeof v?.name === 'string' && v.name && Number.isInteger(v.cars) && num(v.cars, 1, 12) && num(v.carM, 8, 60)))) bad('"trains" is a list of rail routes, each with a "name", "cars" (1 to 12) and "carM", the length of one car in metres');
+  const tm = c.airport?.terminals; if (tm !== undefined && !(typeof tm?.note === 'string' && tm.note && tm.by && Object.entries(tm.by).every(([k, v]) => /^[A-Z]{3}$/.test(k) && typeof v === 'string' && v))) bad('"airport.terminals" needs a "note" and "by", terminals by an airline\'s three letters');
   if (c.coast !== undefined && c.coast !== false) bad('"coast" is false, or left out');
   const tr = c.traffic, day = (v: any) => Array.isArray(v) && v.length === 24 && v.every((x: unknown) => num(x, 0, 1)) && Math.abs(v.reduce((s: number, x: number) => s + x, 0) - 1) < 0.01;
   if (tr !== undefined && !(day(tr?.weekday) && day(tr?.weekend) && Array.isArray(tr.days) && tr.days.length === 2 && tr.days.every((x: unknown) => num(x, 0, 3)))) bad('"traffic" needs "weekday" and "weekend", 24 parts of a day that add up to 1, and "days", two numbers');

@@ -8,7 +8,7 @@ import { AIRPORT } from './_runways.ts';
  */
 const VRS = 'https://raw.githubusercontent.com/vradarserver/standing-data/main';
 type Airport = [iata: string, city: string, lat: number, lon: number];
-export interface Leg { from: string; to: string; fromIata: string; toIata: string }
+export interface Leg { from: string; to: string; fromIata: string; toIata: string; /** where the two airports are: latitude, longitude */ fromAt: [number, number]; toAt: [number, number] }
 
 let airports: Record<string, Airport> | undefined, airlines: Record<string, string> | undefined;
 const routes = new Map<string, Record<string, string>>(), tried = new Map<string, number>();
@@ -59,7 +59,7 @@ export function route(callsign: string, lat: number, lon: number, low?: 'arr' | 
     const len = distM(a[2], a[3], b[2], b[3]), detour = distM(a[2], a[3], lat, lon) + distM(lat, lon, b[2], b[3]) - len;
     if (detour > Math.max(150e3, len * 0.15)) continue;
     if (AIRPORT && (low === 'arr' && codes[i + 1] !== AIRPORT.icao || low === 'dep' && codes[i] !== AIRPORT.icao)) continue;
-    if (!best || detour < best.detour) best = { detour, leg: { from: `${a[1]} (${a[0]})`, to: `${b[1]} (${b[0]})`, fromIata: a[0], toIata: b[0] } };
+    if (!best || detour < best.detour) best = { detour, leg: { from: `${a[1]} (${a[0]})`, to: `${b[1]} (${b[0]})`, fromIata: a[0], toIata: b[0], fromAt: [a[2], a[3]], toAt: [b[2], b[3]] } };
   }
   return best?.leg;
 }

@@ -10,6 +10,7 @@ from scipy import ndimage
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 from geo import *
 from tracks import Tracks, unfolded, whole
+from buslanes import Roads
 
 GEO, OUT = sys.argv[1:3]
 _h = gzip.open(OUT + '/height.bin.gz').read()
@@ -48,6 +49,7 @@ LIMIT = box(X0 - 2000, N0 - 2000, X1 + 2000, N1 + 2000)
 # the mapped railways, tunnels too: trains run on these, each direction on its own track
 _osm = GEO + '/osm/layers.pkl'
 TRACKS = Tracks([(r[0], r[1], r[6]) for r in pickle.load(open(_osm, 'rb'))['rail']]) if os.path.exists(_osm) else None
+ROADS = Roads.drawn(OUT)   # the roads as they are drawn: a bus keeps to the right of its own
 rail, bus = {}, {}
 
 # GTFS route_type (basic and extended) -> how the line is drawn. Ferries and cable cars are left to their positions.
@@ -115,15 +117,16 @@ def load_gtfs(zip_path):
                     R = rail.setdefault(rid, dict(color=col, name=r.get('route_long_name') or r.get('route_short_name') or rid, type=mode, lines=[]))
                     R['lines'].append([round(float(val), 1) for row in zip(p[:, 0], -p[:, 1], yy, np.zeros(len(p), int)) for val in row])
                 else:
+                    if ROADS: g = shapely.LineString(ROADS.keep_right(shapely.get_coordinates(g)))
                     at0 = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(shapely.get_coordinates(g), axis=0).T))]); at = np.unique(np.concatenate([at0, np.arange(0, g.length, 25)]));  # by distance along it, as a route can pass the same place twice
-                    coords = shapely.get_coordinates(shapely.line_interpolate_point(g, at)); up = on_deck('r', coords, 9); corner = np.isin(at, at0); near = np.isfinite(np.concatenate([[np.nan], up, [np.nan]])); keep = corner | near[1:-1] | near[:-2] | near[2:]
+                    coords = shapely.get_coordinates(shapely.line_interpolate_point(g, at)); up = on_deck('r', coords, 16 if ROADS else 9); corner = np.isin(at, at0); near = np.isfinite(np.concatenate([[np.nan], up, [np.nan]])); keep = corner | near[1:-1] | near[:-2] | near[2:]
                     L_ = []
                     for (cx, cy), z in zip(coords[keep], up[keep]):
-                        L_ += [int(round(cx)), int(round(-cy)), round(float(z) + .25, 1) if z == z else -1]
+                        L_ += [round(float(cx), 1), round(float(-cy), 1), round(float(z) + .25, 1) if z == z else -1]
                     bus.setdefault(rname, []).append([d] + L_)
 
 import glob
 for f in sorted(glob.glob(GEO + '/misc/gtfs_*.zip')): load_gtfs(f)
 
-json.dump(dict(rail=rail, bus=bus), open(OUT + '/shapes.json', 'w'), separators=(',', ':'))
+json.dump(dict(rail=rail, bus=bus, **({'curb': 1} if ROADS else {})), open(OUT + '/shapes.json', 'w'), separators=(',', ':'))
 print('shapes baked:', len(rail), 'rail routes,', len(bus), 'bus routes', flush=True)

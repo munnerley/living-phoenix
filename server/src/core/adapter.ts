@@ -42,6 +42,14 @@ export interface AdapterContext {
   signal: AbortSignal;
 }
 
+/** A vehicle's way along its trip, for the panel. Times are the agency's own predictions. */
+export interface TripView {
+  /** when the agency's predictions were fetched, epoch ms */ t: number;
+  /** the next stop's place in the trip, and how many stops the trip has; left out when the agency does not number them one by one */ at?: number; of?: number;
+  /** seconds behind the timetable at the next stop, less than 0 when ahead */ delay?: number;
+  /** the stops ahead, the next one first */ stops: { name: string; t?: number }[];
+}
+
 export interface Adapter {
   /** Must equal the id of a record in a registry file: registry/*.json here, or the city's own */
   id: string;
@@ -54,6 +62,8 @@ export interface Adapter {
   poll?(ctx: AdapterContext): Promise<void>;
   /** Long-lived connection. Resolve/throw when it ends; the scheduler reconnects with backoff. */
   stream?(ctx: AdapterContext): Promise<void>;
+  /** What is known of one vehicle's trip, asked for when a visitor selects it (/api/trip). */
+  trip?(ctx: AdapterContext, vehicle: Entity): Promise<TripView | null>;
   /** considered stale after this long without success; default 4 × intervalMs */
   staleAfterMs?: number;
 }

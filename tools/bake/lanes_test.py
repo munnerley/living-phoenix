@@ -3,7 +3,7 @@ import os, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, shapely
 from shapely.geometry import LineString, Point
-from lanes import Lanes, level
+from lanes import Lanes, level, unlined
 
 NAMES = {0: 'street', 1: 'avenue', 2: 'highway'}
 def road(*c, cl=3, w=None, one=False, n=4, name='A', link=False): return (LineString(c), cl, 0 if cl == 5 else 1, w or n * 3.4 + 1.4, 0, 0, one, n, name, link, '')
@@ -58,4 +58,10 @@ class Test(unittest.TestCase):
         s.assertTrue((L.beside(q, T, {0, 1}) == q).all()); between = [road((-90, 0), (90, 0), n=2), road((-90, 8.4), (90, 8.4), n=2)]; L = Lanes(between, NAMES); s.assertTrue(np.isnan(L.beside([(0, 3.8)], shapely.STRtree([r[0] for r in L.roads]))).all(), 'there is no room between the two')
     def test_widths_of_many(s):
         L = Lanes([road((-200, 0), (0, 0), n=2), road((0, 0), (200, 0), n=6)], NAMES); k, m = [1, 0, 1, 0], [5., 5., 190., 199.]; s.assertEqual([round(float(v), 6) for v in L.widths(k, m)], [round(float(L.width(i, x)), 6) for i, x in zip(k, m)]); s.assertGreater(L.widths(k, m)[2], L.widths(k, m)[0])
+    def test_no_line_runs_over_a_plain_middle(s):
+        """Where streets and ramps cross on one deck its asphalt is plain. The lines of a road that changes its width there lay exactly as high, and showed through it in pieces."""
+        c, x = np.array([(0., 0.), (40, 0), (100, 0)]), np.array([50., 90, 150]); flat = lambda v: lambda a, b: np.full(np.shape(a), v); mid = shapely.box(30, -8, 60, 8); z = np.full(3, 10.)
+        got = unlined(c, x, z, [(mid, flat(10.), [])]); s.assertEqual([[tuple(v) for v in p] for p, _ in got], [[(0, 0), (30, 0)], [(60, 0), (100, 0)]]); s.assertEqual([list(m) for _, m in got], [[50, 80], [110, 150]], 'and its dashes stay where they were')
+        for v in (4., 16.): (p, m), = unlined(c, x, z, [(mid, flat(v), [])]); s.assertTrue((p == c).all() and (m == x).all(), 'a road beneath the deck, or above it, keeps its lines')
+        s.assertEqual(unlined(c, x, z, [(shapely.box(-5, -8, 105, 8), flat(10.), [])]), []); s.assertEqual(len(unlined(c, x, z, [])), 1)
 if __name__ == '__main__': unittest.main()

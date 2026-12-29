@@ -3,7 +3,7 @@
 What it would take to use each of the 40 entries in the [scope of work](SCOPE_OF_WORK.md): 28 sources and 12 official links. Every address was tried on
 26 December 2026 with plain requests under a generic name, without a sign-in, a key or any personal details. Times are Phoenix time.
 
-This is a planning record. Only entry 24 is on the map. [DATA_SOURCES.md](DATA_SOURCES.md) lists what the map uses today, and
+This is a planning record. Entries 05, 06, 10, 17, 24 and 28 are on the map. [DATA_SOURCES.md](DATA_SOURCES.md) lists what the map uses today, and
 [DATA_LICENSES.md](DATA_LICENSES.md) gives the credits it owes. The terms are summarized by a reader, not a lawyer: open the page linked
 in each entry before relying on them.
 
@@ -11,8 +11,8 @@ in each entry before relying on them.
 
 | State | Sources | Entries |
 | --- | --- | --- |
-| Built | 1 | 24 |
-| Ready to build | 14 | 03, 04, 05, 06, 10, 11, 13, 14, 16, 17, 19, 20, 26, 28 |
+| Built | 6 | 05, 06, 10, 17, 24, 28 |
+| Ready to build | 9 | 03, 04, 11, 13, 14, 16, 19, 20, 26 |
 | Needs a key that Dan must request | 3 | 01, 23, 25 |
 | Needs permission or clearer terms | 7 | 02, 07, 08, 09, 15, 21, 22 |
 | Blocked | 3 | 12, 18, 27 |
@@ -32,19 +32,19 @@ Four things here differ from the scope:
 | [02](#02) | ADOT events | Needs permission | Terms allow non-commercial public safety use only |
 | [03](#03) | NWS HeatRisk | Ready | None. Experimental, so it may change without notice |
 | [04](#04) | NOAA MRMS radar | Ready | None. A trial at phone size is done with a recorded frame |
-| [05](#05) | Trip updates | Ready | None |
-| [06](#06) | Service alerts | Ready | None |
+| [05](#05) | Trip updates | Built | None. Fetched only while someone has a vehicle selected |
+| [06](#06) | Service alerts | Built | None |
 | [07](#07) | Rainfall totals | Needs permission | County wording on changes is unclear |
 | [08](#08) | Wash and basin data | Needs permission | County wording on changes is unclear |
 | [09](#09) | County weather | Needs permission | County wording on changes is unclear |
-| [10](#10) | Phoenix street restrictions | Ready | None |
+| [10](#10) | Phoenix street restrictions | Built | None |
 | [11](#11) | Hourly forecast | Ready | None |
 | [12](#12) | ADEQ dust forecasts | Blocked | Refuses automated requests; terms not found |
 | [13](#13) | Fire locations | Ready | None. No current fires near the Valley to test with |
 | [14](#14) | Fire perimeters | Ready | None. A trial at phone size is done with a 2024 fire |
 | [15](#15) | Waze reports | Needs permission | Redistribution is limited to authorized partners |
 | [16](#16) | NOAA smoke plumes | Ready | None |
-| [17](#17) | Mesa mTrac | Ready | None. Two fields must be left out |
+| [17](#17) | Mesa mTrac | Built | None. Two fields must be left out |
 | [18](#18) | AZMet | Blocked | A day behind, and its website is failing |
 | [19](#19) | Forest Service orders | Ready | None, through the map service |
 | [20](#20) | NOAA river forecasts | Ready | None |
@@ -55,7 +55,7 @@ Four things here differ from the scope:
 | [25](#25) | AZ511 devices | Needs a key | Dan to make an account; picture rights to be asked |
 | [26](#26) | Airport weather | Ready | None |
 | [27](#27) | Phoenix ShapePHX permits | Blocked | The layer stopped in June 2022 |
-| [28](#28) | Mesa building permits | Ready | None. Four fields must be left out |
+| [28](#28) | Mesa building permits | Built | None. Four fields must be left out |
 
 ## The 12 official links
 
@@ -137,7 +137,7 @@ A page that refused the automated check may still open for a person; those were 
 - **Changes allowed:** Yes, with credit.
 - **Limits:** None published. Poll no faster than the vehicle feed already does.
 - **Last real sample:** 26 Dec 2026, 6:20 PM: 445 trips.
-- **What blocks it:** Nothing. Stops and trips must be matched to the schedule already in use.
+- **What blocks it:** Nothing. On the map since 28 December 2026, in the panel of a bus or train.
 
 <a id="06"></a>
 

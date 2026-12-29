@@ -20,9 +20,9 @@ export const LAYERS: Layer[] = [
   { id: 'clouds', name: 'Clouds', group: 'Harbor & sky', on: true, icon: 'cloud', color: '#9aa7b3', far: 99 },
   { id: 'radar', name: 'Precipitation radar', group: 'Harbor & sky', on: false, icon: 'cloud', color: '#5b93c9', far: 99 },
   { id: 'cameras', name: 'Public webcams', group: 'Harbor & sky', on: true, kinds: ['camera'], icon: 'camera', color: '#4f5a63', far: 5 },
-  { id: 'roads', name: 'Closures & incidents', group: 'Streets', on: true, events: ['traffic', 'road-closure', 'snow-emergency', 'flight-delay'], icon: 'cone', color: '#d9772b', far: 6 },
+  { id: 'roads', name: 'Closures & incidents', group: 'Streets', on: true, events: ['traffic', 'road-closure', 'snow-emergency', 'flight-delay'], icon: 'cone', color: '#d42a86', far: 6 },
   { id: 'speed', name: 'Observed road speeds', group: 'Streets', on: true, kinds: ['roadsegment', 'sign'], icon: 'car', color: '#9a9a4d', far: 99 },
-  { id: 'construction', name: 'Street work & construction', group: 'Streets', on: false, events: ['construction', 'public-works'], icon: 'cone', color: '#c9a23f', far: 3.2 },
+  { id: 'construction', name: 'Street work & construction', group: 'Streets', on: false, events: ['construction', 'public-works'], icon: 'cone', color: '#c2579b', far: 3.2 },
   { id: 'bikes', name: 'Bike share docks', group: 'Streets', on: true, kinds: ['bikeshare'], icon: 'bike', color: '#2f7fc1', far: 1.4 },
   { id: 'ev', name: 'EV charging & parking', group: 'Streets', on: false, kinds: ['ev', 'parking'], events: ['parking', 'street-cleaning'], icon: 'bolt', color: '#4a9a6a', far: 3.5 },
   { id: 'crashes', name: 'Past crashes', group: 'Streets', on: false, events: ['crash'], icon: 'dot', color: '#a35b4d', far: 5, note: 'historical' },
@@ -56,7 +56,10 @@ for (const l of LAYERS) l.on = CITY.layers?.[l.id] ?? l.on;
 /** What the visitor chose before. All switches are saved together, so where the city has since changed how one starts, what was saved for that one is not a choice. */
 const saved = (): Record<string, boolean> => { try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); if ((localStorage.getItem(KEY + '.city') ?? '{}') !== OURS) for (const id in CITY.layers) delete s[id]; return s; } catch { return {}; /* private mode */ } };
 { const s = saved(); for (const l of LAYERS) if (l.id in s) l.on = !!s[l.id]; }
-export const layer = (id: string) => LAYERS.find((l) => l.id === id)!;
+// what the city leaves out goes from the list, but stays known and switched off, so that nothing of its kind is drawn as if it had no layer
+const GONE = LAYERS.filter((l) => CITY.without?.includes(l.id));
+for (const l of GONE) { l.on = false; LAYERS.splice(LAYERS.indexOf(l), 1); }
+export const layer = (id: string) => (LAYERS.find((l) => l.id === id) ?? GONE.find((l) => l.id === id))!;
 /** A layer that arrives after start (a baked overlay, live traffic): placed before another one or before the last group, with the choice the visitor saved for it. */
 export function addLayer(l: Layer, before?: string) { if (LAYERS.some((x) => x.id === l.id)) return; const s = saved(); if (l.id in s) l.on = !!s[l.id]; const i = LAYERS.findIndex((x) => (before ? x.id === before : x.group === 'World')); LAYERS.splice(i < 0 ? LAYERS.length : i, 0, l); }
 export const saveLayers = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(LAYERS.map((l) => [l.id, l.on])))); localStorage.setItem(KEY + '.city', OURS); } catch { /* ignore */ } };

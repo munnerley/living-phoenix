@@ -40,19 +40,27 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 
 | Source | Terms |
 |---|---|
-| Valley Metro, published by the City of Phoenix (buses, light rail) | Creative Commons Attribution for the live positions, Open Data Commons Attribution for the schedule |
+| Valley Metro, published by the City of Phoenix (buses, light rail, stop times, service alerts) | Creative Commons Attribution for the live positions, the stop times and the alerts, Open Data Commons Attribution for the schedule |
+| [City of Phoenix](https://www.phoenixopendata.com/) (street closures and restrictions, parking meters, traffic counts, fire calls and the street map they are placed with, parks and city golf courses) | Creative Commons Attribution |
+| [City of Tempe](https://data.tempe.gov/) (crashes, traffic counts, public art, parks) | CC BY 4.0. The photographs of the art are not shown |
+| US Department of Energy, [Alternative Fuels Data Center](https://afdc.energy.gov/stations/) (charging stations) | US Government work, public domain; credit asked for |
+| City of Mesa (street work and closures from mTrac, commercial building permits) | City of Mesa [open data license](https://data.mesaaz.gov/stories/s/2dcd-j2nx/): use, change and publication allowed, and the City of Mesa must be named as the source |
 | [adsb.lol](https://adsb.lol/) (aircraft) | ODbL 1.0. The live site uses this one. Without `AIRCRAFT_PROVIDER=adsb.lol` a copy asks adsb.fi first, which is for personal, non-commercial use and must be cited and linked |
 | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (airline routes) | CC0 1.0 |
 | [OurAirports](https://ourairports.com/data/) (airports, runway ends) | Public domain |
+| [City of Phoenix Aviation Department](https://www.phoenixopendata.com/dataset/aviation-flight-information) (which terminal an airline uses) | Open Data Commons Attribution |
 | [Open-Meteo](https://open-meteo.com/) (current weather, wind by the rivers and over the map) | CC BY 4.0; the free service is for non-commercial use |
 | National Weather Service (warnings, the Sky Harbor weather station, cloud cover), US Geological Survey (river gauges, earthquakes), NASA JPL (asteroids) | US Government work, public domain. River readings are provisional |
 | [NOAA GOES satellites](https://registry.opendata.aws/noaa-goes/) (where the clouds are, lightning) | US Government work, public domain; read from NOAA's open data on AWS |
 | [RainViewer](https://www.rainviewer.com/api.html) (rain on the weather radars) | Free for personal and educational use. The words "Weather data by RainViewer" with a link must be shown: they are in the credits, and the layer names it |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/disclaimer.php), Iowa State University (one recorded NOAA radar picture, shown only by an address with `?trial` in it) | Public domain; credit appreciated |
 | [National Interagency Fire Center](https://data-nifc.opendata.arcgis.com/) (the outline of the 2024 Wildcat Fire, shown only by an address with `?trial` in it) | Public; see [SOURCE_ACCESS.md](SOURCE_ACCESS.md), entry 14 |
-| [iNaturalist](https://www.inaturalist.org/) (wildlife) | Observations carry their observers' licenses. Only facts and links are shown, with photos only where they are free of copyright (CC0) |
+| [iNaturalist](https://www.inaturalist.org/) (wildlife) | Observations carry their observers' licenses. Facts and links are shown, and photos only under a Creative Commons license or CC0. A sighting’s own photo is credited by its license and a link to its iNaturalist page, which names its maker, so that no person’s name stands beside a place and time here. Where it may not be shown, iNaturalist’s picture of the species is, with its maker’s credit. Many of these licenses are for non-commercial use only: a commercial copy of this site must leave those photos out |
 | [CelesTrak](https://celestrak.org/) (satellites) | Free, credit CelesTrak |
 | [TomTom](https://docs.tomtom.com/legal/terms-and-conditions) (live traffic speeds, only where a copy has its own key) | TomTom's terms and conditions. © TomTom and © OpenStreetMap are shown on the map, and TomTom's full notice in About. Speeds go from TomTom straight to each visitor's browser, and none are stored or passed on. See below |
+
+Stations are made from the Valley Metro timetable (Open Data Commons Attribution). Venues are placed from OpenStreetMap (ODbL), and five of them by their street address
+with the US Census Bureau's address finder (public domain).
 
 The places along the Lower Salt River come from OpenStreetMap (ODbL), USDA aerial photographs, the Tonto National Forest's pages, and facts from the paddling guides
 RiverBrain, Kayaking the Salt River and Simply Wander. Each place names its own sources when you click it. Nothing was taken from a GPS track.
@@ -64,6 +72,7 @@ They are included because they are openly published and this is a small non-comm
 - **Phoenix park and street trees (Tree_Keeper):** it reads like a City of Phoenix inventory, but the copy was put online in 2020 by an account outside the City, with no
   terms. Permission, or the City's own copy, is still needed.
 - **Arboretum lists** of Mesa Community College and Arizona State University.
+- **Arizona State University's events calendar:** a public feed with no terms. Titles, times, places and links are shown, and no contact details.
 - **Arizona DOT's traffic counts:** openly published with a disclaimer of warranty, but no license.
 - **TomTom's live traffic:** its terms are stated, but written for apps that manage moving things. Ask TomTom whether a public map like this one is covered before
   switching it on for visitors.

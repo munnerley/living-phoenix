@@ -3,6 +3,7 @@ import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { AIRLINE, CARRIERS, isHeli, privateId, withhold, type Ac } from './_privacy.ts';
 import { airlineName, route, warm } from './_routes.ts';
 import { AIRPORT, classify, RunwayLog } from './_runways.ts';
+import { Movements } from './_movements.ts';
 import { CITY } from '../../../../shared/city.ts';
 
 /** Where to ask around: the city's own choice, or 40 nautical miles about its centre. */
@@ -14,7 +15,7 @@ const LOL_EVERY = { keyless: 175e3, keyed: 90e3 };
 const GEOID = AIRPORT?.geoidM ?? 0;
 
 const st = { fiAfter: 0, fiFails: 0, lolAfter: 0, lolAt: 0, fiError: undefined as unknown };
-const log = new RunwayLog();
+const log = new RunwayLog(), moves = new Movements();
 /** hex → last time adsb.fi (which carries owners and privacy flags) showed it may be published */
 const cleared = new Map<string, number>();
 const typeTitle = (s: string) => s.replace(/(?<![\w-])([A-Z])([A-Z]{2,})(?![\w-])/g, (_, a, b) => a + b.toLowerCase()).replace(/\b(Airbus A)-(\d)/, '$1$2');
@@ -54,6 +55,7 @@ export default defineAdapter({
     const snap = await snapshot(ctx); if (!snap) return;
     const { list, now, via } = snap, t0 = Date.now();
     for (const [h, t] of cleared) if (t0 - t > 24 * 3600e3) cleared.delete(h);
+    moves.tidy(t0);
     // regional pressure setting, from what crews have dialled in, turns pressure altitude into height near the ground
     const qnhs = list.map((a) => a.nav_qnh).filter((q): q is number => !!q && q > 940 && q < 1060 && Math.abs(q - 1013.25) > 0.3).sort((a, b) => a - b);
     const qnh = qnhs.length >= 5 ? qnhs[qnhs.length >> 1] : 1013.25;
@@ -77,7 +79,8 @@ export default defineAdapter({
         if (rw && airline) log.add(a.hex, rw.op, rw.rwy, t);
       }
       if (airline) calls.push(airline);
-      const leg = airline ? route(airline, a.lat, a.lon, rw?.op) : undefined, name = airline && airlineName(airline);
+      const mv = airline && AIRPORT && !heli ? moves.see(a.hex, t, ground, distM(a.lat, a.lon, AIRPORT.lat, AIRPORT.lon), rw?.op) : undefined;
+      const leg = airline ? route(airline, a.lat, a.lon, rw?.op ?? (mv?.off ? 'dep' : mv?.on ? 'arr' : undefined)) : undefined, name = airline && airlineName(airline);
       const typeName = a.desc ? typeTitle(a.desc) : undefined;
       out.push({
         id: 'aircraft:' + (airline ? a.hex : privateId(a.hex)), kind: heli ? 'helicopter' : 'aircraft', source: 'aircraft', basis: 'observed',
@@ -88,6 +91,8 @@ export default defineAdapter({
         props: {
           callsign: airline, type: a.t, typeName, category: a.category, onGround: ground || undefined, vr: vr == null ? undefined : +vr.toFixed(1),
           squawk: a.squawk, airline: name, from: leg?.from, to: leg?.to, routeBasis: leg ? 'scheduled' : undefined,
+          // times only for a flight on a published route: seen, never guessed (the page works out its estimates from the two places)
+          ...(leg ? { fromIata: leg.fromIata, toIata: leg.toIata, fromAt: leg.fromAt, toAt: leg.toAt, tookOff: mv?.off && leg.fromIata === AIRPORT?.iata ? mv.off : undefined, landed: mv?.on && leg.toIata === AIRPORT?.iata ? mv.on : undefined } : {}),
           runway: rw?.rwy, phase: rw ? (rw.op === 'arr' ? `Landing runway ${rw.rwy}` : `Departing runway ${rw.rwy}`) : undefined, via,
         },
       });
