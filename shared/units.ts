@@ -26,5 +26,7 @@ export const airSpeed = (mps: number) => (METRIC ? `${r(mps * 3.6)} km/h` : `${r
 export const boatSpeed = (mps: number) => (METRIC ? `${(mps * 3.6).toFixed(1)} km/h` : `${(mps / 0.5144).toFixed(1)} kt`);
 /** a floor area given in square feet: "1,200 m²" or "12,900 sq ft" */
 export const areaSqFt = (sqft: number) => (METRIC ? `${r(sqft * 0.0929).toLocaleString(LOCALE)} m²` : `${r(sqft).toLocaleString(LOCALE)} sq ft`);
+/** a stretch of land in square metres: "12 acres" or "4.9 hectares" */
+export const land = (m2: number) => { const v = m2 / (METRIC ? 1e4 : 4046.86), u = METRIC ? 'hectare' : 'acre', n = v < 0.1 ? 'less than 0.1' : (v < 9.95 ? +v.toFixed(1) : r(v)).toLocaleString(LOCALE); return `${n} ${u}${n === '1' ? '' : 's'}`; };
 /** how far away something is: "4.3 miles" or "6.9 km", and "25 miles" from ten up */
 export const distance = (m: number) => { const d = METRIC ? m / 1000 : m / 1609.344, u = METRIC ? 'km' : 'miles'; return d < 0.1 ? `less than 0.1 ${u}` : `${d < 9.95 ? d.toFixed(1) : r(d)} ${u}`; };

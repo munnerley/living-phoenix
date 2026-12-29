@@ -104,6 +104,8 @@ Then check what it guessed:
 - **`golf.json`.** The golf courses, one by one, with their names; [`golf.py`](../tools/bake/golf.py) writes it from a pack of models and puts the flags in
   `campuses/`. The greens, tees, bunkers and fairways are painted on the city's own ground from OpenStreetMap ([`osm_golf.py`](../tools/bake/osm_golf.py)), and
   the ground between them is read from the aerial photographs. A course marked `"closed"` stays bare; `"outline"` is for one the maps have no outline of.
+- **`grounds.json`.** What a click on a park, preserve, garden or golf course tells: size, address, hours, facilities, website. [`grounds.py`](../tools/grounds.py)
+  writes it from the map extract, and from the park lists of cities that publish one, each read as its entry in `LISTS` says.
 - **`infrastructure.json`.** Bridges, interchanges, raised railways, stations, streets and rocks from models, as
   [`infrastructure.py`](../tools/bake/infrastructure.py) describes; the same command with that file packs them into `infrastructure/`.
   Here the model is bent to the place: decks take their height from the laser survey, and the real roads, tracks, trains and buses

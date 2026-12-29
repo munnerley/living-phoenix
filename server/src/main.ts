@@ -18,6 +18,7 @@ import { Runner } from './core/runtime.ts';
 import { Store } from './core/store.ts';
 import { userAgent } from './core/http.ts';
 import { Intelligence } from './intel/engine.ts';
+import { loadGrounds } from './core/grounds.ts';
 
 loadEnv(); installLog(); startWatchdog();
 const gz = promisify(gzip);
@@ -39,6 +40,7 @@ console.log(`${adapters.length} adapters, ${registry.length} registry records`);
 const startPolling = () => runners.sort((a, b) => a.adapter.intervalMs - b.adapter.intervalMs).forEach((r, i) => r.start(Math.min(i * 220, 20000)));
 for (const a of adapters) if (!registry.some((r) => r.id === a.id)) console.warn(`adapter ${a.id} has no registry record`);
 
+const grounds = loadGrounds();
 const intel = new Intelligence(store, db, await loadRules());
 const seen = new Map<string, string>();
 const safe = (name: string, fn: () => void) => () => { try { fn(); } catch (e) { console.error(`${name}:`, e); } };
@@ -149,6 +151,11 @@ async function api(req: IncomingMessage, res: ServerResponse, u: URL) {
       const lat = num(q.get('lat'), NaN), lon = num(q.get('lon'), NaN), r = Math.min(num(q.get('r'), 800), 5000);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(req, res, { error: 'lat, lon required' }, 400);
       return send(req, res, { entities: store.entityIndex.near(lat, lon, r).slice(0, 60).map((x) => ({ ...x.v, d: Math.round(x.d) })), events: store.eventIndex.near(lat, lon, r).slice(0, 60).map((x) => ({ ...x.v, d: Math.round(x.d) })) });
+    }
+    // the park or golf course at a place, or the one of this name near it; {} from a city without a list
+    case '/api/ground': {
+      const lat = num(q.get('lat'), NaN), lon = num(q.get('lon'), NaN), name = (q.get('name') ?? '').slice(0, 120); if (!Number.isFinite(lat) || !Number.isFinite(lon)) return send(req, res, { error: 'lat, lon required' }, 400);
+      return send(req, res, grounds ? (name ? grounds.named(name, lat, lon) : grounds.at(lat, lon)) : {}, 200, 'public, max-age=3600');
     }
     case '/api/history/range': return send(req, res, db ? { ...db.range(), density: await cached('density', 60000, async () => db!.density()) } : { from: 0, to: 0, frames: 0, density: [] });
     case '/api/history/block': {

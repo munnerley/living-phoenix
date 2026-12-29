@@ -151,7 +151,7 @@
       ["Terrain Tiles", "https://registry.opendata.aws/terrain-tiles/"],
       " by Mapzen, from 3DEP, SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Transit: Valley Metro and the City of Phoenix, from ",
       ["Phoenix Open Data", "https://www.phoenixopendata.com/"],
-      " (CC BY, ODC-By). Street closures and street work: City of Phoenix (CC BY) and City of Mesa. Building permits: City of Mesa. Villages: City of Phoenix (CC BY). City and community limits: US Census Bureau. Building heights and trees: USGS 3DEP laser survey, from ",
+      " (CC BY, ODC-By). Street closures and street work: City of Phoenix (CC BY) and City of Mesa. Building permits: City of Mesa. Parks and golf courses: OpenStreetMap, with lists from the City of Phoenix (CC BY) and the City of Tempe (CC BY 4.0). Parking meters and fire calls: City of Phoenix (CC BY). Traffic counts: City of Phoenix (CC BY) and City of Tempe (CC BY 4.0). Crashes and public art: City of Tempe (CC BY 4.0). Charging stations: US Department of Energy, Alternative Fuels Data Center. Events: Arizona State University. Villages: City of Phoenix (CC BY). City and community limits: US Census Bureau. Building heights and trees: USGS 3DEP laser survey, from ",
       ["AWS Open Data", "https://registry.opendata.aws/usgs-lidar/"],
       ". Ground and roof colors: USDA NAIP aerial photographs, from ",
       ["AZGeo", "https://azgeo.az.gov/"],

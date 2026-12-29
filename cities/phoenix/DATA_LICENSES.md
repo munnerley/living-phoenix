@@ -41,7 +41,9 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 | Source | Terms |
 |---|---|
 | Valley Metro, published by the City of Phoenix (buses, light rail, stop times, service alerts) | Creative Commons Attribution for the live positions, the stop times and the alerts, Open Data Commons Attribution for the schedule |
-| [City of Phoenix](https://www.phoenixopendata.com/) (street closures and restrictions) | Creative Commons Attribution |
+| [City of Phoenix](https://www.phoenixopendata.com/) (street closures and restrictions, parking meters, traffic counts, fire calls and the street map they are placed with, parks and city golf courses) | Creative Commons Attribution |
+| [City of Tempe](https://data.tempe.gov/) (crashes, traffic counts, public art, parks) | CC BY 4.0. The photographs of the art are not shown |
+| US Department of Energy, [Alternative Fuels Data Center](https://afdc.energy.gov/stations/) (charging stations) | US Government work, public domain; credit asked for |
 | City of Mesa (street work and closures from mTrac, commercial building permits) | City of Mesa [open data license](https://data.mesaaz.gov/stories/s/2dcd-j2nx/): use, change and publication allowed, and the City of Mesa must be named as the source |
 | [adsb.lol](https://adsb.lol/) (aircraft) | ODbL 1.0. The live site uses this one. Without `AIRCRAFT_PROVIDER=adsb.lol` a copy asks adsb.fi first, which is for personal, non-commercial use and must be cited and linked |
 | [Virtual Radar Server standing data](https://github.com/vradarserver/standing-data) (airline routes) | CC0 1.0 |
@@ -57,6 +59,9 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 | [CelesTrak](https://celestrak.org/) (satellites) | Free, credit CelesTrak |
 | [TomTom](https://docs.tomtom.com/legal/terms-and-conditions) (live traffic speeds, only where a copy has its own key) | TomTom's terms and conditions. © TomTom and © OpenStreetMap are shown on the map, and TomTom's full notice in About. Speeds go from TomTom straight to each visitor's browser, and none are stored or passed on. See below |
 
+Stations are made from the Valley Metro timetable (Open Data Commons Attribution). Venues are placed from OpenStreetMap (ODbL), and five of them by their street address
+with the US Census Bureau's address finder (public domain).
+
 The places along the Lower Salt River come from OpenStreetMap (ODbL), USDA aerial photographs, the Tonto National Forest's pages, and facts from the paddling guides
 RiverBrain, Kayaking the Salt River and Simply Wander. Each place names its own sources when you click it. Nothing was taken from a GPS track.
 
@@ -67,6 +72,7 @@ They are included because they are openly published and this is a small non-comm
 - **Phoenix park and street trees (Tree_Keeper):** it reads like a City of Phoenix inventory, but the copy was put online in 2020 by an account outside the City, with no
   terms. Permission, or the City's own copy, is still needed.
 - **Arboretum lists** of Mesa Community College and Arizona State University.
+- **Arizona State University's events calendar:** a public feed with no terms. Titles, times, places and links are shown, and no contact details.
 - **Arizona DOT's traffic counts:** openly published with a disclaimer of warranty, but no license.
 - **TomTom's live traffic:** its terms are stated, but written for apps that manage moving things. Ask TomTom whether a public map like this one is covered before
   switching it on for visitors.
