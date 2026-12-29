@@ -444,7 +444,8 @@ def inked(mesh, k, c, s0, w, rows, high=None):
     """The lines and the traffic of a stretch that has lines of its own (lanes.py), over its bare asphalt. high: how high such places lie, by their measure, where the road is raised."""
     if rows is None: return
     for what, p, x in LANES.paint(k, rows, s0, s0 + float(lanes.run(c)[-1])):
-        ribbon(mesh, p, crossings.STRIP[LANES.names[ROADS[k][2]]], MAT['paint'], None if high is None else high(x) + .12, {'lane': crossings.LANE, 'middle': crossings.MIDDLE, 'edge': crossings.EDGE}[what], cap=False, along0=float(x[0]) + since(k))
+        for p, x in [(p, x)] if high is None else lanes.unlined(p, x, high(x), INFRA.bare if INFRA.on else ()):
+            ribbon(mesh, p, crossings.STRIP[LANES.names[ROADS[k][2]]], MAT['paint'], None if high is None else high(x) + .12, {'lane': crossings.LANE, 'middle': crossings.MIDDLE, 'edge': crossings.EDGE}[what], cap=False, along0=float(x[0]) + since(k))
     cars(mesh, k, c, s0, w, None if high is None else high(s0 + lanes.run(c)) + .18)
 def aloft(mesh, k, s, p, z, w, mat, info):
     """A raised road with such stretches."""
