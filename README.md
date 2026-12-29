@@ -25,7 +25,7 @@ Built on [Living Boston](https://github.com/RealMithrandir/living-boston) by [Ph
 
 - **Light rail and streetcar:** Valley Metro trains, asked for every 15 seconds, each on the real track of its own direction. Light rail is drawn at its real length with two cars, the average in federal figures for 2025.
 - **Buses:** Valley Metro buses on their routes, asked for every 15 seconds. Click a bus or train to see its number, route and destination, how far along its stops it is, whether it is late, and when it is due at the next stops. Ride along, and you can still pan, turn and zoom.
-- **Aircraft:** airliners over the valley, up to about three minutes behind, with their route where it is known.
+- **Aircraft:** airliners over the valley, up to about three minutes behind, with where they come from and go to where it is known. Takeoffs and landings at Sky Harbor are timed as they are seen; other times are estimates and say so. No open source gives gates, so the airline's terminal is shown.
 
 **Streets and city**
 
