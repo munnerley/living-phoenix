@@ -229,7 +229,9 @@ describe.skipIf(!existsSync(city + '/meta.json') || tilesCity() !== CITY.id)('ba
   it('holds every landmark whole, with the parts that move', () => {
     const list = join(ROOT, 'cities', CITY.id, 'landmarks.json'); if (!meta.marks || !existsSync(list)) return; const l = JSON.parse(readFileSync(list, 'utf8')) as any[], found = new Map<string, any>();
     for (const m of l) { const f = `${city}/b/${Math.floor(toX(m.at[1]) / 1000)}_${Math.floor(-toZ(m.at[0]) / 1000)}.bin.gz`; const z = gunzipSync(readFileSync(f)), { head, s } = decodeTile(z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength) as ArrayBuffer);
-      for (const k of head.marks ?? []) { if (k.of) continue; found.set(k.n, k); expect(s.lp.length).toBeGreaterThanOrEqual((k.v[0] + k.v[1]) * 3); let top = 0, part = 0; for (let i = k.i[0]; i < k.i[0] + k.i[1]; i++) top = Math.max(top, s.li[i]); for (let i = k.v[0]; i < k.v[0] + k.v[1]; i++) part = Math.max(part, s.ln[i * 4 + 3]); expect(top, k.n).toBe(k.v[1] - 1); expect(part, k.n).toBe(k.move?.length ?? 0); expect(part).toBeLessThanOrEqual(8); } }
+      for (const k of head.marks ?? []) { if (k.of) continue; if (k.n !== 'Boarding bridges') found.set(k.n, k);  // those are in stands.json
+        for (let i = k.v[0] * 3; i < (k.v[0] + k.v[1]) * 3; i += 3) if (Math.abs(s.lp[i]) >= 32767 || Math.abs(s.lp[i + 2]) >= 32767) throw new Error(`${k.n} is cut off at the edge of its tile`);
+        expect(s.lp.length).toBeGreaterThanOrEqual((k.v[0] + k.v[1]) * 3); let top = 0, part = 0; for (let i = k.i[0]; i < k.i[0] + k.i[1]; i++) top = Math.max(top, s.li[i]); for (let i = k.v[0]; i < k.v[0] + k.v[1]; i++) part = Math.max(part, s.ln[i * 4 + 3]); expect(top, k.n).toBe(k.v[1] - 1); expect(part, k.n).toBe(k.move?.length ?? 0); expect(part).toBeLessThanOrEqual(8); } }
     expect([...found.keys()].sort()).toEqual(l.map((m) => m.name).sort()); expect(meta.marks.map((m: any) => m.n).sort()).toEqual(l.filter((m) => m.state).map((m) => m.name).sort());
   });
   it('holds every bridge, station and rock it lists, with something to click on', () => {

@@ -7,7 +7,7 @@ How long and how wide a bridge is drawn, how high and in what colours, is a like
 import json, math, os, re, sys
 import numpy as np, shapely
 from shapely.geometry import LineString
-from landmarks import GLASS, MATT
+from landmarks import GLASS, MATT, Q
 
 NAME = r'[A-Z]\d+[A-Z]?'
 TUNNEL, FRAME, HOOD, LEG, PANE = (208, 190, 157), (166, 147, 119), (61, 72, 65), (80, 92, 82), (30, 40, 58)
@@ -63,12 +63,15 @@ def bridge(m, p, hd, z):
     if hd is not None: f = np.array([math.sin(math.radians(hd)), math.cos(math.radians(hd))]); o = np.array([-f[1], f[0]]); m.beam((*(p[-1] + o * 3.), base + 2.6), (*(p[-1] + o * .1), base + 2.6), 3.7, 3.1, HOOD)
 
 class Gates:
-    """The bridges of each tile as one model, as landmarks.sections takes it."""
+    """The bridges of each tile as one model, as landmarks.sections takes it. Its origin is the middle of the bridges, not of the tile: a corner is kept as
+    16 bits from there, 512 m at most, and a bridge that crosses the edge of its tile is further than that from the tile's middle."""
     name, move, secs = 'Boarding bridges', np.zeros((0, 3)), 0.
     def __init__(s, tile, rows, height):
-        s.tile = tile; m = Mesh(); s.x, s.n = tile[0] * 1000 + 500., tile[1] * 1000 + 500.; at = [height(p[:, 0], p[:, 1]) for p, _ in rows]; s.z = float(np.median(np.concatenate(at)))
+        s.tile = tile; m = Mesh(); at = [height(p[:, 0], p[:, 1]) for p, _ in rows]; s.z = float(np.median(np.concatenate(at)))
         for (p, hd), z in zip(rows, at): bridge(m, p, hd, z)
-        s.p, s.nn, s.c, s.i = np.array(m.p) - (s.x, s.n, s.z), np.array(m.n), np.array(m.c, 'u1'), np.array(m.i, 'u4'); s.top = float(s.p[:, 2].max())
+        p = np.array(m.p); s.x, s.n = (float(v) for v in ((p.min(0) + p.max(0)) / 2)[:2].round(2))
+        if np.abs(p[:, :2] - (s.x, s.n)).max() * Q > 32767: raise SystemExit(f'the boarding bridges of tile {tile} are wider than a kilometre')
+        s.p, s.nn, s.c, s.i = p - (s.x, s.n, s.z), np.array(m.n), np.array(m.c, 'u1'), np.array(m.i, 'u4'); s.top = float(s.p[:, 2].max())
 
 def load(folder, fwd, height):
     """{tile: its Gates}; none for a city without stands.json."""
