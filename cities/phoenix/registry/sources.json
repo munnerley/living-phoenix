@@ -193,26 +193,26 @@
  },
  {
   "id": "nws-observations",
-  "name": "Weather station at Sky Harbor",
-  "provider": "National Weather Service",
+  "name": "Weather stations",
+  "provider": "National Weather Service, Salt River Project",
   "category": "weather",
   "docs": "https://www.weather.gov/documentation/services-web-api",
-  "endpoint": "https://api.weather.gov/stations/KPHX/observations/latest",
-  "dataType": "GeoJSON",
-  "coverage": "One station, KPHX, at Phoenix Sky Harbor International Airport",
+  "endpoint": "https://aviationweather.gov/api/data/metar and https://api.weather.gov/stations/{id}/observations?limit=12",
+  "dataType": "JSON, GeoJSON",
+  "coverage": "17 stations: ten airports from Buckeye to Mesa Gateway, and seven of the Salt River Project, from Peoria to Sun Lakes and Gold Canyon",
   "auth": "none",
   "pricing": "free",
-  "rateLimit": "not published; polled every 10 min, and the service keeps each answer for 5",
-  "updateFrequency": "a full report every hour, with some five-minute readings between",
-  "observedLatency": "0.3 s; the newest reading was 72 min old when tested",
-  "license": "US Government work, public domain",
+  "rateLimit": "airports: 100 requests a minute; the others: not published. Eight requests every 10 min: one for all airports, one for each other station",
+  "updateFrequency": "airports every hour, Buckeye every 20 min; the Salt River Project every 5 min",
+  "observedLatency": "0.3 s; when tested the readings were 3 to 67 min old at the airports and 30 to 45 min old at the others",
+  "license": "US Government work, public domain; the Salt River Project's readings as the Weather Service passes them on, open for any use",
   "class": "near-real-time",
   "status": "integrated",
   "tested": {
-   "at": "2026-12-26",
-   "result": "HTTP 200; 19.4 °C, humidity 15%, wind 2.1 m/s and variable at 4:51 PM"
+   "at": "2026-12-29",
+   "result": "HTTP 200; all 17 stations answered with a temperature, 14 to 18 °C at 11:50 AM"
   },
-  "limitations": "It speaks for the airport, not for the neighborhood of whoever asks: the panel gives the distance. Values the station leaves out, or that the service marks as wrong or questioned, are not shown. A reading is called old after two hours and is dropped after a day.",
+  "limitations": "A station speaks for its own place, not for the neighborhood of whoever asks: the panel gives the distance. Some airports send no reports at night; the next nearest station is then shown, and the panel says so. The Weather Service passes on the Salt River Project's readings in parts: the newest with a temperature is taken. Those stations give no sky or visibility, and their places are rounded to about a kilometre. The humidity at airports is worked out from the dew point. Stations at people's homes and the county's flood gauges are left out. Values the station leaves out, or that the service marks as wrong or questioned, are not shown. A reading is called old after two hours and is dropped after a day.",
   "adapter": "cities/phoenix/adapters/env/observations.ts"
  },
  {
@@ -979,7 +979,7 @@
    "at": "2026-12-23",
    "result": "308 MB extract read"
   },
-  "limitations": "Lane counts and street widths are inferred where nobody has mapped them."
+  "limitations": "Lane counts and street widths are inferred where nobody has mapped them. The 132 gate stands (stands.json) are where mappers drew the lead-in lines."
  },
  {
   "id": "overture-buildings",
@@ -1279,7 +1279,7 @@
    "at": "2026-12-28",
    "result": "86 stages, arenas, museums, galleries and gardens; five placed by their street address"
   },
-  "limitations": "A selection, not every venue. Capacity is not given. Most show no program: only Arizona State University’s calendar is read.",
+  "limitations": "A selection, not every venue. Capacity is not given. Stages link to their own page, or their operator’s; the map does not read those pages, whose terms do not clearly allow it.",
   "adapter": "cities/phoenix/adapters/culture/venues.ts"
  },
  {
@@ -1305,6 +1305,51 @@
   },
   "limitations": "One university’s calendar, not the whole Valley’s. Only events open to the community and not only online. Contact names, telephone numbers, e-mail addresses and descriptions are in the feed and are not read. An event in a building the map does not know has no marker.",
   "adapter": "cities/phoenix/adapters/culture/asu-events.ts"
+ },
+ {
+  "id": "ticketmaster",
+  "name": "Shows and games (Ticketmaster)",
+  "provider": "Ticketmaster",
+  "category": "events",
+  "docs": "https://developer.ticketmaster.com/products-and-docs/apis/discovery-api/v2/",
+  "endpoint": "https://app.ticketmaster.com/discovery/v2/events.json",
+  "dataType": "JSON",
+  "coverage": "Shows in the next 30 days at the venues this map knows, within 40 miles of central Phoenix",
+  "auth": "free API key",
+  "pricing": "free",
+  "rateLimit": "5,000 calls a day; at most five an hour are made",
+  "updateFrequency": "hourly",
+  "observedLatency": null,
+  "license": "Ticketmaster API terms of use: no resale, no copy of ticketmaster.com, and content is not kept longer than reasonable",
+  "class": "scheduled",
+  "status": "needs-key",
+  "tested": null,
+  "limitations": "Only what Ticketmaster and its brands sell. Theaters with a box office of their own are not in it: the map links to their own page. Not tried yet with a key.",
+  "adapter": "cities/phoenix/adapters/culture/ticketmaster.ts",
+  "activation": "TICKETMASTER_API_KEY (free from developer.ticketmaster.com)"
+ },
+ {
+  "id": "faa-airport-records",
+  "name": "Tower hours and runway lights",
+  "provider": "Federal Aviation Administration",
+  "category": "aviation",
+  "docs": "https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/",
+  "endpoint": null,
+  "dataType": "list kept in cities/phoenix/city.json (airfields)",
+  "coverage": "14 airfields in the Valley with runway lights",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "no request: a list kept with the city",
+  "updateFrequency": "by hand; the FAA renews its records every 28 days",
+  "observedLatency": null,
+  "license": "US Government work, public domain",
+  "class": "static",
+  "status": "baked",
+  "tested": {
+   "at": "2026-12-28",
+   "result": "Records effective December 24, 2026, read for 14 airfields, 15 entries"
+  },
+  "limitations": "Published hours, not a live reading. Where pilots switch the lights on by radio, the map shows them off, since nobody publishes when that happens. Holidays are not known. A strip without a published light has none here. Not for flight planning."
  },
  {
   "id": "afdc-ev",

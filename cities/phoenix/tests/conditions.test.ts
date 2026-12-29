@@ -33,6 +33,17 @@ describe('conditions near a place: distance and coverage', () => {
   it('gives no reading for a place off the map', () => { const c = card([station()], well(), spot({ name: 'Flagstaff', lat: 35.2, lon: -111.65 })); expect(c.state).toBe('none'); expect(c.headline).toBe('Outside this map'); expect(c.warning).toMatch(/Phoenix and the Valley of the Sun/); expect(c.link).toBeUndefined(); });
 });
 
+describe('conditions near a place: more than one station', () => {
+  const other = (id: string, lat: number, lon: number, t = T, obs: StationObs = { tempC: 15 }, more = {}): Entity => ({ ...station(t, obs), id: 'nws-observations:' + id, label: id, lat, lon, props: { agency: 'National Weather Service', obs, ...more } });
+  const surprise = spot({ name: 'South of Surprise', lat: 33.6, lon: -112.37 }), luke = (t = T, o?: StationObs) => other('Luke', 33.538, -112.38, t, o), perkins = other('Perkins', 33.71, -112.32, T, { tempC: 14 }, { owner: 'Salt River Project' });
+  it('takes the nearest', () => { const c = card([station(), luke(), perkins], well(), surprise); expect(said(c).Station).toBe('Luke'); expect(c.headline).toBe('59°F'); expect(c.caution).toBeUndefined(); expect(said(card([station(), luke()], well())).Station).toMatch(/Sky Harbor/); });
+  it('passes over one that has gone quiet, and says so', () => { const c = card([station(), luke(T - 7 * H), perkins], well(), surprise); expect(said(c).Station).toBe('Perkins'); expect(c.state).toBe('current'); expect(c.caution).toBe('Luke is nearer, but its last reading is 7 h old.'); });
+  it('passes over one without a temperature', () => expect(card([luke(T, { windMps: 3 }), perkins], well(), surprise).caution).toBe('Luke is nearer, but it reports no temperature now.'));
+  it('gives the nearest old one where no station is current', () => { const c = card([station(T - 5 * H), luke(T - 7 * H)], well(), surprise); expect(c.state).toBe('old'); expect(said(c).Station).toBe('Luke'); });
+  it('says that a distance is rough where the place of the station is rounded', () => expect(said(card([other('Alameda', 33.39, -111.92, T, OBS, { rough: true })], well(), spot({ name: 'Tempe', lat: 33.414, lon: -111.909 }))).Distance).toMatch(/^About 1\.\d miles from Tempe$/));
+  it('says who runs a station that is not the service\'s own', () => expect(said(card([perkins], well(), surprise)).Agency).toBe('Salt River Project, by way of the National Weather Service'));
+});
+
 describe('conditions near a place: how a place is put in words', () => {
   it('a point on the map and the device itself read as sentences', () => { expect(said(card([station()], well(), spot({ name: 'Point on the map', ref: 'this point' }))).Distance).toBe('4.3 miles from this point'); expect(said(card([station()], well(), spot({ name: 'Your location', ref: 'you' }))).Distance).toBe('4.3 miles from you'); });
   it('tells a screen reader the place, the reading, its age and its distance in one go', () => expect(spoken(spot(), card([station()], well()))).toBe('Downtown, Central City, Phoenix. 67°F, Clear. Observed 4:51 PM MST, 23 min ago, 4.3 miles from Downtown.'));

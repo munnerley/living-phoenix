@@ -50,7 +50,7 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 | [OurAirports](https://ourairports.com/data/) (airports, runway ends) | Public domain |
 | [City of Phoenix Aviation Department](https://www.phoenixopendata.com/dataset/aviation-flight-information) (which terminal an airline uses) | Open Data Commons Attribution |
 | [Open-Meteo](https://open-meteo.com/) (current weather, wind by the rivers and over the map) | CC BY 4.0; the free service is for non-commercial use |
-| National Weather Service (warnings, the Sky Harbor weather station, cloud cover), US Geological Survey (river gauges, earthquakes), NASA JPL (asteroids) | US Government work, public domain. River readings are provisional |
+| National Weather Service (warnings, airport weather stations and the Salt River Project's, cloud cover), US Geological Survey (river gauges, earthquakes), NASA JPL (asteroids) | US Government work, public domain. River readings are provisional |
 | [NOAA GOES satellites](https://registry.opendata.aws/noaa-goes/) (where the clouds are, lightning) | US Government work, public domain; read from NOAA's open data on AWS |
 | [RainViewer](https://www.rainviewer.com/api.html) (rain on the weather radars) | Free for personal and educational use. The words "Weather data by RainViewer" with a link must be shown: they are in the credits, and the layer names it |
 | [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/disclaimer.php), Iowa State University (one recorded NOAA radar picture, shown only by an address with `?trial` in it) | Public domain; credit appreciated |
@@ -60,6 +60,8 @@ All of them are by [Next Lab](https://nextlab.asu.edu/) at Arizona State Univers
 | [TomTom](https://docs.tomtom.com/legal/terms-and-conditions) (live traffic speeds, only where a copy has its own key) | TomTom's terms and conditions. © TomTom and © OpenStreetMap are shown on the map, and TomTom's full notice in About. Speeds go from TomTom straight to each visitor's browser, and none are stored or passed on. See below |
 
 Stations are made from the Valley Metro timetable (Open Data Commons Attribution). Venues are placed from OpenStreetMap (ODbL), and five of them by their street address
+
+Tower hours and runway lights are from the Federal Aviation Administration's airport records (US Government work, public domain). The stands at Sky Harbor's gates are from OpenStreetMap (ODbL). Shows and games are Ticketmaster's, read with a key under its API terms and not kept once they are over; without a key none are shown. Links to a venue's own page are only links: those pages are not read.
 with the US Census Bureau's address finder (public domain).
 
 The places along the Lower Salt River come from OpenStreetMap (ODbL), USDA aerial photographs, the Tonto National Forest's pages, and facts from the paddling guides
